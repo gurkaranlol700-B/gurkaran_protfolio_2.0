@@ -1,9 +1,27 @@
-// Ported from vaid-jewellers src/components/three/stage.tsx (V4). Changes: bridge from context, no bloom, opt-in contact shadows, camera/frameloop/tone-mapping props, off-screen pause via frameloop.
+// Ported from vaid-jewellers src/components/three/stage.tsx (V4). Changes: bridge from context, no bloom, opt-in contact shadows, camera/frameloop/tone-mapping/tier props, measure-gated performance sampling, off-screen pause via frameloop.
+
+/**
+ * Stage: the kit's R3F canvas (see the Stage component below).
+ *
+ * Adaptive quality, as in V4: tier "high" renders at dpr [1, 2] on a fine
+ * pointer and [1, 1.5] on a coarse (touch) pointer; tier "low" renders at dpr 1.
+ * A performance monitor moves between the tiers from measured frame rates.
+ *
+ * - `initialTier` ("high" | "low"): the tier to start in. Default as in V4:
+ *   "low" on a coarse (touch) pointer, "high" on a fine pointer.
+ * - `measure` (boolean): do the frames being drawn right now count as
+ *   performance samples? Default `frameloop === "always"`. With
+ *   frameloop="demand", a scene sets it true while it animates continuously
+ *   (e.g. the robot during drag, inertia or follow) and false once it settles.
+ *   The monitor is mounted whenever the stage is on screen and motion is
+ *   allowed, but samples only while `measure` is true, and it drops the sample
+ *   in progress when `measure` turns false, so the gaps of on-demand rendering
+ *   never read as a slow GPU.
+ */
 
 "use client";
 
 import { ContactShadows } from "@react-three/drei/core/ContactShadows";
-import { PerformanceMonitor } from "@react-three/drei/core/PerformanceMonitor";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
@@ -15,10 +33,12 @@ import {
 } from "react";
 import { NeutralToneMapping, NoToneMapping } from "three";
 
+import { createPerformanceSampler } from "./performance-sampler";
 import {
   StageSettingsContext,
   useStageBridge,
   type QualityTier,
+  type StageBridge,
   type StageSettings,
 } from "./stage-context";
 import { StudioEnvironment } from "./studio-environment";
@@ -47,6 +67,13 @@ export type StageProps = {
   rimColor?: string;
   /** Optional self-hosted HDR backdrop for the studio environment. */
   hdr?: string;
+  /** Starting quality tier. Default "low" on a coarse pointer, "high" otherwise. */
+  initialTier?: QualityTier;
+  /**
+   * Frames drawn now count as performance samples. Default
+   * `frameloop === "always"`; a demand-mode scene sets it while it animates.
+   */
+  measure?: boolean;
 };
 
 /** Ink token, oklch(16% 0.01 260), as sRGB: shadows stay on-palette, never grey. */
@@ -89,6 +116,35 @@ function ResumeFrame() {
   return null;
 }
 
+/**
+ * drei's PerformanceMonitor algorithm (same defaults, flipflops 3 as in V4),
+ * sampling only while `measure` is true. A `measure` flip drops the window in
+ * progress, even when no frame is drawn in between (demand mode).
+ */
+function GatedPerformanceMonitor({
+  measure,
+  onTier,
+}: {
+  measure: boolean;
+  onTier: (tier: QualityTier) => void;
+}) {
+  const [sampler] = useState(() => createPerformanceSampler({ flipflops: 3 }));
+  const measureRef = useRef(measure);
+  const onTierRef = useRef(onTier);
+  useEffect(() => {
+    onTierRef.current = onTier;
+  });
+  useEffect(() => {
+    measureRef.current = measure;
+    sampler.discardWindow();
+  }, [measure, sampler]);
+  useFrame(() => {
+    for (const signal of sampler.frame(performance.now(), measureRef.current))
+      onTierRef.current(signal === "incline" ? "high" : "low");
+  });
+  return null;
+}
+
 function isCoarsePointer(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -113,15 +169,51 @@ export function Stage({
   cameraTarget = [0, -0.05, 0],
   rimColor,
   hdr,
+  initialTier,
+  measure = frameloop === "always",
 }: StageProps) {
   const bridge = useStageBridge();
   const [coarse] = useState(isCoarsePointer);
-  const [tier, setTier] = useState<QualityTier>(coarse ? "low" : "high");
+  const [tier, setTier] = useState<QualityTier>(
+    () => initialTier ?? (coarse ? "low" : "high")
+  );
   const maxDpr = coarse ? 1.5 : 2;
-  const bridgeRef = useRef(bridge);
+
+  // Null once the Stage unmounts: a late event from the dead canvas (R3F calls
+  // forceContextLoss() after unmount) or a queued first-frame callback must not
+  // reach the shell.
+  const bridgeRef = useRef<StageBridge | null>(bridge);
   useEffect(() => {
     bridgeRef.current = bridge;
+    return () => {
+      bridgeRef.current = null;
+    };
   });
+
+  // Context loss/restore listeners live as long as this Stage, not the canvas.
+  const [surface, setSurface] = useState<{
+    canvas: HTMLCanvasElement;
+    invalidate: () => void;
+  } | null>(null);
+  useEffect(() => {
+    if (!surface) return;
+    const { canvas, invalidate } = surface;
+    const lost = (event: Event) => {
+      // preventDefault tells the browser we will handle a restore.
+      event.preventDefault();
+      bridgeRef.current?.onContextLost();
+    };
+    const restored = () => {
+      bridgeRef.current?.onContextRestored();
+      invalidate();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+    };
+  }, [surface]);
 
   const settings = useMemo<StageSettings>(
     () => ({
@@ -147,11 +239,8 @@ export function Stage({
     [toneMapped]
   );
 
-  // Measure only while frames flow continuously. On-demand rendering draws in
-  // bursts, and the gaps between bursts would read as a slow GPU; there the tier
-  // stays at its device default (high on desktop, low on touch).
-  const measuring =
-    bridge.active && bridge.motionAllowed && frameloop === "always";
+  // Mounted as in V4 (on screen, motion allowed); it samples only while `measure`.
+  const monitoring = bridge.active && bridge.motionAllowed;
 
   return (
     <Canvas
@@ -166,28 +255,14 @@ export function Stage({
         // "X4122" precision notes) as console warnings; keep them for development.
         renderer.debug.checkShaderErrors =
           process.env.NODE_ENV !== "production";
-        const canvas = renderer.domElement;
-        canvas.addEventListener("webglcontextlost", (event) => {
-          // preventDefault tells the browser we will handle a restore.
-          event.preventDefault();
-          bridgeRef.current.onContextLost();
-        });
-        canvas.addEventListener("webglcontextrestored", () => {
-          bridgeRef.current.onContextRestored();
-          invalidate();
-        });
+        setSurface({ canvas: renderer.domElement, invalidate });
       }}
     >
       <StageSettingsContext.Provider value={settings}>
         <Aim x={cameraTarget[0]} y={cameraTarget[1]} z={cameraTarget[2]} />
         <ResumeFrame />
-        {measuring ? (
-          <PerformanceMonitor
-            flipflops={3}
-            onDecline={() => setTier("low")}
-            onIncline={() => setTier("high")}
-            onFallback={() => setTier("low")}
-          />
+        {monitoring ? (
+          <GatedPerformanceMonitor measure={measure} onTier={setTier} />
         ) : null}
         <Suspense fallback={null}>
           <StudioEnvironment rimColor={rimColor} hdr={hdr}>
@@ -204,7 +279,7 @@ export function Stage({
               resolution={tier === "high" ? 512 : 256}
             />
           ) : null}
-          <FirstFrame onReady={() => bridgeRef.current.onReady()} />
+          <FirstFrame onReady={() => bridgeRef.current?.onReady()} />
         </Suspense>
       </StageSettingsContext.Provider>
     </Canvas>
