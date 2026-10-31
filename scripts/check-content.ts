@@ -12,9 +12,17 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import matter from "gray-matter";
-import { findLinkLeaks, validateProjectFile } from "../src/lib/content-core";
-import { GithubGenerated, type Project } from "../src/lib/schema";
+import {
+  findPublicLeaks,
+  mergeProjects,
+  toPublic,
+  validateProjectFile,
+} from "../src/lib/content-core";
+import {
+  GithubGenerated,
+  type GithubRepo,
+  type Project,
+} from "../src/lib/schema";
 import { Site } from "../src/lib/site-schema";
 import {
   ALLOWED_EMAIL,
@@ -52,6 +60,8 @@ const projectsDir = path.join(root, "content", "projects");
 const publicDir = path.join(root, "public");
 const slugs = new Map<string, string>();
 const repos = new Map<string, string>();
+const manualProjects: Project[] = [];
+let githubRepos: GithubRepo[] = [];
 
 function checkMedia(file: string, p: Project): void {
   const srcs = [
@@ -94,8 +104,7 @@ for (const filename of mdFiles) {
       repos.set(key, file);
     }
     checkMedia(file, p);
-    for (const msg of findLinkLeaks(p, matter(raw).content))
-      report(file, 1, msg);
+    manualProjects.push(p);
   } else {
     for (const issue of result.issues) report(file, issue.line, issue.message);
   }
@@ -115,7 +124,9 @@ if (!existsSync(ghAbs)) {
   const rawGh = readFileSync(ghAbs, "utf8");
   try {
     const parsed = GithubGenerated.safeParse(JSON.parse(rawGh));
-    if (!parsed.success) {
+    if (parsed.success) {
+      githubRepos = parsed.data.repos;
+    } else {
       for (const i of parsed.error.issues) {
         report(ghFile, 1, `${i.path.join(".") || "(root)"}: ${i.message}`);
       }
@@ -129,6 +140,16 @@ if (!existsSync(ghAbs)) {
   })) {
     report(ghFile, f.line, f.reason);
   }
+}
+
+// ---- stripped-link leak check (same rule buildContent enforces) ------------
+const merged = mergeProjects(manualProjects, githubRepos);
+for (const leak of findPublicLeaks(merged, toPublic(merged))) {
+  report(
+    slugs.get(leak.slug) ?? `content/projects/${leak.slug}.md`,
+    1,
+    `field "${leak.field}" still contains a link or repo value that is stripped from this project`
+  );
 }
 
 // ---- site.ts ---------------------------------------------------------------

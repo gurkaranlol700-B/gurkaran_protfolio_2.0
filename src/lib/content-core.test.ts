@@ -5,13 +5,14 @@ import {
   buildContent,
   byCode,
   featured,
-  findLinkLeaks,
+  findPublicLeaks,
   flagships,
   githubToProject,
   mergeProjects,
   monthLabel,
   parseProjectFile,
   recentlyShipped,
+  repoKeyFromGithubUrl,
   sortProjects,
   timeline,
   toPublic,
@@ -223,6 +224,37 @@ describe("mergeProjects", () => {
     expect(JSON.stringify(pub)).not.toContain("github.com/me/cool-repo");
   });
 
+  it("hidden entry with only links.repo (no repo key) still suppresses the auto card", () => {
+    const manual = project({
+      slug: "secret",
+      visibility: "hidden",
+      links: { repo: "https://github.com/Me/Cool-Repo" },
+    });
+    const merged = mergeProjects([manual], [ghRepo()]);
+    expect(merged.map((p) => p.slug)).toEqual(["secret"]);
+    expect(toPublic(merged)).toEqual([]);
+  });
+
+  it("no-link entry with only links.repo (no repo key) still suppresses the auto card", () => {
+    const manual = project({
+      slug: "quiet",
+      visibility: "no-link",
+      links: { repo: "https://github.com/me/cool-repo.git" },
+    });
+    const merged = mergeProjects([manual], [ghRepo()]);
+    expect(merged.map((p) => p.slug)).toEqual(["quiet"]);
+    expect(JSON.stringify(toPublic(merged))).not.toContain("github.com");
+  });
+
+  it("repoKeyFromGithubUrl parses github URLs only", () => {
+    expect(repoKeyFromGithubUrl("https://github.com/o/n")).toBe("o/n");
+    expect(repoKeyFromGithubUrl("https://www.github.com/o/n/tree/main")).toBe(
+      "o/n"
+    );
+    expect(repoKeyFromGithubUrl("https://github.com/o")).toBeUndefined();
+    expect(repoKeyFromGithubUrl("https://gitlab.com/o/n")).toBeUndefined();
+  });
+
   it("turns an unmatched github repo into an auto card", () => {
     const manual = project({ slug: "mine", repo: "me/other" });
     const merged = mergeProjects([manual], [ghRepo()]);
@@ -340,20 +372,99 @@ describe("buildContent", () => {
   });
 });
 
-describe("findLinkLeaks", () => {
-  it("flags a no-link project that repeats its stripped link in prose", () => {
+describe("stripped-link leaks (fail closed)", () => {
+  const NOLINK_FM = `slug: q
+title: Quiet
+summary: A quiet project.
+date: "2026-07"
+code: web
+kind: personal
+status: shipped
+visibility: no-link
+repo: me/quiet-repo
+links:
+  live: https://q.example
+  repo: https://github.com/me/quiet-repo
+stack: [TS]
+cover: { src: /a.svg, alt: a, w: 1, h: 1 }`;
+
+  const build = (fm: string, body: string) =>
+    buildContent({
+      projectFiles: [{ filename: "q.md", raw: md(fm, body) }],
+      githubJson: { repos: [] },
+    });
+
+  it("accepts a clean no-link project", () => {
+    const out = build(NOLINK_FM, "Just prose, no addresses.");
+    expect(out.public).toHaveLength(1);
+    expect("links" in out.public[0]).toBe(false);
+  });
+
+  const cases: [string, string, string?][] = [
+    ["a bare URL in the body", "Visit https://q.example now"],
+    ["a bare URL with a path", "Visit https://q.example/x now"],
+    ["a markdown autolink", "Visit <https://q.example> now"],
+    ["a scheme-less mention", "Visit q.example now"],
+    ["a www-prefixed mention", "Visit www.q.example now"],
+    ["a different scheme", "Visit http://q.example/page"],
+    ["an <img src>", '<img src="https://q.example/img.png" alt="x">'],
+    ["the repo key", "Source is me/quiet-repo."],
+    ["a github link to the stripped repo", "See github.com/me/quiet-repo"],
+    ["an HTML comment", "<!-- https://q.example -->"],
+  ];
+  for (const [name, body] of cases) {
+    it(`throws on ${name}, naming the field but not the URL`, () => {
+      let message = "";
+      try {
+        build(NOLINK_FM, body);
+      } catch (e) {
+        message = (e as Error).message;
+      }
+      expect(message).toMatch(/Stripped link leak/);
+      expect(message).toMatch(/q: field "bodyHtml"/);
+      expect(message).not.toMatch(/q\.example/);
+      expect(message).not.toMatch(/quiet-repo/);
+    });
+  }
+
+  it("unlinks an <a> whose attribute contains > (nothing left to leak)", () => {
+    const out = build(
+      NOLINK_FM,
+      '<a title="b>c" href="https://q.example/attr">t</a>'
+    );
+    expect(out.public[0].bodyHtml).not.toMatch(/q.example|href/);
+    expect(out.public[0].bodyHtml).toContain("t");
+  });
+
+  it("throws when facts[].source repeats a stripped URL", () => {
+    const fm = `${NOLINK_FM}\nfacts:\n  - { label: Size, value: 1 KB, source: "https://q.example/readme" }`;
+    expect(() => build(fm, "ok")).toThrow(/q: field "facts"/);
+  });
+
+  it("throws when the summary repeats the host", () => {
+    const fm = NOLINK_FM.replace("A quiet project.", "Lives at q.example.");
+    expect(() => build(fm, "ok")).toThrow(/q: field "summary"/);
+  });
+
+  it("does not police public projects or hosts shared by many repos", () => {
+    const pub = NOLINK_FM.replace("no-link", "public");
+    expect(() => build(pub, "Visit https://q.example")).not.toThrow();
+    // links.repo is on github.com: mentioning github.com alone is fine
+    expect(() =>
+      build(NOLINK_FM, "Hosted on github.com somewhere.")
+    ).not.toThrow();
+  });
+
+  it("findPublicLeaks reports slug and field only", () => {
     const p = project({
       slug: "q",
       visibility: "no-link",
-      links: { live: "https://q.example" },
+      links: { live: "https://q.example/x/" },
     });
-    expect(findLinkLeaks(p, "Visit https://q.example now")).toHaveLength(1);
-    expect(findLinkLeaks(p, "No link here")).toEqual([]);
-  });
-
-  it("ignores public projects", () => {
-    const p = project({ slug: "q", links: { live: "https://q.example" } });
-    expect(findLinkLeaks(p, "https://q.example")).toEqual([]);
+    const all = [{ ...p, summary: "see q.example/x" }];
+    expect(findPublicLeaks(all, toPublic(all))).toEqual([
+      { slug: "q", field: "summary" },
+    ]);
   });
 });
 

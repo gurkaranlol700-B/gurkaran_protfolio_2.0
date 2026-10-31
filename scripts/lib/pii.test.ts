@@ -47,6 +47,8 @@ describe("IPv6", () => {
       "fe80::1",
       "::1",
       "addr: fe80::abcd:1234:5678.",
+      "ip:2001:db8::1",
+      "IPv6:fe80::1",
     ]) {
       expect(reasons(s), s).toContain("IPv6 address");
     }
@@ -70,6 +72,8 @@ describe("MAC", () => {
   it("flags colon and dash forms", () => {
     expect(reasons("nic 00:1A:2b:3C:4d:5E")).toContain("MAC address");
     expect(reasons("nic 00-1a-2b-3c-4d-5e")).toContain("MAC address");
+    expect(reasons("mac:00:1a:2b:3c:4d:5e")).toContain("MAC address");
+    expect(reasons("mac=00-1a-2b-3c-4d-5e")).toContain("MAC address");
   });
 
   it("does not flag shorter or mixed-separator hex runs", () => {
@@ -173,6 +177,18 @@ describe("unescapeJsonWhitespace", () => {
 });
 
 describe("clean text", () => {
+  it("does not flag colour codes, dates, versions or OS build numbers", () => {
+    for (const t of [
+      "#ff00aa",
+      "2026-10-31",
+      "v1.2.3",
+      "10.0.19041.1",
+      "colour #1a2b3c;",
+    ]) {
+      expect(scanText(t), t).toEqual([]);
+    }
+  });
+
   it("produces no findings", () => {
     expect(
       scanText(

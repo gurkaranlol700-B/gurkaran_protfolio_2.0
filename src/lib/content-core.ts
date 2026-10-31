@@ -157,6 +157,19 @@ function norm(key: string): string {
   return key.toLowerCase();
 }
 
+/** `https://github.com/o/n(.git)(/...)` -> `o/n`, else undefined. */
+export function repoKeyFromGithubUrl(url: string): string | undefined {
+  try {
+    const u = new URL(url);
+    if (!/^(www\.)?github\.com$/i.test(u.hostname)) return undefined;
+    const [owner, name] = u.pathname.split("/").filter(Boolean);
+    if (!owner || !name) return undefined;
+    return repoKey(owner, name.replace(/\.git$/i, ""));
+  } catch {
+    return undefined;
+  }
+}
+
 function isHttpUrl(s: string | null): s is string {
   if (!s) return false;
   try {
@@ -221,9 +234,15 @@ export function mergeProjects(
   manual: readonly Project[],
   github: readonly GithubRepo[]
 ): Project[] {
-  const claimed = new Set(
-    manual.flatMap((p) => (p.repo ? [norm(p.repo)] : []))
-  );
+  // A manual entry claims its `repo` key AND any github.com repo it links to,
+  // so a hidden/no-link entry that only has links.repo still suppresses the
+  // public auto card for that repository.
+  const claimed = new Set<string>();
+  for (const p of manual) {
+    if (p.repo) claimed.add(norm(p.repo));
+    const fromLink = p.links?.repo && repoKeyFromGithubUrl(p.links.repo);
+    if (fromLink) claimed.add(norm(fromLink));
+  }
   const slugs = new Set(manual.map((p) => p.slug));
   const auto: Project[] = [];
   for (const repo of github) {
@@ -241,7 +260,11 @@ export function mergeProjects(
 
 /** Replace `<a ...>text</a>` with `text` (defence in depth for no-link bodies). */
 function stripAnchors(html: string): string {
-  return html.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, "$1");
+  // Attribute values may contain ">" (inside quotes), so match them explicitly.
+  return html.replace(
+    /<a\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/a\s*>/gi,
+    "$1"
+  );
 }
 
 /**
@@ -285,29 +308,78 @@ export function buildContent(input: {
     throw new Error(`Invalid content/github.generated.json:\n${detail}`);
   }
   const all = mergeProjects(manual, gh.data.repos);
-  return { all, public: toPublic(all) };
+  const pub = toPublic(all);
+  // Fail closed: stripping links/repo is not enough if the same values are
+  // repeated in prose, facts, media paths, etc. The error names the project
+  // and field, never the value.
+  const leaks = findPublicLeaks(all, pub);
+  if (leaks.length > 0) {
+    const detail = leaks
+      .map(
+        (l) =>
+          `  - ${l.slug}: field "${l.field}" still contains a link or repo value that is stripped from this project`
+      )
+      .join("\n");
+    throw new Error(`Stripped link leak in public output:\n${detail}`);
+  }
+  return { all, public: pub };
+}
+
+/** Hosts shared by many projects: only host+path (never host alone) is a needle. */
+const SHARED_HOSTS = new Set(["github.com", "gitlab.com", "bitbucket.org"]);
+
+/**
+ * Lower-case strings that must not appear anywhere in the public form of a
+ * non-public project: its repo key, and for each stripped link its host
+ * (without `www.`), host+path (no scheme, no trailing slash), and the
+ * owner/name of a github.com link.
+ */
+function strippedNeedles(p: Project): string[] {
+  const needles = new Set<string>();
+  if (p.repo) needles.add(p.repo.toLowerCase());
+  for (const value of [p.links?.live, p.links?.repo, p.links?.download]) {
+    if (!value) continue;
+    let u: URL;
+    try {
+      u = new URL(value);
+    } catch {
+      continue;
+    }
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "").toLowerCase();
+    if (!SHARED_HOSTS.has(host)) needles.add(host);
+    if (path) needles.add(`${host}${path}`);
+    const gh = repoKeyFromGithubUrl(value);
+    if (gh) needles.add(gh);
+  }
+  return [...needles].filter((n) => n.length > 0);
 }
 
 /**
- * Link-leak check for non-public projects: their own link targets and repo
- * key must not appear in the prose, or they would be published even though
- * `links`/`repo` are stripped.
+ * For every non-public project, scan the serialised *public* form of that
+ * project (each top-level field separately) for its own stripped link/repo
+ * values. Catches bare URLs, autolinks, `<a>`/`<img>` attributes, facts'
+ * `source`, and scheme-less mentions. Returns `{ slug, field }` only.
  */
-export function findLinkLeaks(p: Project, rawBody: string): string[] {
-  if (p.visibility === "public") return [];
-  const needles = [
-    p.repo,
-    p.links?.live,
-    p.links?.repo,
-    p.links?.download,
-  ].filter((s): s is string => !!s);
-  const haystack = `${p.title}\n${p.summary}\n${rawBody}`.toLowerCase();
-  return needles
-    .filter((n) => haystack.includes(n.toLowerCase()))
-    .map(
-      (n) =>
-        `${p.visibility} project repeats a stripped link/repo value in its prose (${n})`
-    );
+export function findPublicLeaks(
+  all: readonly Project[],
+  pub: readonly PublicProject[]
+): { slug: string; field: string }[] {
+  const bySlug = new Map(pub.map((p) => [p.slug, p]));
+  const out: { slug: string; field: string }[] = [];
+  for (const p of all) {
+    if (p.visibility === "public") continue;
+    const shown = bySlug.get(p.slug);
+    if (!shown) continue; // hidden: never published
+    const needles = strippedNeedles(p);
+    for (const [field, value] of Object.entries(shown)) {
+      const text = JSON.stringify(value)?.toLowerCase() ?? "";
+      if (needles.some((n) => text.includes(n))) {
+        out.push({ slug: p.slug, field });
+      }
+    }
+  }
+  return out;
 }
 
 // --------------------------------------------------------------- selectors

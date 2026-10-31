@@ -21,9 +21,12 @@ const OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
 // Four dotted octets, not glued to other digits/words/dots, so `1.2.3`
 // (three parts), `v1.2.3.4` and `1.2.3.4.5` (versions) are not flagged.
 const IPV4 = new RegExp(`(?<![\\w.])${OCTET}(?:\\.${OCTET}){3}(?!\\d|\\.\\d)`);
-const IPV6_CANDIDATE = /(?<![0-9A-Za-z:.])[0-9A-Fa-f:]{2,}(?![0-9A-Za-z:])/g;
+// A preceding ":" is fine (labels like "ip:2001:db8::1"); a preceding
+// alphanumeric or "." means the hex run is part of some longer word/number.
+const IPV6_CANDIDATE = /(?<![0-9A-Za-z.])[0-9A-Fa-f:]{2,}(?![0-9A-Za-z:])/g;
 const MAC =
-  /(?<![0-9A-Fa-f:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])/;
+  // ":" before is fine ("mac:00:1a:..."); alnum or "-" before is not.
+  /(?<![0-9A-Za-z-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])/;
 // TLD must be alphabetic so `pkg@1.2.3` / `react@19.3.0` are not emails.
 const EMAIL =
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
