@@ -127,7 +127,7 @@
   --weight-display: 650;
 
   --text-section: clamp(36px, 6vw, 96px);
-  --leading-section: 0.92;
+  --leading-section: 1;
   --tracking-section: -0.04em;
   --weight-section: 600;
 
