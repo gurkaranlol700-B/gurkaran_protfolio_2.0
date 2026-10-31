@@ -549,7 +549,7 @@ export default function SpecimenPage() {
           </li>
         </ol>
 
-        <dl className={styles.budgetFacts}>
+        <dl className={cx(styles.facts, styles.budgetFacts)}>
           <div>
             <dt>Coral on screen</dt>
             <dd>0.06%</dd>

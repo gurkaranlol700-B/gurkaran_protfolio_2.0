@@ -590,34 +590,9 @@
   text-transform: uppercase;
 }
 
+/* reuses .facts; only the spacing and rule are its own */
 .budgetFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-8);
-  margin: clamp(56px, 7vw, 112px) 0 0;
+  margin-top: clamp(56px, 7vw, 112px);
   padding-top: var(--space-4);
   border-top: 1px solid var(--rule);
-}
-
-.budgetFacts div {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.budgetFacts dt {
-  font-weight: 400;
-}
-
-.budgetFacts dd {
-  margin: 0;
-  font-weight: 700;
-}
-
-.budgetFacts {
-  font-family: var(--family-mono);
-  font-size: var(--text-hud);
-  font-weight: var(--weight-hud);
-  letter-spacing: var(--tracking-hud);
-  line-height: var(--leading-hud);
-  text-transform: uppercase;
 }
