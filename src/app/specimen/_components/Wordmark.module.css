@@ -1,0 +1,14 @@
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.dot {
+  --dot-size: 6px;
+  --dot-gap: 3px;
+}

@@ -1,0 +1,223 @@
+.frame {
+  --robot: var(--ink);
+
+  position: relative;
+  margin: 0;
+}
+
+.frame[data-scene="dark"] {
+  /* paper at 13% composited over night (#232529), opaque so the type
+   * behind the figure stays hidden */
+  --robot: oklch(26.4% 0.008 264);
+}
+
+/* --- caption: specimen annotation, outside the mock-up ------------------- */
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 44px;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.captionKey {
+  font-weight: 700;
+}
+
+.captionCount {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- stage: exactly one viewport ---------------------------------------- */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: clamp(620px, 100svh, 1000px);
+  padding: var(--space-6) var(--gutter) var(--space-8);
+  overflow: hidden;
+}
+
+/* the floor: robot and grid dissolve into the scene, HUD stays on top */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 24%;
+  background-image: linear-gradient(to bottom, transparent, var(--bg) 82%);
+  pointer-events: none;
+}
+
+.grid {
+  position: absolute;
+  inset: 14% 14% 0;
+  z-index: 0;
+}
+
+/* --- nav sample ----------------------------------------------------------- */
+
+.nav {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  min-height: 44px;
+}
+
+.links {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  .links {
+    display: flex;
+    gap: var(--space-8);
+  }
+
+  .menu {
+    display: none;
+  }
+}
+
+/* --- headline + robot ------------------------------------------------------ */
+
+.center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(48px, 10svh, 120px);
+  text-align: center;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+
+.headlineWrap {
+  position: relative;
+  font-size: var(--text-display);
+}
+
+.headline {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 1em;
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.line {
+  display: block;
+}
+
+/* Line 2 sinks into the scene behind the robot (the reel's fade). */
+.lastLine {
+  background-image: linear-gradient(
+    to bottom,
+    var(--fg) 38%,
+    color-mix(in oklch, var(--fg) 22%, transparent) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.headlineDot {
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+}
+
+/* The head rises over the lower half of the last line, so the tops of the
+ * letters still read (the reel's portrait sits the same way). */
+.robot {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 0.5em);
+  z-index: 2;
+  height: clamp(560px, 5em, 1100px);
+  aspect-ratio: 464 / 850;
+  translate: -50% 0;
+  color: var(--robot);
+}
+
+.robotSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.drag {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .drag {
+    position: absolute;
+    top: 30%;
+    left: 97%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--fg);
+    font-family: var(--family-mono);
+    font-size: var(--text-hud);
+    font-weight: var(--weight-hud);
+    letter-spacing: var(--tracking-hud);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .dragRule {
+    width: 56px;
+    height: 1px;
+    background-color: currentColor;
+  }
+}
+
+/* --- footer + rail -------------------------------------------------------- */
+
+.footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  max-width: 34rem;
+}
+
+.rail {
+  position: absolute;
+  top: 50%;
+  right: var(--gutter);
+  z-index: 4;
+  translate: 0 -50%;
+}
