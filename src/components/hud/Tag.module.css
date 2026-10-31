@@ -1,0 +1,17 @@
+.tag {
+  display: inline-block;
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+/* The separator is structure, not content: quieter than the code and index. */
+.slash {
+  color: var(--fg-muted);
+}

@@ -1,0 +1,84 @@
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: 1;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+  background-color: transparent;
+}
+
+/* Optical centring: caps sit high in a 1-line box; nudge by the tracking. */
+.label {
+  padding-left: 0.08em;
+}
+
+.active {
+  padding-left: 8px;
+}
+
+.solid {
+  border-color: var(--fg);
+  background-color: var(--fg);
+  color: var(--bg);
+}
+
+/* The one coral element a pill may carry. */
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+/* --- link variant ------------------------------------------------------- */
+
+.link {
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+/* Invisible 44px-tall hit area around the 24px capsule. */
+.link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  translate: 0 -50%;
+}
+
+@media (hover: hover) {
+  .link.outline:hover,
+  .link.active:hover {
+    background-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .link.solid:hover {
+    background-color: transparent;
+    color: var(--fg);
+  }
+}
+
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+}

@@ -1,0 +1,23 @@
+.rule {
+  display: block;
+  flex: none;
+  background-color: var(--rule);
+}
+
+.horizontal {
+  width: 100%;
+  height: 1px;
+}
+
+.vertical {
+  align-self: stretch;
+  width: 1px;
+  min-height: 1em;
+}
+
+@media (forced-colors: active) {
+  .rule {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
