@@ -178,6 +178,41 @@ describe("StageShell with WebGL", () => {
     expect(posterLayer().style.opacity).toBe("1");
   });
 
+  it("ignores stale context events once the scene has errored: poster stays, no remount", () => {
+    const rendered = vi.fn();
+    let fail = false;
+    function FlakyScene() {
+      const bridge = useStageBridge();
+      useEffect(() => {
+        lastBridge = bridge;
+      });
+      rendered();
+      if (fail) throw new Error("scene broke");
+      return <div data-testid="scene" />;
+    }
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container, rerender } = render(shell({ children: <FlakyScene /> }));
+    act(() => lastBridge!.onReady());
+    const stale = lastBridge!;
+
+    fail = true;
+    rerender(shell({ children: <FlakyScene /> }));
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveAttribute("data-status", "error");
+    const rendersAtError = rendered.mock.calls.length;
+
+    // e.g. R3F's unmount-time forceContextLoss() reaching the old canvas listener
+    act(() => stale.onContextLost());
+    act(() => stale.onContextRestored());
+    act(() => stale.onReady());
+    spy.mockRestore();
+
+    expect(root).toHaveAttribute("data-status", "error");
+    expect(posterLayer().style.opacity).toBe("1");
+    expect(screen.queryByTestId("scene")).toBeNull();
+    expect(rendered).toHaveBeenCalledTimes(rendersAtError);
+  });
+
   it("shows the poster again while the WebGL context is lost", () => {
     const { container } = render(shell());
     act(() => lastBridge!.onReady());

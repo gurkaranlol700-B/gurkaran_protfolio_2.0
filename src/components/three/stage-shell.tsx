@@ -151,13 +151,21 @@ export function StageShell({
     onStatusRef.current?.(status);
   }, [status]);
 
+  // "error" is final: a late event from a dead canvas (R3F's unmount-time
+  // forceContextLoss, a queued first-frame callback) must not remount the scene.
   const onReady = useCallback(
     () => setPhase((p) => (p === "error" ? p : "ready")),
     []
   );
-  const onContextLost = useCallback(() => setPhase("lost"), []);
+  const onContextLost = useCallback(
+    () => setPhase((p) => (p === "error" ? p : "lost")),
+    []
+  );
   // three.js rebuilds its GPU state itself; the restore handler requests a frame.
-  const onContextRestored = useCallback(() => setPhase("ready"), []);
+  const onContextRestored = useCallback(
+    () => setPhase((p) => (p === "error" ? p : "ready")),
+    []
+  );
   const onError = useCallback(() => setPhase("error"), []);
 
   const bridge = useMemo<StageBridge>(
