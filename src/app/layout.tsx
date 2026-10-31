@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { jetbrainsMono, jost } from "./fonts";
+import "@/styles/tokens.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +14,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${jost.variable} ${jetbrainsMono.variable}`}>
       <body>{children}</body>
     </html>
   );
