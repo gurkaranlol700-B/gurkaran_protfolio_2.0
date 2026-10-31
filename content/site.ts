@@ -1,0 +1,63 @@
+import type { Site } from "../src/lib/site-schema";
+
+export const site: Site = {
+  name: "Gurkaran",
+  bio: {
+    class: "Class 12",
+    school: "Cambridge International School",
+    town: "Dasuya",
+    region: "Punjab",
+    country: "India",
+  },
+  studio: {
+    name: "Boost Channel",
+    partner: null, // MISSING INPUT: user to supply the partner's name
+  },
+  contact: {
+    email: "gurkaranlol900@gmail.com",
+    github: [
+      {
+        handle: "gurkaranlol800-oss",
+        url: "https://github.com/gurkaranlol800-oss",
+      },
+      {
+        handle: "gurkaranlol700-B",
+        url: "https://github.com/gurkaranlol700-B",
+      },
+    ],
+  },
+  services: [
+    {
+      id: "websites",
+      title: "Websites & stores",
+      description: "We build marketing websites and online stores.",
+    },
+    {
+      id: "ai-automation",
+      title: "AI agents & automation",
+      description: "We build AI agents and automations for repetitive work.",
+    },
+    {
+      id: "games",
+      title: "Games & interactive",
+      description: "We build games and interactive experiences.",
+    },
+    {
+      id: "3d",
+      title: "3D / CGI",
+      description: "We make 3D models, renders and animation.",
+    },
+    {
+      id: "design",
+      title: "Decks & graphic design",
+      description: "We design presentation decks and graphics.",
+    },
+    {
+      id: "webapps",
+      title: "Web apps / SaaS",
+      description: "We build web apps and SaaS products.",
+    },
+  ],
+};
+
+export default site;
