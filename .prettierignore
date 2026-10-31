@@ -1,0 +1,8 @@
+out
+.next
+public/media
+*.glb
+*.woff2
+package-lock.json
+.superpowers
+qa
