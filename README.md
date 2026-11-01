@@ -56,8 +56,8 @@ other than the contact one, IP and MAC addresses, Steam IDs), and checks them
 and **every file git would commit** against `.pii-denylist`: names that must
 never ship, one per line. That file is git-ignored and lives only in the main
 checkout's root, so it is never committed. A worktree points at it with
-`PII_DENYLIST`, for example
-`PII_DENYLIST=../portfolio/.pii-denylist npm run check:content`. The names
+`PII_DENYLIST`, for example from `portfolio-wt/<name>`:
+`PII_DENYLIST=../../portfolio/.pii-denylist npm run check:content`. The names
 are never printed: a hit reads `file:line — denylisted name (entry #2 of
 .pii-denylist)`. `npx tsx scripts/check-pii-tracked.ts` runs only the
 committed-file part. Fonts, images, models, media and `package-lock.json`
