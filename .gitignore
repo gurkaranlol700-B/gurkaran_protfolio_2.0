@@ -12,3 +12,6 @@ media-src/
 .netlify/
 .vercel/
 .pii-denylist
+serve.json
+# written by `next dev` (agent notes); not part of the project
+/AGENTS.md

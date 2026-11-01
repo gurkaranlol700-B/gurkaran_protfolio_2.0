@@ -1,9 +1,12 @@
-# Netlify headers. 'unsafe-inline' for script-src is required by Next static
-# export's inline RSC payload scripts.
+# Netlify headers. The e2e server sends the same set (scripts/write-serve-json.ts).
+# script-src: 'unsafe-inline' is required by Next static export's inline RSC
+# payload scripts; 'wasm-unsafe-eval' lets the robot's meshopt decoder compile
+# its WebAssembly (it allows WebAssembly only, not eval()).
+# connect-src: blob: for decoded model buffers fetched from object URLs.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY

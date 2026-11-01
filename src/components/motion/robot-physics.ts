@@ -6,11 +6,18 @@
  *
  * Three behaviours, in priority order:
  *   1. Drag: the hand owns the yaw (0.008 rad per px). Nothing else moves it.
+ *      Keyboard `nudge` turns it the same way, a step at a time.
  *   2. Inertia: after release the robot coasts on the last drag velocity,
- *      decaying exponentially, and stops dead below 0.001 rad/s.
+ *      decaying exponentially (integrated exactly, so every frame rate coasts
+ *      the same distance), and stops dead below 0.001 rad/s.
  *   3. Follow: the robot glances towards the pointer (±0.11 rad across the
- *      stage), easing with a frame-rate independent factor. After a drag it
- *      holds the dragged pose for 2.5 s before it returns to following.
+ *      stage), easing with a frame-rate independent factor, the short way
+ *      round. After a drag or nudge it holds the pose for 2.5 s
+ *      (`holdEndsAt`) before it returns to following; `reset` ends the hold.
+ *
+ * The yaw is kept in (−π, π] (`wrapAngle`), and one step never advances more
+ * than 100 ms, so a demand-mode sleep or a hidden tab neither snaps nor flings
+ * the robot when frames resume.
  *
  * No idle spin and no pitch, by design.
  */
@@ -21,7 +28,7 @@ export type RobotState = {
   /** Coasting speed, rad/s (set by drag moves, decays after release). */
   velocity: number;
   dragging: boolean;
-  /** Timestamp (ms) of the last drag move or release; -Infinity until the first drag. */
+  /** Timestamp (ms) of the last drag move, release or nudge; -Infinity until the first (and after reset). */
   lastDragAt: number;
   /** Yaw the robot eases towards when it is not being held, rad. */
   followTarget: number;
@@ -41,12 +48,24 @@ export const HOLD_MS = 2500;
 export const FOLLOW_EASE = 0.08;
 /** Within this distance of the follow target (rad) the yaw counts as arrived. */
 export const YAW_EPSILON = 0.0005;
+/** The longest time one step may advance, ms; longer gaps count as this. */
+export const MAX_STEP_MS = 100;
 
 /** One frame at 60 fps (16.6667 ms): the unit FOLLOW_EASE is defined against. */
 const FRAME_MS = 1000 / 60;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
+
+const TAU = 2 * Math.PI;
+
+/** The same angle in (−π, π]: −π itself becomes π. */
+export function wrapAngle(angle: number): number {
+  // in range already: return it untouched (the modulo below rounds)
+  if (angle > -Math.PI && angle <= Math.PI) return angle;
+  const wrapped = Math.PI - ((((Math.PI - angle) % TAU) + TAU) % TAU);
+  return wrapped === -Math.PI ? Math.PI : wrapped;
+}
 
 export function createRobotState(): RobotState {
   return {
@@ -89,7 +108,7 @@ export function dragMove(
   const delta = dxPx * DRAG_RAD_PER_PX;
   return {
     ...state,
-    yaw: state.yaw + delta,
+    yaw: wrapAngle(state.yaw + delta),
     velocity: dtMs > 0 ? delta / (dtMs / 1000) : state.velocity,
     lastDragAt: now,
   };
@@ -100,25 +119,65 @@ export function dragEnd(state: RobotState, now: number): RobotState {
   return { ...state, dragging: false, lastDragAt: now };
 }
 
-/** Advance the robot by `dtMs` (negative steps count as 0) at time `now` (ms). */
+/**
+ * A keyboard step: turn by `deltaRad` at time `now` (ms). Like a drag move
+ * with no flick: the pose is held for HOLD_MS from `now`, nothing coasts.
+ */
+export function nudge(
+  state: RobotState,
+  deltaRad: number,
+  now: number
+): RobotState {
+  return {
+    ...state,
+    yaw: wrapAngle(state.yaw + deltaRad),
+    velocity: 0,
+    lastDragAt: now,
+  };
+}
+
+/**
+ * End any hold (and any coast or drag) so the robot eases back to following
+ * from where it is, e.g. on Escape or Home.
+ */
+export function reset(state: RobotState): RobotState {
+  return { ...state, velocity: 0, dragging: false, lastDragAt: -Infinity };
+}
+
+/**
+ * When the held pose is released (ms): the first `now` at which `step`
+ * follows again. A demand-mode scene that has gone to sleep can set one
+ * timeout for it. -Infinity if the robot was never held.
+ */
+export function holdEndsAt(state: RobotState): number {
+  return state.lastDragAt + HOLD_MS;
+}
+
+/**
+ * Advance the robot by `dtMs` at time `now` (ms). Negative steps count as 0
+ * and steps longer than MAX_STEP_MS as MAX_STEP_MS.
+ */
 export function step(state: RobotState, dtMs: number, now: number): RobotState {
   if (state.dragging) return { ...state };
 
-  const ms = Math.max(0, dtMs);
+  const ms = clamp(dtMs, 0, MAX_STEP_MS);
   const dt = ms / 1000;
 
-  // 1. Inertia.
-  let yaw = state.yaw + state.velocity * dt;
-  let velocity = state.velocity * Math.exp(-INERTIA_DECAY * dt);
+  // 1. Inertia, integrated exactly: v(t) = v·e^(−kt), so the yaw gains
+  // ∫v(t)dt = v·(1 − e^(−k·dt))/k over the step, whatever its length.
+  const decay = Math.exp(-INERTIA_DECAY * dt);
+  let yaw = state.yaw + (state.velocity * (1 - decay)) / INERTIA_DECAY;
+  let velocity = state.velocity * decay;
   if (Math.abs(velocity) < VELOCITY_EPSILON) velocity = 0;
 
-  // 2. Follow / return-to-pose, once the dragged pose has been held long enough.
-  if (now - state.lastDragAt >= HOLD_MS) {
+  // 2. Follow / return-to-pose, once the held pose has been held long enough,
+  // along the shorter way round.
+  if (now >= holdEndsAt(state)) {
     const k = 1 - Math.pow(1 - FOLLOW_EASE, ms / FRAME_MS);
-    yaw += (state.followTarget - yaw) * k;
+    yaw += wrapAngle(state.followTarget - yaw) * k;
   }
 
-  return { ...state, yaw, velocity };
+  return { ...state, yaw: wrapAngle(yaw), velocity };
 }
 
 /** Nothing left to animate: not held, not coasting, and on its follow target. */
@@ -126,6 +185,6 @@ export function isSettled(state: RobotState): boolean {
   return (
     !state.dragging &&
     Math.abs(state.velocity) < VELOCITY_EPSILON &&
-    Math.abs(state.yaw - state.followTarget) < YAW_EPSILON
+    Math.abs(wrapAngle(state.yaw - state.followTarget)) < YAW_EPSILON
   );
 }

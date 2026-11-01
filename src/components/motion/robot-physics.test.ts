@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  HOLD_MS,
+  MAX_STEP_MS,
   createRobotState,
   dragEnd,
   dragMove,
   dragStart,
+  holdEndsAt,
   isSettled,
+  nudge,
   pointerFollow,
+  reset,
   step,
+  wrapAngle,
   type RobotState,
 } from "./robot-physics";
 
@@ -173,10 +179,38 @@ describe("step", () => {
     expect(states.at(-1)!.yaw).toBeGreaterThan(s.yaw);
   });
 
-  it("decays velocity by exp(-4·dt) and integrates yaw by velocity·dt", () => {
+  // Replaces "integrates yaw by velocity·dt" (explicit Euler, yaw 0.2 here):
+  // the fix wave (§5 ii) requires exact exponential integration instead.
+  it("integrates inertia exactly: yaw += v·(1 − e^(−4·dt))/4, v *= e^(−4·dt)", () => {
     const s = step(at({ velocity: 2, lastDragAt: 0 }), 100, 100);
-    expect(s.yaw).toBeCloseTo(0.2, 10);
-    expect(s.velocity).toBeCloseTo(2 * Math.exp(-0.4), 10);
+    expect(s.yaw).toBeCloseTo((2 * (1 - Math.exp(-0.4))) / 4, 12);
+    expect(s.velocity).toBeCloseTo(2 * Math.exp(-0.4), 12);
+  });
+
+  it("coasts the same distance at any frame rate", () => {
+    const start = at({ velocity: 3, lastDragAt: 0 });
+    /** One second of coasting (inside the hold) at `fps`. */
+    const coast = (fps: number) => {
+      let s = start;
+      const dt = 1000 / fps;
+      for (let i = 1; i <= fps; i += 1) s = step(s, dt, i * dt);
+      return s;
+    };
+    const exact = (3 * (1 - Math.exp(-4))) / 4;
+    for (const fps of [30, 60, 120, 240]) {
+      expect(coast(fps).yaw, `${fps} fps`).toBeCloseTo(exact, 9);
+      expect(coast(fps).velocity, `${fps} fps`).toBeCloseTo(
+        3 * Math.exp(-4),
+        9
+      );
+    }
+  });
+
+  it("coasts v0/4 in all before it stops", () => {
+    const s = run(at({ velocity: 3, lastDragAt: 0 }), 0, 2400).at(-1)!;
+    expect(s.velocity).toBe(0);
+    // what is left below the 0.001 rad/s stop is at most 0.001/4 rad
+    expect(Math.abs(s.yaw - 0.75)).toBeLessThan(0.001 / 4 + 1e-9);
   });
 
   it("snaps a crawl below 0.001 rad/s to a stop", () => {
@@ -241,6 +275,161 @@ describe("step", () => {
       expect(s.yaw).toBe(0);
       expect(s.velocity).toBe(0);
     });
+  });
+});
+
+describe("step: long frames (a demand-mode sleep, a hidden tab)", () => {
+  it("advances at most 100 ms per step", () => {
+    expect(MAX_STEP_MS).toBe(100);
+    const coasting = at({ velocity: 3, lastDragAt: 0 });
+    expect(step(coasting, 5000, 200)).toEqual(step(coasting, 100, 200));
+  });
+
+  it("does not fling a coasting robot after a long gap", () => {
+    const s = step(at({ velocity: 3, lastDragAt: 0 }), 10_000, 200);
+    expect(s.yaw).toBeCloseTo((3 * (1 - Math.exp(-0.4))) / 4, 12);
+    expect(s.velocity).toBeGreaterThan(2);
+  });
+
+  it("does not snap a following robot to its target after a long gap", () => {
+    const following = at({ yaw: 0.7, followTarget: -0.1 });
+    const after = step(following, 60_000, 60_000);
+    expect(after).toEqual(step(following, 100, 60_000));
+    expect(after.yaw).toBeGreaterThan(0.3); // still easing, not at -0.1
+  });
+});
+
+describe("angles", () => {
+  it("wrapAngle maps any angle into (−π, π]", () => {
+    expect(wrapAngle(0)).toBe(0);
+    expect(wrapAngle(Math.PI)).toBe(Math.PI);
+    expect(wrapAngle(-Math.PI)).toBe(Math.PI);
+    expect(wrapAngle(3 * Math.PI)).toBeCloseTo(Math.PI, 12);
+    expect(wrapAngle(4)).toBeCloseTo(4 - 2 * Math.PI, 12);
+    expect(wrapAngle(-4)).toBeCloseTo(2 * Math.PI - 4, 12);
+    expect(wrapAngle(20 * Math.PI + 0.5)).toBeCloseTo(0.5, 9);
+    for (let a = -50; a <= 50; a += 0.37) {
+      const w = wrapAngle(a);
+      expect(w).toBeGreaterThan(-Math.PI);
+      expect(w).toBeLessThanOrEqual(Math.PI);
+      expect(Math.cos(w)).toBeCloseTo(Math.cos(a), 9);
+      expect(Math.sin(w)).toBeCloseTo(Math.sin(a), 9);
+    }
+  });
+
+  it("wraps the yaw after drag moves", () => {
+    let s = dragStart(createRobotState(), 0);
+    s = dragMove(s, 500, 0, 10); // 4 rad
+    expect(s.yaw).toBeCloseTo(4 - 2 * Math.PI, 12);
+    s = dragMove(s, -1000, 0, 20); // a further -8 rad
+    expect(s.yaw).toBeCloseTo(wrapAngle(-4), 12);
+  });
+
+  it("keeps a coasting yaw wrapped", () => {
+    const s = step(at({ yaw: 3.1, velocity: 4, lastDragAt: 0 }), 100, 100);
+    expect(s.yaw).toBeCloseTo(
+      wrapAngle(3.1 + (4 * (1 - Math.exp(-0.4))) / 4),
+      12
+    );
+  });
+
+  it("after ten full turns, returns to the pose by the short way (under half a turn)", () => {
+    let s = pointerFollow(createRobotState(), 0);
+    s = dragStart(s, 0);
+    s = dragMove(s, (20 * Math.PI + 0.5) / 0.008, 0, 100);
+    s = dragEnd(s, 100);
+    let travel = 0;
+    let prev = s;
+    for (const next of run(s, 100 + HOLD_MS, 4000)) {
+      travel += Math.abs(wrapAngle(next.yaw - prev.yaw));
+      prev = next;
+    }
+    expect(travel).toBeCloseTo(0.5, 2);
+    expect(isSettled(prev)).toBe(true);
+  });
+
+  it("eases across ±π the short way", () => {
+    // at 3.1 rad facing a target of -0.11: forwards through π is 3.07 rad,
+    // backwards through 0 is 3.21 rad
+    const s = at({ yaw: 3.1, followTarget: -0.11, lastDragAt: -Infinity });
+    const next = step(s, 1000 / 60, 0);
+    expect(wrapAngle(next.yaw - s.yaw)).toBeCloseTo(
+      wrapAngle(-0.11 - 3.1) * 0.08,
+      9
+    );
+    expect(wrapAngle(next.yaw - s.yaw)).toBeGreaterThan(0);
+    const end = run(next, 0, 4000).at(-1)!;
+    expect(end.yaw).toBeCloseTo(-0.11, 3);
+    expect(isSettled(end)).toBe(true);
+  });
+
+  it("isSettled compares angles, not raw numbers", () => {
+    expect(
+      isSettled(at({ yaw: Math.PI, followTarget: -Math.PI + 0.0001 }))
+    ).toBe(true);
+  });
+});
+
+describe("keyboard: nudge, reset, holdEndsAt", () => {
+  it("nudge turns the robot like a drag step: yaw moves, the hold restarts, no velocity", () => {
+    const s = nudge(
+      at({ yaw: 0.2, velocity: 2, followTarget: 0.11 }),
+      0.3,
+      1000
+    );
+    expect(s.yaw).toBeCloseTo(0.5, 12);
+    expect(s.velocity).toBe(0);
+    expect(s.lastDragAt).toBe(1000);
+    expect(s.dragging).toBe(false);
+    // held for 2.5 s like a dragged pose, then it follows again
+    expect(step(s, FRAME, 1000 + HOLD_MS - 1).yaw).toBeCloseTo(0.5, 12);
+    expect(step(s, FRAME, 1000 + HOLD_MS).yaw).toBeLessThan(0.5);
+  });
+
+  it("nudge wraps the yaw (π stays π, −π becomes π)", () => {
+    expect(nudge(createRobotState(), Math.PI, 0).yaw).toBe(Math.PI);
+    expect(nudge(createRobotState(), -Math.PI, 0).yaw).toBe(Math.PI);
+    expect(nudge(at({ yaw: 3 }), 0.5, 0).yaw).toBeCloseTo(
+      3.5 - 2 * Math.PI,
+      12
+    );
+  });
+
+  it("nudge never mutates its input", () => {
+    const s = Object.freeze(createRobotState());
+    const next = nudge(s, 0.2, 10);
+    expect(next).not.toBe(s);
+    expect(s.yaw).toBe(0);
+    expect(s.lastDragAt).toBe(-Infinity);
+  });
+
+  it("reset ends the hold so follow resumes at once", () => {
+    const nudged = nudge(pointerFollow(createRobotState(), 0.5), 0.8, 1000);
+    const s = reset(nudged);
+    expect(s.lastDragAt).toBe(-Infinity);
+    expect(s.velocity).toBe(0);
+    expect(s.yaw).toBeCloseTo(0.8, 12); // it eases back, it does not jump
+    expect(s.followTarget).toBeCloseTo(0.11, 12);
+    const next = step(s, FRAME, 1000 + FRAME);
+    expect(next.yaw).toBeLessThan(0.8);
+    expect(next.yaw).toBeGreaterThan(0.11);
+  });
+
+  it("reset also stops a coast and lets go of a drag", () => {
+    const s = reset(at({ velocity: 3, dragging: true, lastDragAt: 5 }));
+    expect(s).toEqual(at({ velocity: 0, dragging: false }));
+  });
+
+  it("holdEndsAt is lastDragAt + 2.5 s, so a demand-mode scene can schedule one wake-up", () => {
+    expect(holdEndsAt(createRobotState())).toBe(-Infinity);
+    let s = dragStart(pointerFollow(createRobotState(), 0.5), 0);
+    s = dragMove(s, 50, 0, 400);
+    s = dragEnd(s, 1000);
+    expect(holdEndsAt(s)).toBe(1000 + HOLD_MS);
+    expect(holdEndsAt(nudge(s, 0.1, 4000))).toBe(4000 + HOLD_MS);
+    // the first step at or after holdEndsAt is the first one that moves
+    expect(step(s, FRAME, holdEndsAt(s) - 1).yaw).toBe(s.yaw);
+    expect(step(s, FRAME, holdEndsAt(s)).yaw).toBeLessThan(s.yaw);
   });
 });
 

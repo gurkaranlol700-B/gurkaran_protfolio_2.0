@@ -6,12 +6,12 @@ import {
   HudMeta,
   Pill,
   Tag,
+  Wordmark,
 } from "@/components/hud";
 import { cx } from "@/lib/cx";
 import { HeroMock } from "./_components/HeroMock";
 import { RailDemo } from "./_components/RailDemo";
-import { Wordmark } from "./_components/Wordmark";
-import { archivo } from "./fonts";
+import { jost } from "./fonts";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -20,10 +20,12 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const OPTIONS = [
-  { option: "A", lines: ["I build things", "with AI"] },
-  { option: "B", lines: ["Code, games,", "agents, 3D"] },
-] as const;
+/** The owner's pick (2026-11-01): headline B. A stays on the page, smaller. */
+const CHOSEN = { option: "B", lines: ["Code, games,", "agents, 3D"] } as const;
+const ALTERNATIVE = {
+  option: "A",
+  lines: ["I build things", "with AI"],
+} as const;
 
 const SCENES = ["light", "dark"] as const;
 
@@ -64,9 +66,9 @@ const SWATCHES = [
   {
     key: "muted",
     name: "Muted",
-    value: "ink at 55%",
-    hex: "#737578 on paper",
-    use: "Separators, large text",
+    value: "ink at 58%",
+    hex: "#6c6e72 on paper",
+    use: "Secondary text, separators",
   },
   {
     key: "coral",
@@ -107,9 +109,9 @@ const CONTRAST: readonly Pair[] = [
     key: "muted-paper",
     fg: "Muted",
     bg: "Paper",
-    ratio: "4.18",
-    verdict: "AA large",
-    note: "Below 4.5, so never small text: separators and 24px+ only.",
+    ratio: "4.62",
+    verdict: "AA",
+    note: "58% is the lowest alpha that clears 4.5:1, so small secondary text is fine.",
   },
   {
     key: "coral-night",
@@ -123,9 +125,9 @@ const CONTRAST: readonly Pair[] = [
     key: "muted-night",
     fg: "Muted",
     bg: "Night",
-    ratio: "5.75",
+    ratio: "6.32",
     verdict: "AA",
-    note: "Paper at 55% on night.",
+    note: "Paper at 58% on night.",
   },
   {
     key: "coral-paper",
@@ -145,7 +147,7 @@ const META = [
 
 export default function SpecimenPage() {
   return (
-    <main className={archivo.variable} data-scene="light">
+    <main className={jost.variable} data-scene="light">
       {/* --- masthead ----------------------------------------------------- */}
       <header className={styles.masthead}>
         <div className={styles.mastheadTop}>
@@ -157,7 +159,7 @@ export default function SpecimenPage() {
             <div>
               <dt>Date</dt>
               <dd>
-                <time dateTime="2026-10-31">31 Oct 2026</time>
+                <time dateTime="2026-11-01">1 Nov 2026</time>
               </dd>
             </div>
             <div>
@@ -173,17 +175,18 @@ export default function SpecimenPage() {
             <p className={styles.lede}>
               The portfolio&rsquo;s look on one page, before any of it is built.
               In the hero mock-ups the dark figure stands in for the 3D robot.
-              Two choices are still open; everything else is fixed.
+              Both open choices were made on 1 November: headline B, set in
+              Archivo.
             </p>
             <ul className={styles.decisions}>
               <li>
-                <Pill variant="outline" href="#option-a">
-                  Headline: A or B
+                <Pill variant="active" href="#option-b">
+                  Headline B
                 </Pill>
               </li>
               <li>
-                <Pill variant="outline" href="#faces">
-                  Face: Jost or Archivo
+                <Pill variant="active" href="#faces">
+                  Archivo
                 </Pill>
               </li>
             </ul>
@@ -194,24 +197,45 @@ export default function SpecimenPage() {
       {/* --- hero options ------------------------------------------------- */}
       <section className={styles.heroes} aria-labelledby="heroes-title">
         <h2 id="heroes-title" className="sr-only">
-          Hero headline options
+          Hero headline
         </h2>
-        {OPTIONS.map(({ option, lines }, o) =>
-          SCENES.map((scene, s) => (
-            <div
-              key={`${option}-${scene}`}
-              id={s === 0 ? `option-${option.toLowerCase()}` : undefined}
-            >
-              <HeroMock
-                option={option}
-                scene={scene}
-                lines={lines}
-                frame={o * SCENES.length + s + 1}
-                frames={OPTIONS.length * SCENES.length}
-              />
-            </div>
-          ))
-        )}
+        {SCENES.map((scene, s) => (
+          <div
+            key={scene}
+            id={s === 0 ? `option-${CHOSEN.option.toLowerCase()}` : undefined}
+          >
+            <HeroMock
+              option={CHOSEN.option}
+              scene={scene}
+              lines={CHOSEN.lines}
+              frame={s + 1}
+              frames={SCENES.length}
+            />
+          </div>
+        ))}
+
+        <figure
+          id={`option-${ALTERNATIVE.option.toLowerCase()}`}
+          className={styles.alternative}
+          data-option={ALTERNATIVE.option}
+          aria-label={`Option ${ALTERNATIVE.option}, the alternative`}
+        >
+          <figcaption className={styles.alternativeCaption}>
+            <span className={styles.alternativeKey}>
+              {`Option ${ALTERNATIVE.option}`}
+            </span>
+            <span>Alternative, not chosen</span>
+          </figcaption>
+          <p className={styles.alternativeHeadline}>
+            <span className={styles.alternativeLine}>
+              {ALTERNATIVE.lines[0]}
+            </span>{" "}
+            <span className={styles.alternativeLine}>
+              {ALTERNATIVE.lines[1]}
+              <Dot />
+            </span>
+          </p>
+        </figure>
       </section>
 
       {/* --- type ----------------------------------------------------------- */}
@@ -221,8 +245,9 @@ export default function SpecimenPage() {
             Type
           </h2>
           <p className={styles.sectionNote}>
-            Two families. Jost carries every word you read; JetBrains Mono only
-            labels real data: codes, dates, counts, places.
+            Two families. Archivo carries every word you read, wide for titles
+            and normal for text; JetBrains Mono only labels real data: codes,
+            dates, counts, places.
           </p>
         </div>
 
@@ -230,9 +255,9 @@ export default function SpecimenPage() {
           <div className={styles.typeRow}>
             <dl className={styles.spec}>
               <dt>Display</dt>
-              <dd>clamp(64px, 13vw, 220px)</dd>
-              <dd>Jost 650</dd>
-              <dd>0.86 / −0.05em</dd>
+              <dd>clamp(40px, 10.4vw, 200px)</dd>
+              <dd>Archivo 650, width 125%</dd>
+              <dd>0.9 / −0.05em</dd>
             </dl>
             <p className={styles.sampleDisplay}>
               Gurkaran
@@ -244,7 +269,7 @@ export default function SpecimenPage() {
             <dl className={styles.spec}>
               <dt>Section</dt>
               <dd>clamp(36px, 6vw, 96px)</dd>
-              <dd>Jost 600</dd>
+              <dd>Archivo 600, width 125%</dd>
               <dd>1 / −0.04em</dd>
             </dl>
             <p className={styles.sampleSection}>
@@ -256,7 +281,7 @@ export default function SpecimenPage() {
             <dl className={styles.spec}>
               <dt>Body</dt>
               <dd>16 → 18px</dd>
-              <dd>Jost 400</dd>
+              <dd>Archivo 400, width 100%</dd>
               <dd>1.5</dd>
             </dl>
             <p className={styles.sampleBody}>
@@ -283,7 +308,7 @@ export default function SpecimenPage() {
         </div>
       </section>
 
-      {/* --- Jost vs Archivo ------------------------------------------------ */}
+      {/* --- Archivo, with Jost for comparison ------------------------------ */}
       <section
         id="faces"
         className={styles.section}
@@ -292,48 +317,57 @@ export default function SpecimenPage() {
       >
         <div className={styles.sectionHead}>
           <h2 id="faces-title" className={styles.sectionTitle}>
-            Jost or Archivo
+            Archivo, not Jost
           </h2>
           <p className={styles.sectionNote}>
-            Same words, weight and tracking. Jost is round and narrow, so the
-            robot keeps its room. Archivo at 125% width is flatter and louder,
-            and needs about a quarter more line for the same words.
+            Chosen on 1 November. Same words, weight and tracking: Archivo at
+            125% width is flatter and louder than the round, narrow Jost, and
+            needs about a quarter more line, so the display size was cut to keep
+            headline B on two lines.
           </p>
         </div>
 
         <div className={styles.faceGrid}>
           <figure className={styles.face}>
-            <p className={cx(styles.faceSample, styles.jost)}>
-              I build things <span className={styles.nowrap}>with AI</span>
-              <Dot />
-            </p>
-            <figcaption className={styles.faceCaption}>
-              <Tag label="Jost" />
-              <span>650</span>
-              <span>Geometric, round</span>
-            </figcaption>
-          </figure>
-
-          <figure className={styles.face}>
             <p className={cx(styles.faceSample, styles.archivo)}>
-              I build things <span className={styles.nowrap}>with AI</span>
-              <Dot />
+              <span className={styles.faceLine}>Code, games,</span>{" "}
+              <span className={styles.faceLine}>
+                agents, 3D
+                <Dot />
+              </span>
             </p>
             <figcaption className={styles.faceCaption}>
               <Tag label="Archivo" />
               <span>650</span>
               <span>Width 125%</span>
+              <span>Chosen</span>
+            </figcaption>
+          </figure>
+
+          <figure className={styles.face}>
+            <p className={cx(styles.faceSample, styles.jost)}>
+              <span className={styles.faceLine}>Code, games,</span>{" "}
+              <span className={styles.faceLine}>
+                agents, 3D
+                <Dot />
+              </span>
+            </p>
+            <figcaption className={styles.faceCaption}>
+              <Tag label="Jost" />
+              <span>650</span>
+              <span>Geometric, round</span>
+              <span>For comparison</span>
             </figcaption>
           </figure>
         </div>
 
-        <div className={styles.widths} aria-label="Archivo widths">
-          {[112, 118, 125].map((wdth) => (
+        <div className={styles.widths} role="group" aria-label="Archivo widths">
+          {[100, 112, 125].map((wdth) => (
             <div key={wdth} className={styles.widthRow}>
               <span className={styles.widthLabel}>{`wdth ${wdth}`}</span>
               <span
                 className={styles.widthSample}
-                style={{ fontVariationSettings: `"wdth" ${wdth}` }}
+                style={{ fontStretch: `${wdth}%` }}
               >
                 Code, games, agents, 3D
               </span>
@@ -350,7 +384,7 @@ export default function SpecimenPage() {
           </h2>
           <p className={styles.sectionNote}>
             Black and white, and one coral dot. Hairline and muted are ink at
-            14% and 55%, so on night they become paper at the same strengths.
+            14% and 58%, so on night they become paper at the same strengths.
           </p>
         </div>
 
@@ -519,7 +553,7 @@ export default function SpecimenPage() {
           <li className={styles.use}>
             <span className={styles.useDemo}>
               <span className={styles.useHeadline}>
-                AI
+                3D
                 <Dot />
               </span>
             </span>
@@ -552,7 +586,7 @@ export default function SpecimenPage() {
         <dl className={cx(styles.facts, styles.budgetFacts)}>
           <div>
             <dt>Coral on screen</dt>
-            <dd>0.06%</dd>
+            <dd data-coral-share="">0.04%</dd>
           </div>
           <div>
             <dt>Cap</dt>
@@ -560,7 +594,7 @@ export default function SpecimenPage() {
           </div>
           <div>
             <dt>Measured</dt>
-            <dd>Hero A, 1440 × 900</dd>
+            <dd>Hero B, 1440 × 900</dd>
           </div>
         </dl>
       </section>

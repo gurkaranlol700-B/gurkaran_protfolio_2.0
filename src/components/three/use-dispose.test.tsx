@@ -1,13 +1,11 @@
 // Ported from vaid-jewellers src/components/three/use-dispose.test.tsx (V4). Changes: none.
 
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { useMemo } from "react";
 import { BoxGeometry, type BufferGeometry } from "three";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useDispose } from "./use-dispose";
-
-afterEach(cleanup);
 
 function spyGeometry(): BufferGeometry {
   const g = new BoxGeometry();

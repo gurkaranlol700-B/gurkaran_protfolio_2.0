@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 
@@ -18,12 +19,14 @@ import { useAfterLoad } from "@/components/motion/after-load";
 import { useMountGate } from "@/components/motion/mount-gate";
 import { useInView } from "@/components/motion/use-in-view";
 import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
+import { cx } from "@/lib/cx";
 
 import {
   StageBridgeContext,
   type StageBridge,
   type StageStatus,
 } from "./stage-context";
+import styles from "./stage-shell.module.css";
 
 export type StagePoster = {
   src: string;
@@ -43,7 +46,17 @@ export type StagePoster = {
  */
 export type StageGate = "visible" | "idle" | "interaction";
 
-export type StageShellProps = {
+/**
+ * Anything else goes on the root <div>: tabIndex, aria-describedby, onKeyDown,
+ * id, data-*, ... `role` defaults to "img". The accessible name always comes
+ * from `label`, and `data-status` is always the shell's own.
+ */
+type RootAttributes = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "children" | "aria-label" | "aria-labelledby"
+>;
+
+export type StageShellProps = RootAttributes & {
   /** Still image shown before the first 3D frame, and instead of 3D whenever 3D is off. */
   poster: StagePoster;
   /** Accessible description of the view (the root is `role="img"`). */
@@ -52,7 +65,10 @@ export type StageShellProps = {
   rootMargin?: string;
   /** Extra condition before 3D mounts. Default "visible". */
   gate?: StageGate;
+  /** Sizes and places the root; overrides the CSS module defaults (see stage-shell.module.css). */
   className?: string;
+  /** Merged over the root's own inline variables (--stage-aspect). */
+  style?: CSSProperties;
   onStatusChange?: (status: StageStatus) => void;
   /** The R3F scene (typically a next/dynamic, ssr:false component rendering <Stage>). */
   children: ReactNode;
@@ -62,7 +78,6 @@ const POSTER_FADE_MS = 400;
 /** The portfolio in-out ease. */
 const EASE_IN_OUT = "cubic-bezier(.76,0,.24,1)";
 
-const ROOT: CSSProperties = { position: "relative" };
 const LAYER: CSSProperties = { position: "absolute", inset: 0 };
 const POSTER_IMG: CSSProperties = {
   display: "block",
@@ -105,7 +120,8 @@ class SceneBoundary extends Component<
  * ?qa=freeze, no WebGL, context lost, error), and pauses rendering off-screen.
  *
  * Style by `data-status` ("idle" | "loading" | "ready" | "lost" | "error"); give
- * the root a size through `className`.
+ * the root a size through `className`. Without one it is full width at the
+ * poster's aspect ratio (never 0px tall).
  */
 export function StageShell({
   poster,
@@ -113,8 +129,11 @@ export function StageShell({
   rootMargin = "200px",
   gate = "visible",
   className,
+  style,
+  role = "img",
   onStatusChange,
   children,
+  ...rootAttributes
 }: StageShellProps) {
   const hydrated = useSyncExternalStore(
     subscribeNever,
@@ -182,11 +201,17 @@ export function StageShell({
   const showPoster = status !== "ready";
   return (
     <div
+      {...rootAttributes}
       ref={ref}
-      className={className}
-      style={ROOT}
+      className={cx(styles.root, className)}
+      style={
+        {
+          "--stage-aspect": `${poster.width} / ${poster.height}`,
+          ...style,
+        } as CSSProperties
+      }
       data-status={status}
-      role="img"
+      role={role}
       aria-label={label}
     >
       {mounted ? (

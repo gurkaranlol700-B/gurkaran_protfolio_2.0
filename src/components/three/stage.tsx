@@ -33,6 +33,8 @@ import {
 } from "react";
 import { NeutralToneMapping, NoToneMapping } from "three";
 
+import { isCoarsePointer } from "@/components/motion/motion";
+
 import { createPerformanceSampler } from "./performance-sampler";
 import {
   StageSettingsContext,
@@ -143,13 +145,6 @@ function GatedPerformanceMonitor({
       onTierRef.current(signal === "incline" ? "high" : "low");
   });
   return null;
-}
-
-function isCoarsePointer(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(pointer: coarse)").matches === true
-  );
 }
 
 /**

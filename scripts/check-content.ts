@@ -1,8 +1,11 @@
 /**
  * Content checker: `npm run check:content`.
  * Validates every project file, content/site.ts and github.generated.json,
- * then runs the PII lint. Prints `file:line — reason` per problem and exits 1
- * on any error. It deliberately imports only pure modules (never
+ * then runs the PII lint, and finally the name denylist over every file git
+ * would commit (scripts/lib/pii-tracked.ts; also runnable on its own as
+ * `npx tsx scripts/check-pii-tracked.ts`). Prints `file:line — reason` per
+ * problem (a denylisted name only ever by its entry number) and exits 1 on
+ * any error. It deliberately imports only pure modules (never
  * content.server.ts, which pulls in `server-only`).
  *
  * Env:
@@ -30,6 +33,7 @@ import {
   scanText,
   unescapeJsonWhitespace,
 } from "./lib/pii";
+import { PATH_HINT, formatTrackedFinding, scanRepo } from "./lib/pii-tracked";
 
 const root = path.resolve(process.env.CONTENT_ROOT ?? process.cwd());
 let errors = 0;
@@ -181,14 +185,36 @@ async function checkSite(): Promise<void> {
   } catch (err) {
     report(file, 1, `could not load site.ts: ${(err as Error).message}`);
   }
+  // Hero copy lives here too, and the studio partner is not to be named.
   for (const f of scanText(readFileSync(abs, "utf8"), {
     allowedEmails: [ALLOWED_EMAIL],
+    denylist,
   })) {
     report(file, f.line, f.reason);
   }
 }
 
+// ---- every file git would commit (names only) ------------------------------
+let trackedFiles = 0;
+function checkTracked(): void {
+  if (denylist.length === 0) return; // warned above
+  let result: ReturnType<typeof scanRepo>;
+  try {
+    result = scanRepo(root, denylist);
+  } catch (err) {
+    report(".", 1, `could not list files with git: ${(err as Error).message}`);
+    return;
+  }
+  trackedFiles = result.files;
+  for (const f of result.findings) {
+    errors++;
+    console.error(formatTrackedFinding(f));
+  }
+  if (result.findings.some((f) => f.path === null)) console.error(PATH_HINT);
+}
+
 checkSite().then(() => {
+  checkTracked();
   if (errors > 0) {
     console.error(
       `\ncheck:content failed with ${errors} problem${errors === 1 ? "" : "s"}.`
@@ -196,6 +222,7 @@ checkSite().then(() => {
     process.exit(1);
   }
   console.log(
-    `check:content ok — ${mdFiles.length} project file${mdFiles.length === 1 ? "" : "s"}, site.ts, github.generated.json.`
+    `check:content ok — ${mdFiles.length} project file${mdFiles.length === 1 ? "" : "s"}, site.ts, github.generated.json` +
+      (trackedFiles > 0 ? `, names in ${trackedFiles} committed files.` : ".")
   );
 });

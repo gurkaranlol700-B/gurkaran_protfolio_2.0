@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
-// /specimen is the Phase 1 sign-off page. Run against a served build:
-//   npx serve out -l 3203
-//   PW_BASE_URL=http://localhost:3203 npx playwright test e2e/specimen.spec.ts --project=chromium
+// /specimen is the Phase 1 sign-off page. Playwright serves out/ itself (see
+// playwright.config.ts); build first with `npm run build`.
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -17,8 +17,22 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/** The chosen hero, as a full-viewport mock-up on paper. */
+const HERO_B = 'figure[data-option="B"][data-scene="light"]';
+
+const WIDTHS = [
+  [1440, 900],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+  [375, 812],
+  [360, 800],
+] as const;
+
 test.describe("/specimen", () => {
-  test("renders both hero options on paper and night", async ({ page }) => {
+  test("renders headline B on paper and night, and A as the alternative", async ({
+    page,
+  }) => {
     const errors = collectErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/specimen/");
@@ -27,26 +41,36 @@ test.describe("/specimen", () => {
       "Specimen"
     );
 
-    for (const option of ["A", "B"]) {
-      for (const scene of ["paper", "night"]) {
-        await expect(
-          page.getByRole("figure", { name: `Option ${option} on ${scene}` })
-        ).toBeVisible();
-      }
+    for (const scene of ["paper", "night"]) {
+      await expect(
+        page.getByRole("figure", { name: `Option B on ${scene}` })
+      ).toBeVisible();
     }
-
-    const optionA = page.locator('[data-option="A"]');
-    await expect(optionA).toHaveCount(2);
-    await expect(optionA.first()).toContainText("I build things");
-    await expect(optionA.first()).toContainText("with AI");
-
     const optionB = page.locator('[data-option="B"]');
     await expect(optionB).toHaveCount(2);
     await expect(optionB.first()).toContainText("Code, games,");
     await expect(optionB.first()).toContainText("agents, 3D");
 
-    // each hero headline ends in a real coral dot element, not a glyph
-    await expect(page.locator("[data-option] p [data-dot]")).toHaveCount(4);
+    const optionA = page.getByRole("figure", {
+      name: "Option A, the alternative",
+    });
+    await expect(optionA).toBeVisible();
+    await expect(optionA).toContainText("I build things");
+    await expect(optionA).toContainText("with AI");
+
+    // each headline ends in a real coral dot element, not a glyph
+    await expect(page.locator("[data-option] p [data-dot]")).toHaveCount(3);
+
+    // the display face really is Archivo at 125% width
+    const display = await page
+      .locator(`${HERO_B} p`)
+      .first()
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { family: cs.fontFamily, stretch: cs.fontStretch };
+      });
+    expect(display.family).toMatch(/^"?archivo"?,/i);
+    expect(display.stretch).toBe("125%");
 
     expect(errors).toEqual([]);
   });
@@ -77,14 +101,14 @@ test.describe("/specimen", () => {
     expect(errors).toEqual([]);
   });
 
-  test("coral stays within its budget and nothing is yellow or lime", async ({
+  test("coral stays within its budget, as stated, and nothing is yellow or lime", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/specimen/");
     await settle(page);
 
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate((heroSelector) => {
       // Normalise any CSS colour (oklch, color-mix, ...) to sRGB bytes.
       const ctx = document.createElement("canvas").getContext("2d")!;
       const rgba = (css: string) => {
@@ -132,10 +156,8 @@ test.describe("/specimen", () => {
         }
       }
 
-      // Coral area inside the first hero stage (all coral marks are round).
-      const stage = document.querySelector(
-        'figure[data-option="A"][data-scene="light"] > div'
-      )!;
+      // Coral area inside the chosen hero's stage (all coral marks are round).
+      const stage = document.querySelector(`${heroSelector} > div`)!;
       const box = stage.getBoundingClientRect();
       let coral = 0;
       for (const el of [stage, ...Array.from(stage.querySelectorAll("*"))]) {
@@ -155,18 +177,209 @@ test.describe("/specimen", () => {
         yellow,
         coralShare: coral / (box.width * box.height),
         stage: [box.width, box.height],
+        stated: document.querySelector("[data-coral-share]")?.textContent,
       };
-    });
+    }, HERO_B);
 
     test.info().annotations.push({
-      type: "coral share (hero A, 1440x900)",
+      type: "coral share (hero B, 1440x900)",
       description: `${(result.coralShare * 100).toFixed(3)}%`,
     });
     expect(result.stage).toEqual([1440, 900]);
     expect(result.yellow).toEqual([]);
     expect(result.coralShare).toBeGreaterThan(0);
     expect(result.coralShare).toBeLessThan(0.05);
+    // the page states the measured figure, so it cannot drift
+    expect(result.stated).toBe(`${(result.coralShare * 100).toFixed(2)}%`);
   });
+
+  for (const [width, height] of WIDTHS) {
+    test(`headline B keeps two lines inside the gutters and clear of the rail at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/specimen/");
+      await settle(page);
+
+      const result = await page.evaluate((heroSelector) => {
+        const stage = document.querySelector(`${heroSelector} > div`)!;
+        const cs = getComputedStyle(stage);
+        const box = stage.getBoundingClientRect();
+        const inner = {
+          left: box.left + parseFloat(cs.paddingLeft),
+          right: box.right - parseFloat(cs.paddingRight),
+        };
+        const rail = stage.querySelector("[data-rail]")!;
+        const railBox =
+          getComputedStyle(rail).display === "none"
+            ? null
+            : rail.getBoundingClientRect();
+        const lines = Array.from(stage.querySelector("p")!.children);
+        return lines.map((line) => {
+          // line boxes of the text itself (the dot is an inline-block)
+          const rects: DOMRect[] = [];
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            rects.push(
+              ...Array.from(range.getClientRects()).filter((r) => r.width > 0)
+            );
+          }
+          const lineBoxes = new Set(rects.map((r) => Math.round(r.top))).size;
+          const dot = line.querySelector("[data-dot]");
+          if (dot) rects.push(dot.getBoundingClientRect());
+          const left = Math.min(...rects.map((r) => r.left));
+          const right = Math.max(...rects.map((r) => r.right));
+          const top = Math.min(...rects.map((r) => r.top));
+          const bottom = Math.max(...rects.map((r) => r.bottom));
+          const sharesRailBand =
+            railBox !== null && top < railBox.bottom && bottom > railBox.top;
+          return {
+            lineBoxes,
+            spareLeft: left - inner.left,
+            spareRight: inner.right - right,
+            railGap: sharesRailBand ? railBox.left - right : null,
+          };
+        });
+      }, HERO_B);
+
+      expect(result).toHaveLength(2);
+      for (const line of result) {
+        expect(line.lineBoxes).toBe(1);
+        expect(line.spareLeft).toBeGreaterThanOrEqual(0);
+        expect(line.spareRight).toBeGreaterThanOrEqual(0);
+        if (line.railGap !== null)
+          expect(line.railGap).toBeGreaterThanOrEqual(16);
+      }
+    });
+
+    test(`headline B glyphs never touch across the two lines at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/specimen/");
+      await settle(page);
+
+      // Paint line 1 pure red and line 2 pure blue and multiply them: wherever
+      // their ink meets, red x blue is black. Everything else is hidden.
+      await page.addStyleTag({
+        content: `
+          ${HERO_B} > div * { visibility: hidden !important; }
+          ${HERO_B} p, ${HERO_B} p * { visibility: visible !important; }
+          ${HERO_B} p > span { mix-blend-mode: multiply; }
+          ${HERO_B} p > span:nth-child(1) { color: #f00 !important; }
+          ${HERO_B} p > span:nth-child(2), ${HERO_B} p > span:nth-child(2) * {
+            background: none !important; color: #00f !important; -webkit-text-fill-color: #00f !important;
+          }
+          ${HERO_B} p [data-dot] { background: #00f !important; }
+        `,
+      });
+      const headline = page.locator(`${HERO_B} p`).first();
+      await headline.scrollIntoViewIfNeeded();
+      const box = (await headline.boundingBox())!;
+      const pad = 24;
+      const png = await page.screenshot({
+        clip: {
+          x: Math.max(0, box.x - pad),
+          y: Math.max(0, box.y - pad),
+          width: Math.min(
+            width - Math.max(0, box.x - pad),
+            box.width + 2 * pad
+          ),
+          height: box.height + 2 * pad,
+        },
+      });
+      const { data, info } = await sharp(png)
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let red = 0;
+      let blue = 0;
+      let both = 0;
+      for (let i = 0; i < data.length; i += info.channels) {
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+        if (r > 200 && g < 60 && b < 60) red += 1;
+        if (b > 200 && g < 60 && r < 60) blue += 1;
+        if (r < 200 && g < 200 && b < 200) both += 1; // any shared pixel
+      }
+      // the probe really saw both lines
+      expect(red).toBeGreaterThan(1000);
+      expect(blue).toBeGreaterThan(1000);
+      expect(both).toBe(0);
+    });
+  }
+
+  for (const [width, height] of WIDTHS) {
+    test(`coral budget samples stay on one line inside their cells at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/specimen/");
+      await settle(page);
+
+      const cells = await page
+        .locator('section[aria-labelledby="budget-title"] ol > li')
+        .evaluateAll((items) =>
+          items.map((li) => {
+            const cell = li.getBoundingClientRect();
+            const demo = li.firstElementChild!;
+            const demoBox = demo.getBoundingClientRect();
+            const sample = demo.firstElementChild!;
+            const box = sample.getBoundingClientRect();
+            // one line: the text sits on one line box and every dot sits
+            // on that line (a wrapped full stop drops below it)
+            const text: DOMRect[] = [];
+            const walker = document.createTreeWalker(
+              sample,
+              NodeFilter.SHOW_TEXT
+            );
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (!n.textContent?.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              text.push(
+                ...Array.from(range.getClientRects()).filter((r) => r.width > 0)
+              );
+            }
+            const band = text.length
+              ? {
+                  top: Math.min(...text.map((r) => r.top)),
+                  bottom: Math.max(...text.map((r) => r.bottom)),
+                }
+              : box;
+            const dotsOnLine = Array.from(
+              sample.querySelectorAll("[data-dot]")
+            ).every((dot) => {
+              const r = dot.getBoundingClientRect();
+              const middle = (r.top + r.bottom) / 2;
+              return middle >= band.top && middle <= band.bottom;
+            });
+            const name = li.children[1].getBoundingClientRect();
+            return {
+              name: li.children[1].textContent,
+              lines:
+                (new Set(text.map((r) => Math.round(r.top))).size || 1) +
+                (dotsOnLine ? 0 : 1),
+              insideCell:
+                box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5,
+              insideDemo:
+                box.top >= demoBox.top - 0.5 &&
+                box.bottom <= demoBox.bottom + 0.5,
+              clearOfName: box.bottom <= name.top + 0.5,
+            };
+          })
+        );
+      expect(cells).toHaveLength(5);
+      for (const c of cells) {
+        expect(c, c.name ?? "").toMatchObject({
+          lines: 1,
+          insideCell: true,
+          insideDemo: true,
+          clearOfName: true,
+        });
+      }
+    });
+  }
 
   for (const [width, height] of [
     [360, 800],
@@ -199,14 +412,7 @@ test.describe("/specimen", () => {
   }) => {
     test.skip(browserName !== "chromium", "screenshots are chromium-only");
 
-    for (const [width, height] of [
-      [1440, 900],
-      [1024, 768],
-      [768, 1024],
-      [390, 844],
-      [375, 812],
-      [360, 800],
-    ] as const) {
+    for (const [width, height] of WIDTHS) {
       await page.setViewportSize({ width, height });
       await page.goto("/specimen/");
       await settle(page);

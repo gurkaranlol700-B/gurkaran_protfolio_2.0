@@ -1,7 +1,7 @@
-import { Dot, GridBackdrop, HudMeta, Pill, Tag } from "@/components/hud";
+import { HeroLayout } from "@/components/hero/HeroLayout";
+import { GridBackdrop, HudMeta, Pill, Tag, Wordmark } from "@/components/hud";
 import { RailDemo } from "./RailDemo";
 import { RobotSilhouette } from "./RobotSilhouette";
-import { Wordmark } from "./Wordmark";
 import styles from "./HeroMock.module.css";
 
 const NAV_LINKS = ["Work", "About", "Timeline", "Studio", "Contact"] as const;
@@ -26,6 +26,7 @@ export type HeroMockProps = {
  * viewport tall so the screenshot shows the real first screen: nav, HUD
  * tag + pill, the two-line headline ending in the coral dot, the robot
  * placeholder standing in front of line 2, the meta line and the rail.
+ * Everything but the nav sample, grid and rail is the shared HeroLayout.
  */
 export function HeroMock({
   option,
@@ -68,34 +69,19 @@ export function HeroMock({
           </Pill>
         </div>
 
-        <div className={styles.center}>
-          <div className={styles.hud}>
-            <Tag label="AI//00" />
-            <Pill variant="active">Active</Pill>
-          </div>
-
-          <div className={styles.headlineWrap}>
-            <p className={styles.headline}>
-              <span className={styles.line}>{lines[0]}</span>{" "}
-              <span className={styles.line}>
-                <span className={styles.lastLine}>{lines[1]}</span>
-                <Dot className={styles.headlineDot} />
-              </span>
-            </p>
-
-            <div className={styles.robot}>
-              <RobotSilhouette className={styles.robotSvg} />
-              <span className={styles.drag} aria-hidden="true">
-                <span className={styles.dragRule} />
-                Drag to inspect
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.footer}>
-          <HudMeta items={META} />
-        </div>
+        <HeroLayout
+          headlineAs="p"
+          tag={
+            <>
+              <Tag label="AI//00" />
+              <Pill variant="active">Active</Pill>
+            </>
+          }
+          headline={lines}
+          figure={<RobotSilhouette className={styles.robotSvg} />}
+          callout={<span aria-hidden="true">Drag to inspect</span>}
+          meta={<HudMeta items={META} />}
+        />
 
         <RailDemo
           className={styles.rail}

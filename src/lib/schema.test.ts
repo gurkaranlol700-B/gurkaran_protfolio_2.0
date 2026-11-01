@@ -75,6 +75,38 @@ describe("ProjectFrontmatter", () => {
     }
   });
 
+  it("accepts an optional updated day (YYYY-MM-DD), quoted or as a YAML date", () => {
+    expect(
+      ProjectFrontmatter.safeParse({ ...valid, updated: "2026-10-31" }).data
+        ?.updated
+    ).toBe("2026-10-31");
+    // unquoted `updated: 2026-10-31` reaches the schema as a Date (js-yaml)
+    const { data } = matter("---\nupdated: 2026-10-31\n---\n");
+    expect(data.updated).toBeInstanceOf(Date);
+    expect(
+      ProjectFrontmatter.safeParse({ ...valid, updated: data.updated }).data
+        ?.updated
+    ).toBe("2026-10-31");
+    expect(ProjectFrontmatter.safeParse(valid).data?.updated).toBeUndefined();
+  });
+
+  it("rejects an updated value that is not a real day", () => {
+    for (const updated of [
+      "2026-10",
+      "2026-13-01",
+      "2026-02-30",
+      "31-10-2026",
+      "2026-10-31T10:00:00Z",
+      20261031,
+    ]) {
+      const r = ProjectFrontmatter.safeParse({ ...valid, updated });
+      expect(r.success, String(updated)).toBe(false);
+      expect(r.error?.issues[0].message, String(updated)).toBe(
+        "must be YYYY-MM-DD"
+      );
+    }
+  });
+
   it("rejects end before date, accepts end equal or after", () => {
     expect(
       ProjectFrontmatter.safeParse({ ...valid, end: "2026-06" }).success

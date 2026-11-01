@@ -1,0 +1,12 @@
+/* Defaults only, at zero specificity (:where), so any className a page passes
+ * wins whatever order the stylesheets load in.
+ *
+ * Without a className the stage still has a size: full width at the poster's
+ * own proportions (--stage-aspect is set inline from poster.width/height),
+ * so a forgotten className never collapses it to 0px. Set both width and
+ * height (or aspect-ratio: auto) to size it some other way. */
+:where(.root) {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--stage-aspect);
+}

@@ -1,13 +1,17 @@
 // Ported from vaid-jewellers src/components/shared/use-motion-allowed.test.tsx (V4). Changes: match-media helper import path.
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { installMatchMedia } from "./testing/match-media";
 
 import { isQaFreeze } from "./motion";
-import { useMotionAllowed, useQaFreeze } from "./use-motion-allowed";
+import {
+  getMotionAllowed,
+  useMotionAllowed,
+  useQaFreeze,
+} from "./use-motion-allowed";
 import { useReducedMotion } from "./use-reduced-motion";
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -30,7 +34,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   media.restore();
 });
 
@@ -41,6 +44,35 @@ describe("isQaFreeze", () => {
     expect(isQaFreeze("", "freeze")).toBe(true);
     expect(isQaFreeze("?qa=other", "other")).toBe(false);
     expect(isQaFreeze("", undefined)).toBe(false);
+  });
+});
+
+describe("getMotionAllowed (non-React callers: GSAP/Lenis setup, handlers)", () => {
+  it("is true when nothing asks for stillness", () => {
+    expect(getMotionAllowed()).toBe(true);
+  });
+
+  it("is false while the OS asks for reduced motion, live", () => {
+    media.setMatches(REDUCE, true);
+    expect(getMotionAllowed()).toBe(false);
+    media.setMatches(REDUCE, false);
+    expect(getMotionAllowed()).toBe(true);
+  });
+
+  it("is false under the QA freeze (URL or data-qa)", () => {
+    window.history.replaceState(null, "", "/?qa=freeze");
+    expect(getMotionAllowed()).toBe(false);
+    window.history.replaceState(null, "", "/");
+    document.documentElement.dataset.qa = "freeze";
+    expect(getMotionAllowed()).toBe(false);
+  });
+
+  it("agrees with useMotionAllowed", () => {
+    media.setMatches(REDUCE, true);
+    render(<Probe />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `allowed=${getMotionAllowed()}`
+    );
   });
 });
 

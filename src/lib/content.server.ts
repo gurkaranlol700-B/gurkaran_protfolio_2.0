@@ -18,9 +18,9 @@ import type { PublicProject } from "./schema";
  */
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
-let cache: PublicProject[] | undefined;
+let cache: { public: PublicProject[]; lastSynced: string | null } | undefined;
 
-function load(): PublicProject[] {
+function build() {
   if (cache) return cache;
   const dir = path.join(CONTENT_DIR, "projects");
   const projectFiles = readdirSync(dir)
@@ -33,8 +33,13 @@ function load(): PublicProject[] {
   const githubJson: unknown = JSON.parse(
     readFileSync(path.join(CONTENT_DIR, "github.generated.json"), "utf8")
   );
-  cache = buildContent({ projectFiles, githubJson }).public;
+  const built = buildContent({ projectFiles, githubJson });
+  cache = { public: built.public, lastSynced: built.lastSynced };
   return cache;
+}
+
+function load(): PublicProject[] {
+  return build().public;
 }
 
 export function getPublicProjects(): PublicProject[] {
@@ -57,4 +62,11 @@ export function getTimeline() {
 }
 export function getRecentlyShipped(n: number): PublicProject[] {
   return recentlyShipped(load(), n);
+}
+/**
+ * The newest public `updated` day or GitHub push (its UTC day), as
+ * `YYYY-MM-DD`, or null when nothing is dated. Hidden projects never count.
+ */
+export function getLastSynced(): string | null {
+  return build().lastSynced;
 }

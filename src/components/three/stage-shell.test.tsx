@@ -1,6 +1,9 @@
 // Ported from vaid-jewellers src/components/three/stage-shell.test.tsx (V4). Changes: new generic props, bridge read from context, gate/off-screen cases added, turntable-key and freezeMode cases dropped.
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -100,7 +103,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   media.restore();
   vi.unstubAllGlobals();
 });
@@ -118,6 +120,87 @@ describe("StageShell without WebGL (jsdom)", () => {
     expect(img).toHaveAttribute("width", "1200");
     expect(img).toHaveAttribute("height", "900");
     expect(screen.queryByTestId("scene")).toBeNull();
+  });
+});
+
+describe("StageShell root element", () => {
+  const rootOf = (container: HTMLElement) =>
+    container.firstElementChild as HTMLElement;
+
+  it("passes root attributes through (tabIndex, aria-describedby, data-*, handlers)", () => {
+    const onKeyDown = vi.fn();
+    const { container } = render(
+      shell({
+        tabIndex: 0,
+        "aria-describedby": "robot-help",
+        onKeyDown,
+        id: "robot-stage",
+        ...{ "data-scene-slot": "hero" },
+      })
+    );
+    const root = rootOf(container);
+    expect(root).toHaveAttribute("tabindex", "0");
+    expect(root).toHaveAttribute("aria-describedby", "robot-help");
+    expect(root).toHaveAttribute("data-scene-slot", "hero");
+    expect(root).toHaveAttribute("id", "robot-stage");
+    root.focus();
+    expect(root).toHaveFocus();
+    fireEvent.keyDown(root, { key: "ArrowLeft" });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(onKeyDown.mock.calls[0][0].key).toBe("ArrowLeft");
+  });
+
+  it("keeps its own label and status: passthrough cannot override them", () => {
+    const { container } = render(
+      shell({ ...{ "data-status": "ready" }, title: "extra" })
+    );
+    const root = rootOf(container);
+    expect(root).toHaveAttribute("data-status", "idle");
+    expect(root).toHaveAttribute("aria-label", "3D robot, drag to turn it");
+    expect(root).toHaveAttribute("role", "img");
+    expect(root).toHaveAttribute("title", "extra");
+  });
+
+  it("styles the root from its CSS module, so a className can override position and size", () => {
+    const { container } = render(shell({ className: "hero-stage" }));
+    const root = rootOf(container);
+    // no inline position or size: those defaults live in stage-shell.module.css
+    expect(root.style.position).toBe("");
+    expect(root.style.width).toBe("");
+    expect(root.style.aspectRatio).toBe("");
+    expect(root.classList).toContain("hero-stage");
+    expect(root.classList.length).toBe(2);
+  });
+
+  it("gets a default size from the poster's proportions", () => {
+    const { container } = render(shell());
+    expect(rootOf(container).style.getPropertyValue("--stage-aspect")).toBe(
+      "1200 / 900"
+    );
+  });
+
+  it("merges a style prop with its own variables", () => {
+    const { container } = render(shell({ style: { zIndex: 3 } }));
+    const root = rootOf(container);
+    expect(root.style.zIndex).toBe("3");
+    expect(root.style.getPropertyValue("--stage-aspect")).toBe("1200 / 900");
+  });
+});
+
+describe("StageShell CSS defaults", () => {
+  const css = readFileSync(
+    path.join(process.cwd(), "src/components/three/stage-shell.module.css"),
+    "utf8"
+  );
+
+  it("are zero-specificity, so any className wins regardless of load order", () => {
+    expect(css).toMatch(/:where\(\.root\)\s*\{/);
+    expect(css).not.toMatch(/^\.root\b/m);
+  });
+
+  it("position the root and size it from the poster", () => {
+    expect(css).toMatch(/position:\s*relative;/);
+    expect(css).toMatch(/aspect-ratio:\s*var\(--stage-aspect\);/);
   });
 });
 

@@ -66,7 +66,9 @@
 
 .title {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -103,6 +105,47 @@
   position: relative;
 }
 
+/* Option A, kept for the record: the same headline set at section size, no
+ * mock-up. Its caption row matches the hero frames' captions. */
+.alternative {
+  margin: 0;
+}
+
+.alternativeCaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 44px;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.alternativeKey {
+  font-weight: 700;
+}
+
+.alternativeHeadline {
+  margin: 0;
+  padding: clamp(56px, 8vw, 128px) var(--gutter);
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-align: center;
+}
+
+.alternativeLine {
+  display: block;
+}
+
 /* --- generic section ------------------------------------------------------- */
 
 .section {
@@ -117,7 +160,9 @@
 
 .sectionTitle {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -181,7 +226,9 @@
 
 .sampleDisplay {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-display);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -190,7 +237,9 @@
 .sampleSection {
   max-width: 16ch;
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -228,30 +277,31 @@
   container-type: inline-size;
 }
 
+/* Sized so Archivo's longer line ("Code, games,", 7.59em at 125%) fits the
+ * column; Jost gets the same size, so the width difference shows. */
 .faceSample {
   margin: 0;
-  font-size: clamp(44px, 14.5cqi, 176px);
+  font-size: clamp(32px, 12.5cqi, 160px);
   font-weight: 650;
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
 }
 
 .jost {
-  font-family: var(--family-sans);
+  font-family: var(--font-jost, ui-sans-serif), system-ui, sans-serif;
 }
 
 .archivo,
 .widthSample {
-  font-family: var(--font-archivo, ui-sans-serif), system-ui, sans-serif;
+  font-family: var(--family-display);
 }
 
 .archivo {
-  font-stretch: 125%;
-  font-variation-settings: "wdth" 125;
+  font-stretch: var(--stretch-display);
 }
 
-.nowrap {
-  white-space: nowrap;
+.faceLine {
+  display: block;
 }
 
 .faceCaption {
@@ -424,7 +474,7 @@
 
 .pairSample[data-pair="muted-night"] {
   background-color: var(--night);
-  color: oklch(96.5% 0.004 260 / 0.55);
+  color: oklch(96.5% 0.004 260 / 0.58);
 }
 
 .pairSample[data-pair="coral-paper"] {
@@ -570,14 +620,23 @@
 }
 
 .useDemo {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   height: clamp(72px, 12vw, 200px);
   margin-bottom: var(--space-4);
 }
 
+/* The hero's full stop at display size, capped so "3D" and its dot stay on
+ * one line inside the cell (Archivo at 125% needs ~1.8em for them). */
 .useHeadline {
-  font-size: var(--text-display);
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+
+  font-family: var(--family-display);
+  font-size: min(var(--text-display), 52cqi);
+  white-space: nowrap;
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);

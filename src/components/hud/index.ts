@@ -9,3 +9,4 @@ export { HudMeta, type HudMetaProps } from "./HudMeta";
 export { Pill, type PillProps, type PillVariant } from "./Pill";
 export type { RailItem, RailProps } from "./Rail";
 export { Tag, type TagProps } from "./Tag";
+export { Wordmark, type WordmarkProps } from "./Wordmark";
