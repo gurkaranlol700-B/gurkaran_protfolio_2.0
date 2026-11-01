@@ -54,6 +54,29 @@
   line-gap-override: 0%;
 }
 
+/* JetBrains Mono advances every glyph 0.600 em; Courier New 0.6001 em, so
+ * size-adjust 99.98% gives HUD labels the same width before and after the
+ * swap (ascent 1020, descent 300 per 1000, as JetBrains Mono). */
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  font-weight: 100 549;
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30.01%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New Bold"), local("CourierNewPS-BoldMT");
+  font-weight: 550 900;
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30.01%;
+  line-gap-override: 0%;
+}
+
 /* ---------------------------------------------------------------------------
  * Registered colour properties. Registering them as <color> lets scene
  * changes (light <-> dark) be transitioned later instead of snapping.
@@ -185,7 +208,8 @@
     var(--font-sans, ui-sans-serif), "Archivo Display Fallback", system-ui,
     sans-serif;
   --family-mono:
-    var(--font-mono, ui-monospace), "SFMono-Regular", Consolas, monospace;
+    var(--font-mono, ui-monospace), "JetBrains Mono Fallback", ui-monospace,
+    "SFMono-Regular", Consolas, monospace;
   --stretch-text: 100%;
   --stretch-display: 125%;
 

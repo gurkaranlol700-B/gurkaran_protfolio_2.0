@@ -26,7 +26,13 @@ export const archivo = localFont({
   declarations: [{ prop: "font-stretch", value: "100% 125%" }],
 });
 
-/** JetBrains Mono: HUD labels only (codes, dates, counts, places). */
+/**
+ * JetBrains Mono: HUD labels only (codes, dates, counts, places).
+ * `adjustFontFallback: false` for the same reason as Archivo: next/font's
+ * fallback is proportional Arial, so every HUD label changed width on swap.
+ * tokens.css falls back to Courier New, whose advance (0.6 em) equals
+ * JetBrains Mono's, so the labels keep their exact width.
+ */
 export const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono-latin-var.woff2",
   weight: "100 800",
@@ -34,4 +40,5 @@ export const jetbrainsMono = localFont({
   display: "swap",
   preload: false,
   variable: "--font-mono",
+  adjustFontFallback: false,
 });
