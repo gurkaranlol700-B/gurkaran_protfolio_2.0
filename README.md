@@ -5,17 +5,17 @@ A Next.js 16 site exported as plain static files (no server needed).
 
 ## Scripts
 
-| Command                 | What it does                                                    |
-| ----------------------- | --------------------------------------------------------------- |
-| `npm run dev`           | Start the dev server with hot reload on http://localhost:3200   |
-| `npm run build`         | Build the site into the static folder `out/`                    |
-| `npm run serve`         | Serve `out/` on http://localhost:3200 (like production would)   |
-| `npm run lint`          | Check code style problems with ESLint                           |
-| `npm run typecheck`     | Check TypeScript types without producing files                  |
-| `npm test`              | Run unit tests once (Vitest)                                    |
-| `npm run test:watch`    | Run unit tests and re-run on every save                         |
-| `npm run e2e`           | Run browser tests (Playwright) against the served `out/` folder |
-| `npm run check:content` | Validate the content files (script arrives in a later task)     |
+| Command                 | What it does                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`           | Start the dev server with hot reload on http://localhost:3200                 |
+| `npm run build`         | Build the site into the static folder `out/`                                  |
+| `npm run serve`         | Serve `out/` on http://localhost:3200 (like production would)                 |
+| `npm run lint`          | Check code style problems with ESLint                                         |
+| `npm run typecheck`     | Check TypeScript types without producing files                                |
+| `npm test`              | Run unit tests once (Vitest)                                                  |
+| `npm run test:watch`    | Run unit tests and re-run on every save                                       |
+| `npm run e2e`           | Run browser tests (Playwright) against the served `out/` folder               |
+| `npm run check:content` | Validate the content and check it, and every committed file, for private data |
 
 ## How to run it
 
@@ -47,6 +47,21 @@ You need Node.js 20 or newer (22 recommended) and npm.
   reuses it (outside CI), but `e2e/global-setup.ts` first checks that it
   serves this checkout's `out/` and stops the run if it does not, so a
   worktree can never test another checkout's build by accident.
+
+### Content check and the name denylist
+
+`npm run check:content` validates `content/projects/*.md`, `content/site.ts`
+and `content/github.generated.json`, looks in them for private data (emails
+other than the contact one, IP and MAC addresses, Steam IDs), and checks them
+and **every file git would commit** against `.pii-denylist`: names that must
+never ship, one per line. That file is git-ignored and lives only in the main
+checkout's root, so it is never committed. A worktree points at it with
+`PII_DENYLIST`, for example
+`PII_DENYLIST=../portfolio/.pii-denylist npm run check:content`. The names
+are never printed: a hit reads `file:line — denylisted name (entry #2 of
+.pii-denylist)`. `npx tsx scripts/check-pii-tracked.ts` runs only the
+committed-file part. Fonts, images, models, media and `package-lock.json`
+are skipped.
 
 A git hook (Husky) runs formatting, related tests and a type check before each
 commit, so broken code is caught before it is saved to history.

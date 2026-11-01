@@ -61,9 +61,9 @@ export function parseDenylist(text: string): string[] {
 }
 
 /**
- * Whole-word, case-insensitive, Unicode-aware: "Karan" must not match inside
- * "Gurkaran", but matches "karan", "KARAN", "Karan's". Spaces in an entry
- * match any whitespace run.
+ * Whole-word, case-insensitive, Unicode-aware: an entry "rkar" must not match
+ * inside "Gurkaran"; an entry "Zorblat" matches "zorblat", "ZORBLAT",
+ * "Zorblat's". Spaces in an entry match any whitespace run.
  */
 export function denylistRegex(name: string): RegExp {
   const body = name.split(/\s+/).map(escapeRe).join("\\s+");

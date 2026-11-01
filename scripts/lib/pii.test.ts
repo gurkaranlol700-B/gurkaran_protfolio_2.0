@@ -131,13 +131,9 @@ describe("denylist", () => {
   });
 
   it("does not match inside a longer word", () => {
-    // "Karan" must not match inside "Gurkaran"
-    expect(scanText("Gurkaran built this", { denylist: ["Karan"] })).toEqual(
-      []
-    );
-    expect(scanText("Karan built this", { denylist: ["Karan"] })).toHaveLength(
-      1
-    );
+    // the fragment "rkar" must not match inside "Gurkaran", only on its own
+    expect(scanText("Gurkaran built this", { denylist: ["rkar"] })).toEqual([]);
+    expect(scanText("rkar built this", { denylist: ["rkar"] })).toHaveLength(1);
     expect(scanText("Zorblatov", { denylist })).toEqual([]);
     expect(scanText("preZorblat", { denylist })).toEqual([]);
     expect(scanText("Zorblat_2", { denylist })).toEqual([]);
