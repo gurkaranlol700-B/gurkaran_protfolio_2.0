@@ -286,7 +286,7 @@ export default function SpecimenPage() {
       {/* --- Jost vs Archivo ------------------------------------------------ */}
       <section
         id="faces"
-        className={cx(styles.section, styles.faces)}
+        className={styles.section}
         data-scene="dark"
         aria-labelledby="faces-title"
       >
@@ -493,7 +493,7 @@ export default function SpecimenPage() {
 
       {/* --- coral budget ----------------------------------------------------- */}
       <section
-        className={cx(styles.section, styles.budget)}
+        className={styles.section}
         data-scene="dark"
         aria-labelledby="budget-title"
       >

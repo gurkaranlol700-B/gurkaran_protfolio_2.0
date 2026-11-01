@@ -444,6 +444,26 @@
   white-space: nowrap;
 }
 
+/* Phones: the four visible columns must fit 320px (360px screen minus
+ * gutters). Pair names and verdicts wrap; cells and samples tighten. */
+@media (max-width: 599px) {
+  .table th,
+  .table td {
+    padding-right: var(--space-2);
+  }
+
+  .pair,
+  .verdict {
+    white-space: normal;
+  }
+
+  .pairSample {
+    width: 44px;
+    height: 36px;
+    font-size: 18px;
+  }
+}
+
 .noteCol {
   display: none;
 }
