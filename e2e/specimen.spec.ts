@@ -309,6 +309,78 @@ test.describe("/specimen", () => {
     });
   }
 
+  for (const [width, height] of WIDTHS) {
+    test(`coral budget samples stay on one line inside their cells at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/specimen/");
+      await settle(page);
+
+      const cells = await page
+        .locator('section[aria-labelledby="budget-title"] ol > li')
+        .evaluateAll((items) =>
+          items.map((li) => {
+            const cell = li.getBoundingClientRect();
+            const demo = li.firstElementChild!;
+            const demoBox = demo.getBoundingClientRect();
+            const sample = demo.firstElementChild!;
+            const box = sample.getBoundingClientRect();
+            // one line: the text sits on one line box and every dot sits
+            // on that line (a wrapped full stop drops below it)
+            const text: DOMRect[] = [];
+            const walker = document.createTreeWalker(
+              sample,
+              NodeFilter.SHOW_TEXT
+            );
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (!n.textContent?.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              text.push(
+                ...Array.from(range.getClientRects()).filter((r) => r.width > 0)
+              );
+            }
+            const band = text.length
+              ? {
+                  top: Math.min(...text.map((r) => r.top)),
+                  bottom: Math.max(...text.map((r) => r.bottom)),
+                }
+              : box;
+            const dotsOnLine = Array.from(
+              sample.querySelectorAll("[data-dot]")
+            ).every((dot) => {
+              const r = dot.getBoundingClientRect();
+              const middle = (r.top + r.bottom) / 2;
+              return middle >= band.top && middle <= band.bottom;
+            });
+            const name = li.children[1].getBoundingClientRect();
+            return {
+              name: li.children[1].textContent,
+              lines:
+                (new Set(text.map((r) => Math.round(r.top))).size || 1) +
+                (dotsOnLine ? 0 : 1),
+              insideCell:
+                box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5,
+              insideDemo:
+                box.top >= demoBox.top - 0.5 &&
+                box.bottom <= demoBox.bottom + 0.5,
+              clearOfName: box.bottom <= name.top + 0.5,
+            };
+          })
+        );
+      expect(cells).toHaveLength(5);
+      for (const c of cells) {
+        expect(c, c.name ?? "").toMatchObject({
+          lines: 1,
+          insideCell: true,
+          insideDemo: true,
+          clearOfName: true,
+        });
+      }
+    });
+  }
+
   for (const [width, height] of [
     [360, 800],
     [375, 812],

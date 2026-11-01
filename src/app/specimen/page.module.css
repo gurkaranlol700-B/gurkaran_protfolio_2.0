@@ -620,15 +620,22 @@
 }
 
 .useDemo {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   height: clamp(72px, 12vw, 200px);
   margin-bottom: var(--space-4);
 }
 
+/* The hero's full stop at display size, capped so "3D" and its dot stay on
+ * one line inside the cell (Archivo at 125% needs ~1.8em for them). */
 .useHeadline {
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+
   font-family: var(--family-display);
-  font-size: var(--text-display);
+  font-size: min(var(--text-display), 52cqi);
+  white-space: nowrap;
   font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
