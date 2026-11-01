@@ -12,3 +12,4 @@ media-src/
 .netlify/
 .vercel/
 .pii-denylist
+serve.json

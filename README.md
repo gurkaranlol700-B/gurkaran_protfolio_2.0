@@ -29,8 +29,24 @@ You need Node.js 20 or newer (22 recommended) and npm.
 4. **Build the real site:** `npm run build`. This writes the finished static files to `out/`.
 5. **Look at the built site:** `npm run serve`, then open http://localhost:3200.
 6. **Run the browser tests:** `npm run e2e`. They test the built site, so run
-   `npm run build` first. Playwright starts `npm run serve` for you if it is not
-   already running.
+   `npm run build` first. Playwright starts its own server for you (see below).
+
+### Browser tests: headers and ports
+
+- **Same headers as production.** Netlify reads `public/_headers` (the CSP and
+  the other security headers); the local `serve` program ignores that file.
+  So before each e2e run, `scripts/write-serve-json.ts` turns `public/_headers`
+  into `serve.json` (git-ignored), and Playwright starts
+  `serve out -l <port> -c ../serve.json`. Edit `public/_headers` only; the
+  e2e copy can never drift from it. `npm run serve` sends no headers, so it is
+  for looking at the site, not for e2e.
+- **One port setting.** `PW_PORT` picks the port for both the server and the
+  tests (default 3200). Each git worktree should use its own, for example
+  `PW_PORT=3208 npm run e2e` in Git Bash, or `$env:PW_PORT=3208; npm run e2e`
+  in PowerShell. If something is already listening on that port, Playwright
+  reuses it (outside CI), but `e2e/global-setup.ts` first checks that it
+  serves this checkout's `out/` and stops the run if it does not, so a
+  worktree can never test another checkout's build by accident.
 
 A git hook (Husky) runs formatting, related tests and a type check before each
 commit, so broken code is caught before it is saved to history.
