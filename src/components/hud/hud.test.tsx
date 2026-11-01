@@ -60,4 +60,18 @@ describe("HudMeta", () => {
     const separators = container.querySelectorAll('[aria-hidden="true"]');
     expect(separators).toHaveLength(2);
   });
+
+  it("attaches each separator to the item after it, never the one before", () => {
+    const { container } = render(
+      <HudMeta items={["Class 12", "Dasuya", "Punjab, India"]} />
+    );
+    const items = Array.from(container.querySelectorAll("[data-meta-item]"));
+
+    expect(items.map((el) => el.textContent)).toEqual([
+      "Class 12",
+      "· Dasuya",
+      "· Punjab, India",
+    ]);
+    expect(items[0].querySelector('[aria-hidden="true"]')).toBeNull();
+  });
 });

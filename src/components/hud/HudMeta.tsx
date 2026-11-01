@@ -8,20 +8,24 @@ export type HudMetaProps = {
   className?: string;
 };
 
-/** A mono meta line, e.g. class · school · place. */
+/**
+ * A mono meta line, e.g. class · school · place. Each separator travels with
+ * the item after it, so a wrapped line starts with "·" instead of one
+ * dangling at the end of the line above.
+ */
 export function HudMeta({ items, className }: HudMetaProps) {
   return (
     <p className={cx(styles.meta, className)}>
       {items.map((item, i) => (
         <Fragment key={`${i}-${item}`}>
           {i > 0 && " "}
-          <span className={styles.item}>
-            {item}
-            {i < items.length - 1 && (
+          <span className={styles.item} data-meta-item="">
+            {i > 0 && (
               <span className={styles.sep} aria-hidden="true">
-                {" ·"}
+                {"· "}
               </span>
             )}
+            {item}
           </span>
         </Fragment>
       ))}
