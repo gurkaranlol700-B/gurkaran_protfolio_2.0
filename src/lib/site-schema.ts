@@ -12,7 +12,7 @@ export const Site = z.strictObject({
   }),
   studio: z.strictObject({
     name: z.string().min(1),
-    /** null until the studio partner's name is supplied. */
+    /** The studio partner's name; null: the owner decided not to name one (2026-11-01). */
     partner: z.string().min(1).nullable(),
   }),
   contact: z.strictObject({

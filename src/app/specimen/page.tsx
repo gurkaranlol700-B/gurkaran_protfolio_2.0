@@ -361,7 +361,7 @@ export default function SpecimenPage() {
           </figure>
         </div>
 
-        <div className={styles.widths} aria-label="Archivo widths">
+        <div className={styles.widths} role="group" aria-label="Archivo widths">
           {[100, 112, 125].map((wdth) => (
             <div key={wdth} className={styles.widthRow}>
               <span className={styles.widthLabel}>{`wdth ${wdth}`}</span>

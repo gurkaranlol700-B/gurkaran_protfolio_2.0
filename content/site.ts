@@ -11,7 +11,7 @@ export const site: Site = {
   },
   studio: {
     name: "Boost Channel",
-    partner: null, // MISSING INPUT: user to supply the partner's name
+    partner: null, // owner decided not to name a partner (2026-11-01)
   },
   contact: {
     email: "gurkaranlol900@gmail.com",

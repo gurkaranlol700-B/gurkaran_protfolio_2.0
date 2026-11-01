@@ -9,7 +9,7 @@ A Next.js 16 site exported as plain static files (no server needed).
 | ----------------------- | ----------------------------------------------------------------------------- |
 | `npm run dev`           | Start the dev server with hot reload on http://localhost:3200                 |
 | `npm run build`         | Build the site into the static folder `out/`                                  |
-| `npm run serve`         | Serve `out/` on http://localhost:3200 (like production would)                 |
+| `npm run serve`         | Serve `out/` on http://localhost:3200 to look at it (no production headers)   |
 | `npm run lint`          | Check code style problems with ESLint                                         |
 | `npm run typecheck`     | Check TypeScript types without producing files                                |
 | `npm test`              | Run unit tests once (Vitest)                                                  |
@@ -62,6 +62,9 @@ are never printed: a hit reads `file:line — denylisted name (entry #2 of
 .pii-denylist)`. `npx tsx scripts/check-pii-tracked.ts` runs only the
 committed-file part. Fonts, images, models, media and `package-lock.json`
 are skipped.
+
+`next dev` writes an `AGENTS.md` (notes for coding agents) into the project
+root; it is git-ignored, so it never ends up in a commit.
 
 A git hook (Husky) runs formatting, related tests and a type check before each
 commit, so broken code is caught before it is saved to history.
