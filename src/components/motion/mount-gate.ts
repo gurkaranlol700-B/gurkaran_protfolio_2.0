@@ -4,6 +4,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { isTouchFirst } from "./motion";
+
 /**
  * When may heavy work (three.js, R3F, an HDR) start loading?
  *
@@ -25,7 +27,6 @@ let scheduled = false;
 const listeners = new Set<() => void>();
 
 const IDLE_TIMEOUT_MS = 1500;
-const TOUCH_FIRST = "(hover: none), (pointer: coarse), (max-width: 1023.98px)";
 const INTERACTIONS = [
   "pointerdown",
   "touchstart",
@@ -66,8 +67,7 @@ function onFirstInteraction(event: Event) {
 function schedule() {
   if (scheduled) return;
   scheduled = true;
-  const touchFirst = window.matchMedia?.(TOUCH_FIRST).matches === true;
-  if (touchFirst) {
+  if (isTouchFirst()) {
     INTERACTIONS.forEach((type) =>
       window.addEventListener(type, onFirstInteraction, {
         capture: true,

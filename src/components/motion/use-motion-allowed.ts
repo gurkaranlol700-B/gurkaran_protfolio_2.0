@@ -1,4 +1,4 @@
-// Ported from vaid-jewellers src/components/shared/use-motion-allowed.ts (V4). Changes: none (moved to components/motion).
+// Ported from vaid-jewellers src/components/shared/use-motion-allowed.ts (V4). Changes: moved to components/motion; getMotionAllowed exported for non-React callers.
 
 "use client";
 
@@ -62,7 +62,14 @@ function getQaFreeze(): boolean {
   );
 }
 
-function getMotionAllowed(): boolean {
+/**
+ * The same switch, read once, for code outside React: GSAP/Lenis setup, event
+ * handlers, an R3F frame callback. False on the server (nothing animates
+ * before the client knows it may). Prefer useMotionAllowed in components so
+ * they re-render when the setting changes.
+ */
+export function getMotionAllowed(): boolean {
+  if (typeof window === "undefined") return false;
   return !getReducedMotion() && !getQaFreeze();
 }
 
