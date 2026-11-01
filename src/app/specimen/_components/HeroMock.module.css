@@ -113,7 +113,9 @@
   position: relative;
   z-index: 1;
   margin: 0;
+  font-family: var(--family-display);
   font-size: 1em;
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -122,15 +124,6 @@
 
 .line {
   display: block;
-}
-
-/* Phones: "Code, games," wraps at the 64px floor, so the stack is three
- * lines; 0.86 would set the comma on the "3" of "3D". Mobile-only exception
- * to the display leading. */
-@media (max-width: 480px) {
-  .headline {
-    line-height: 0.94;
-  }
 }
 
 /* Line 2 sinks into the scene behind the robot (the reel's fade). */

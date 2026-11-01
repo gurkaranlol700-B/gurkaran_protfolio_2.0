@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Cover pending">
   <rect width="1200" height="630" fill="#f5f6f8"/>
   <rect x="24.5" y="24.5" width="1151" height="581" fill="none" stroke="#1c1d20" stroke-opacity="0.14" stroke-width="1"/>
-  <text x="600" y="315" text-anchor="middle" dominant-baseline="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="22" letter-spacing="6" fill="#1c1d20" fill-opacity="0.55">COVER PENDING</text>
+  <text x="600" y="315" text-anchor="middle" dominant-baseline="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="22" letter-spacing="6" fill="#1c1d20" fill-opacity="0.58">COVER PENDING</text>
 </svg>

@@ -6,9 +6,53 @@
  * focus-on-dark only: never a background fill, never body text.
  *
  * Contrast (WCAG 2.x, computed from these oklch values via sRGB):
- *   ink on paper 17.54 · paper on night 18.34 · muted on paper 4.18
- *   (large text / decorative only) · coral on night 6.46 · coral on paper 2.84
+ *   ink on paper 17.54 · paper on night 18.34 · muted on paper 4.62 ·
+ *   muted on night 6.32 · coral on night 6.46 · coral on paper 2.84
+ *   (muted is ink / paper at 58%: the lowest alpha that passes AA 4.5:1 on
+ *   both scenes)
  */
+
+/* ---------------------------------------------------------------------------
+ * Fallback faces. Until Archivo arrives (font-display: swap) the browser draws
+ * Arial, resized so the same words take the same room: a late swap must not
+ * re-wrap or shift a line. size-adjust = Archivo width / Arial width, measured
+ * in Chromium on the vendored woff2 (text: a 280-character mixed sample;
+ * display: headline B at weight 650, width 125%). The overrides restate
+ * Archivo's own vertical metrics (ascent 878, descent 210, gap 0 per 1000)
+ * divided by size-adjust, so baselines sit where Archivo puts them.
+ * Weight ranges stop the browser synthesising bold on top of Arial Bold.
+ * ------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Archivo Text Fallback";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 549;
+  size-adjust: 98.3%;
+  ascent-override: 89.32%;
+  descent-override: 21.36%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Text Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 550 900;
+  size-adjust: 95%;
+  ascent-override: 92.42%;
+  descent-override: 22.11%;
+  line-gap-override: 0%;
+}
+
+/* Archivo 650 at 125% is ~26% wider than Arial Bold for the hero words. */
+@font-face {
+  font-family: "Archivo Display Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 100 900;
+  size-adjust: 126%;
+  ascent-override: 69.68%;
+  descent-override: 16.67%;
+  line-gap-override: 0%;
+}
 
 /* ---------------------------------------------------------------------------
  * Registered colour properties. Registering them as <color> lets scene
@@ -46,11 +90,11 @@
   initial-value: oklch(16% 0.01 260 / 0.14);
 }
 
-/* ink at 55% */
+/* ink at 58% */
 @property --muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: oklch(16% 0.01 260 / 0.55);
+  initial-value: oklch(16% 0.01 260 / 0.58);
 }
 
 /* Semantic tokens: components use these, never the raw palette. */
@@ -70,7 +114,7 @@
 @property --fg-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: oklch(16% 0.01 260 / 0.55);
+  initial-value: oklch(16% 0.01 260 / 0.58);
 }
 
 @property --rule {
@@ -118,7 +162,7 @@
   --night: oklch(12% 0.012 265);
   --coral: oklch(68% 0.2 33);
   --hairline: oklch(16% 0.01 260 / 0.14);
-  --muted: oklch(16% 0.01 260 / 0.55);
+  --muted: oklch(16% 0.01 260 / 0.58);
 
   /* semantics — light scene (default) */
   --bg: var(--paper);
@@ -131,14 +175,30 @@
   --figure: var(--ink);
   --figure-edge: transparent;
 
-  /* type families (the --font-* variables come from next/font on <html>) */
-  --family-sans: var(--font-sans, ui-sans-serif), system-ui, sans-serif;
+  /* type families (the --font-* variables come from next/font on <html>).
+   * Archivo is one variable family: text at width 100%, display and section
+   * titles at 125%. Each width has its own tuned fallback face (above). */
+  --family-sans:
+    var(--font-sans, ui-sans-serif), "Archivo Text Fallback", system-ui,
+    sans-serif;
+  --family-display:
+    var(--font-sans, ui-sans-serif), "Archivo Display Fallback", system-ui,
+    sans-serif;
   --family-mono:
     var(--font-mono, ui-monospace), "SFMono-Regular", Consolas, monospace;
+  --stretch-text: 100%;
+  --stretch-display: 125%;
 
-  /* type scale — huge vs tiny; nothing in between except body */
-  --text-display: clamp(64px, 13vw, 220px);
-  --leading-display: 0.86;
+  /* type scale — huge vs tiny; nothing in between except body.
+   * Display is sized so headline B ("Code, games," / "agents, 3D", whose first
+   * line is 7.59em wide at 125%) keeps two lines inside the gutters from 344px
+   * up (8px spare a side at 360, 21px at 390), and its first line ends >= 21px
+   * short of the scene rail wherever they share a band (1024x768 is the
+   * tightest). Leading 0.9 is the smallest at which the "g" of "games" never
+   * touches the "t" of "agents" (0.86 and 0.88 do, at large sizes). Both
+   * measured in Chromium and WebKit with the vendored font, 320–1920px. */
+  --text-display: clamp(40px, 10.4vw, 200px);
+  --leading-display: 0.9;
   --tracking-display: -0.05em;
   --weight-display: 650;
 
@@ -212,7 +272,7 @@
 [data-scene="dark"] {
   --bg: var(--night);
   --fg: var(--paper);
-  --fg-muted: oklch(96.5% 0.004 260 / 0.55);
+  --fg-muted: oklch(96.5% 0.004 260 / 0.58);
   --rule: oklch(96.5% 0.004 260 / 0.14);
   --grid: oklch(96.5% 0.004 260 / 0.08);
   --focus: var(--coral);
@@ -268,7 +328,7 @@
   --dur-intro: 0ms;
 }
 
-/* Muted 55% is 4.18:1 on paper; under "more contrast" it becomes 80% and
+/* Muted 58% is 4.62:1 on paper; under "more contrast" it becomes 80% and
  * hairlines become visible rules. */
 @media (prefers-contrast: more) {
   :root,

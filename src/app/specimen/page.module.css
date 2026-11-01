@@ -66,7 +66,9 @@
 
 .title {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -117,7 +119,9 @@
 
 .sectionTitle {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -181,7 +185,9 @@
 
 .sampleDisplay {
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-display);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -190,7 +196,9 @@
 .sampleSection {
   max-width: 16ch;
   margin: 0;
+  font-family: var(--family-display);
   font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-section);
   line-height: var(--leading-section);
   letter-spacing: var(--tracking-section);
@@ -237,17 +245,16 @@
 }
 
 .jost {
-  font-family: var(--family-sans);
+  font-family: var(--font-jost, ui-sans-serif), system-ui, sans-serif;
 }
 
 .archivo,
 .widthSample {
-  font-family: var(--font-archivo, ui-sans-serif), system-ui, sans-serif;
+  font-family: var(--family-display);
 }
 
 .archivo {
-  font-stretch: 125%;
-  font-variation-settings: "wdth" 125;
+  font-stretch: var(--stretch-display);
 }
 
 .nowrap {
@@ -424,7 +431,7 @@
 
 .pairSample[data-pair="muted-night"] {
   background-color: var(--night);
-  color: oklch(96.5% 0.004 260 / 0.55);
+  color: oklch(96.5% 0.004 260 / 0.58);
 }
 
 .pairSample[data-pair="coral-paper"] {
@@ -577,7 +584,9 @@
 }
 
 .useHeadline {
+  font-family: var(--family-display);
   font-size: var(--text-display);
+  font-stretch: var(--stretch-display);
   font-weight: var(--weight-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);

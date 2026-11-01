@@ -11,7 +11,7 @@ import { cx } from "@/lib/cx";
 import { HeroMock } from "./_components/HeroMock";
 import { RailDemo } from "./_components/RailDemo";
 import { Wordmark } from "./_components/Wordmark";
-import { archivo } from "./fonts";
+import { jost } from "./fonts";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -64,9 +64,9 @@ const SWATCHES = [
   {
     key: "muted",
     name: "Muted",
-    value: "ink at 55%",
-    hex: "#737578 on paper",
-    use: "Separators, large text",
+    value: "ink at 58%",
+    hex: "#6c6e72 on paper",
+    use: "Secondary text, separators",
   },
   {
     key: "coral",
@@ -107,9 +107,9 @@ const CONTRAST: readonly Pair[] = [
     key: "muted-paper",
     fg: "Muted",
     bg: "Paper",
-    ratio: "4.18",
-    verdict: "AA large",
-    note: "Below 4.5, so never small text: separators and 24px+ only.",
+    ratio: "4.62",
+    verdict: "AA",
+    note: "58% is the lowest alpha that clears 4.5:1, so small secondary text is fine.",
   },
   {
     key: "coral-night",
@@ -123,9 +123,9 @@ const CONTRAST: readonly Pair[] = [
     key: "muted-night",
     fg: "Muted",
     bg: "Night",
-    ratio: "5.75",
+    ratio: "6.32",
     verdict: "AA",
-    note: "Paper at 55% on night.",
+    note: "Paper at 58% on night.",
   },
   {
     key: "coral-paper",
@@ -145,7 +145,7 @@ const META = [
 
 export default function SpecimenPage() {
   return (
-    <main className={archivo.variable} data-scene="light">
+    <main className={jost.variable} data-scene="light">
       {/* --- masthead ----------------------------------------------------- */}
       <header className={styles.masthead}>
         <div className={styles.mastheadTop}>
@@ -328,12 +328,12 @@ export default function SpecimenPage() {
         </div>
 
         <div className={styles.widths} aria-label="Archivo widths">
-          {[112, 118, 125].map((wdth) => (
+          {[100, 112, 125].map((wdth) => (
             <div key={wdth} className={styles.widthRow}>
               <span className={styles.widthLabel}>{`wdth ${wdth}`}</span>
               <span
                 className={styles.widthSample}
-                style={{ fontVariationSettings: `"wdth" ${wdth}` }}
+                style={{ fontStretch: `${wdth}%` }}
               >
                 Code, games, agents, 3D
               </span>
@@ -350,7 +350,7 @@ export default function SpecimenPage() {
           </h2>
           <p className={styles.sectionNote}>
             Black and white, and one coral dot. Hairline and muted are ink at
-            14% and 55%, so on night they become paper at the same strengths.
+            14% and 58%, so on night they become paper at the same strengths.
           </p>
         </div>
 
