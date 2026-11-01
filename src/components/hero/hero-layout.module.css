@@ -1,0 +1,150 @@
+/* The hero layout (HeroLayout.tsx). Moved from the /specimen mock-up, which
+ * now renders through it, so the home page and the specimen cannot drift. */
+
+.hero {
+  /* how far above the meta line the floor fade starts */
+  --floor: clamp(140px, 22svh, 240px);
+  /* how far the floor fade bleeds past this box to the container's edges */
+  --hero-bleed-x: var(--gutter);
+  --hero-bleed-bottom: var(--space-8);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+}
+
+/* --- headline + figure ----------------------------------------------------- */
+
+.center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(48px, 10svh, 120px);
+  text-align: center;
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+
+.headlineWrap {
+  position: relative;
+  font-size: var(--text-display);
+}
+
+.headline {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: 1em;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.line {
+  display: block;
+}
+
+/* Line 2 sinks into the scene behind the figure (the reel's fade). */
+.lastLine {
+  background-image: linear-gradient(
+    to bottom,
+    var(--fg) 38%,
+    color-mix(in oklch, var(--fg) 22%, transparent) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.headlineDot {
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+}
+
+/* The head rises over the lower half of the last line, so the tops of the
+ * letters still read (the reel's portrait sits the same way). The slot keeps
+ * the robot's proportions; override --hero-figure-aspect for another figure. */
+.figure {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 0.5em);
+  z-index: 2;
+  height: clamp(560px, 5em, 1100px);
+  aspect-ratio: var(--hero-figure-aspect, 464 / 850);
+  translate: -50% 0;
+  color: var(--figure);
+}
+
+.callout {
+  display: none;
+}
+
+/* Pointer hint, on the figure's left so it never meets the rail. */
+@media (min-width: 768px) {
+  .callout {
+    position: absolute;
+    top: 21%;
+    right: 97%;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--fg);
+    font-family: var(--family-mono);
+    font-size: var(--text-hud);
+    font-weight: var(--weight-hud);
+    letter-spacing: var(--tracking-hud);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .calloutRule {
+    width: 56px;
+    height: 1px;
+    background-color: currentColor;
+  }
+}
+
+/* --- floor: meta line ------------------------------------------------------ */
+
+.floor {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+}
+
+.floor > * {
+  position: relative;
+  max-width: 34rem;
+}
+
+/* The floor: the figure and grid dissolve into the scene, and the field is
+ * fully opaque a little above the meta line and everything below it, so
+ * nothing of the figure shows behind or beside the HUD at any width. */
+.floor::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--floor));
+  right: calc(-1 * var(--hero-bleed-x));
+  bottom: calc(-1 * var(--hero-bleed-bottom));
+  left: calc(-1 * var(--hero-bleed-x));
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--bg) calc(var(--floor) - var(--space-6))
+  );
+  pointer-events: none;
+}

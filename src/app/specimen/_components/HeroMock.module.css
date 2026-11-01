@@ -31,14 +31,12 @@
 
 /* --- stage: exactly one viewport ---------------------------------------- */
 
+/* The stage pads by --gutter and --space-8: HeroLayout's default floor bleed. */
 .stage {
-  /* how far above the meta line the floor fade starts */
-  --floor: clamp(140px, 22svh, 240px);
-
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   height: clamp(620px, 100svh, 1000px);
   padding: var(--space-6) var(--gutter) var(--space-8);
   overflow: hidden;
@@ -85,76 +83,7 @@
   }
 }
 
-/* --- headline + robot ------------------------------------------------------ */
-
-.center {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: clamp(48px, 10svh, 120px);
-  text-align: center;
-}
-
-.hud {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: clamp(20px, 2.4vw, 36px);
-}
-
-.headlineWrap {
-  position: relative;
-  font-size: var(--text-display);
-}
-
-.headline {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  font-family: var(--family-display);
-  font-size: 1em;
-  font-stretch: var(--stretch-display);
-  font-weight: var(--weight-display);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-
-.line {
-  display: block;
-}
-
-/* Line 2 sinks into the scene behind the robot (the reel's fade). */
-.lastLine {
-  background-image: linear-gradient(
-    to bottom,
-    var(--fg) 38%,
-    color-mix(in oklch, var(--fg) 22%, transparent) 92%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.headlineDot {
-  --dot-size: 0.15em;
-  --dot-gap: 0.04em;
-}
-
-/* The head rises over the lower half of the last line, so the tops of the
- * letters still read (the reel's portrait sits the same way). */
-.robot {
-  position: absolute;
-  left: 50%;
-  top: calc(100% - 0.5em);
-  z-index: 2;
-  height: clamp(560px, 5em, 1100px);
-  aspect-ratio: 464 / 850;
-  translate: -50% 0;
-  color: var(--figure);
-}
+/* --- figure: the robot placeholder inside HeroLayout's figure slot -------- */
 
 /* --figure-edge is a hairline rim on night (transparent on paper). */
 .robotSvg {
@@ -168,68 +97,7 @@
   vector-effect: non-scaling-stroke;
 }
 
-.drag {
-  display: none;
-}
-
-/* Pointer hint, on the figure's left so it never meets the rail. */
-@media (min-width: 768px) {
-  .drag {
-    position: absolute;
-    top: 21%;
-    right: 97%;
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: center;
-    gap: var(--space-3);
-    color: var(--fg);
-    font-family: var(--family-mono);
-    font-size: var(--text-hud);
-    font-weight: var(--weight-hud);
-    letter-spacing: var(--tracking-hud);
-    line-height: 1;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .dragRule {
-    width: 56px;
-    height: 1px;
-    background-color: currentColor;
-  }
-}
-
-/* --- footer + rail -------------------------------------------------------- */
-
-.footer {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  align-items: flex-end;
-}
-
-.footer > * {
-  position: relative;
-  max-width: 34rem;
-}
-
-/* The floor: the figure and grid dissolve into the scene, and the field is
- * fully opaque a little above the meta line and everything below it, so
- * nothing of the figure shows behind or beside the HUD at any width. */
-.footer::before {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--floor));
-  right: calc(-1 * var(--gutter));
-  bottom: calc(-1 * var(--space-8));
-  left: calc(-1 * var(--gutter));
-  background-image: linear-gradient(
-    to bottom,
-    transparent,
-    var(--bg) calc(var(--floor) - var(--space-6))
-  );
-  pointer-events: none;
-}
+/* --- rail ------------------------------------------------------------------ */
 
 .rail {
   position: absolute;

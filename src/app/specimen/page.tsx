@@ -6,11 +6,11 @@ import {
   HudMeta,
   Pill,
   Tag,
+  Wordmark,
 } from "@/components/hud";
 import { cx } from "@/lib/cx";
 import { HeroMock } from "./_components/HeroMock";
 import { RailDemo } from "./_components/RailDemo";
-import { Wordmark } from "./_components/Wordmark";
 import { jost } from "./fonts";
 import styles from "./page.module.css";
 
