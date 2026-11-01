@@ -9,6 +9,7 @@ import {
   getByCode,
   getFeatured,
   getFlagships,
+  getLastSynced,
   getProject,
   getPublicProjects,
   getRecentlyShipped,
@@ -61,6 +62,10 @@ describe("content.server (real content/)", () => {
       "journey-of-words",
     ]);
     expect(getTimeline().map((g) => g.label)).toEqual(["JUL 2026", "OCT 2026"]);
+  });
+
+  it("has no last-synced day yet (no project sets `updated`, no repos synced)", () => {
+    expect(getLastSynced()).toBeNull();
   });
 
   it("memoises", () => {

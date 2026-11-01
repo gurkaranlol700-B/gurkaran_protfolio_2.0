@@ -14,6 +14,17 @@ export type ServiceId = z.infer<typeof ServiceId>;
 
 const CodeSchema = z.enum(CODES);
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be YYYY-MM");
+/**
+ * A real calendar day, `YYYY-MM-DD`. YAML reads an unquoted 2026-10-31 as a
+ * Date (midnight UTC), so that is accepted and turned back into the same day.
+ */
+const Day = z.preprocess(
+  (v) =>
+    v instanceof Date && !Number.isNaN(v.getTime())
+      ? v.toISOString().slice(0, 10)
+      : v,
+  z.iso.date({ error: "must be YYYY-MM-DD" })
+);
 const Kebab = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be kebab-case (a-z, 0-9, -)");
@@ -38,6 +49,8 @@ export const ProjectFrontmatter = z
     summary: z.string().min(1).max(140),
     date: Month,
     end: Month.optional(),
+    /** Day the entry was last revised; feeds getLastSynced(). */
+    updated: Day.optional(),
     code: CodeSchema,
     tags: z.array(CodeSchema).optional(),
     kind: z.enum(["personal", "studio", "client", "school"]),

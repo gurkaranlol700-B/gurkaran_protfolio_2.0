@@ -4,10 +4,15 @@
  * boundary: hidden projects are dropped and `links`/`repo` are stripped in
  * `toPublic`, and nothing outside `content.server.ts` should ever hold a
  * non-public `Project`.
+ *
+ * This is the parser side (gray-matter, marked, zod). The pure selectors live
+ * in content-select.ts (client-safe) and are re-exported here, so existing
+ * imports keep working.
  */
 import matter from "gray-matter";
 import { marked } from "marked";
 import { CODES, type Code } from "./codes";
+import { lastSynced, sortProjects } from "./content-select";
 import {
   GithubGenerated,
   ProjectFrontmatter,
@@ -15,6 +20,18 @@ import {
   type Project,
   type PublicProject,
 } from "./schema";
+
+export {
+  byCode,
+  featured,
+  flagships,
+  lastSynced,
+  monthLabel,
+  recentlyShipped,
+  sortProjects,
+  timeline,
+  type TimelineGroup,
+} from "./content-select";
 
 export const PLACEHOLDER_COVER = "/media/_placeholder/cover.svg";
 
@@ -213,16 +230,19 @@ export function githubToProject(repo: GithubRepo): Project {
 
 // ------------------------------------------------------------------ merge
 
-type Sortable = { date: string; title: string };
-
-const cmpTitle = (a: Sortable, b: Sortable) =>
-  a.title.localeCompare(b.title, "en");
-
-/** date desc, then title asc. Returns a new array. */
-export function sortProjects<T extends Sortable>(list: readonly T[]): T[] {
-  return [...list].sort((a, b) =>
-    a.date < b.date ? 1 : a.date > b.date ? -1 : cmpTitle(a, b)
-  );
+/**
+ * The repositories these manual entries claim: their `repo` key AND any
+ * github.com repo they link to (normalised), so a hidden/no-link entry that
+ * only has links.repo still claims that repository.
+ */
+function claimedRepoKeys(manual: readonly Project[]): Set<string> {
+  const claimed = new Set<string>();
+  for (const p of manual) {
+    if (p.repo) claimed.add(norm(p.repo));
+    const fromLink = p.links?.repo && repoKeyFromGithubUrl(p.links.repo);
+    if (fromLink) claimed.add(norm(fromLink));
+  }
+  return claimed;
 }
 
 /**
@@ -234,15 +254,9 @@ export function mergeProjects(
   manual: readonly Project[],
   github: readonly GithubRepo[]
 ): Project[] {
-  // A manual entry claims its `repo` key AND any github.com repo it links to,
-  // so a hidden/no-link entry that only has links.repo still suppresses the
-  // public auto card for that repository.
-  const claimed = new Set<string>();
-  for (const p of manual) {
-    if (p.repo) claimed.add(norm(p.repo));
-    const fromLink = p.links?.repo && repoKeyFromGithubUrl(p.links.repo);
-    if (fromLink) claimed.add(norm(fromLink));
-  }
+  // A claimed repository gets no auto card (a hidden or no-link entry would
+  // otherwise have its links re-published by the card).
+  const claimed = claimedRepoKeys(manual);
   const slugs = new Set(manual.map((p) => p.slug));
   const auto: Project[] = [];
   for (const repo of github) {
@@ -286,11 +300,15 @@ export function toPublic(projects: readonly Project[]): PublicProject[] {
   return sortProjects(out);
 }
 
-/** Pure end-to-end build used by the server loader and the checker. */
+/**
+ * Pure end-to-end build used by the server loader and the checker.
+ * `lastSynced` is the newest public `updated` day or GitHub push (see
+ * content-select); a hidden project's dates and pushes never count.
+ */
 export function buildContent(input: {
   projectFiles: readonly { filename: string; raw: string }[];
   githubJson: unknown;
-}): { all: Project[]; public: PublicProject[] } {
+}): { all: Project[]; public: PublicProject[]; lastSynced: string | null } {
   const manual = input.projectFiles.map((f) =>
     parseProjectFile(f.filename, f.raw)
   );
@@ -322,7 +340,13 @@ export function buildContent(input: {
       .join("\n");
     throw new Error(`Stripped link leak in public output:\n${detail}`);
   }
-  return { all, public: pub };
+  const hidden = claimedRepoKeys(
+    manual.filter((p) => p.visibility === "hidden")
+  );
+  const visibleRepos = gh.data.repos.filter(
+    (r) => !hidden.has(norm(repoKey(r.owner, r.name)))
+  );
+  return { all, public: pub, lastSynced: lastSynced(pub, visibleRepos) };
 }
 
 /** Hosts shared by many projects: only host+path (never host alone) is a needle. */
@@ -380,94 +404,4 @@ export function findPublicLeaks(
     }
   }
   return out;
-}
-
-// --------------------------------------------------------------- selectors
-
-/** Projects whose primary `code` is `code`, or that list it in `tags`. */
-export function byCode<T extends Sortable & { code: Code; tags?: Code[] }>(
-  list: readonly T[],
-  code: Code
-): T[] {
-  return sortProjects(
-    list.filter((p) => p.code === code || p.tags?.includes(code))
-  );
-}
-
-/** One flagship per code (first by sort order), in CODES order. */
-export function flagships<
-  T extends Sortable & { code: Code; flagship?: boolean },
->(list: readonly T[]): T[] {
-  const sorted = sortProjects(list);
-  const out: T[] = [];
-  for (const code of CODES) {
-    const hit = sorted.find((p) => p.flagship === true && p.code === code);
-    if (hit) out.push(hit);
-  }
-  return out;
-}
-
-/** Projects with a `featured` rank, ascending by rank. */
-export function featured<T extends Sortable & { featured?: number }>(
-  list: readonly T[]
-): T[] {
-  return sortProjects(list)
-    .filter((p) => p.featured !== undefined)
-    .sort((a, b) => (a.featured as number) - (b.featured as number));
-}
-
-const MONTHS = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
-
-/** `"2026-07"` -> `"JUL 2026"`. */
-export function monthLabel(month: string): string {
-  const [y, m] = month.split("-");
-  return `${MONTHS[Number(m) - 1]} ${y}`;
-}
-
-export type TimelineGroup<T> = { month: string; label: string; projects: T[] };
-
-/** Ascending by month; a project with `end` appears in its start month only. */
-export function timeline<T extends Sortable>(
-  list: readonly T[]
-): TimelineGroup<T>[] {
-  const groups = new Map<string, T[]>();
-  for (const p of sortProjects(list)) {
-    const g = groups.get(p.date);
-    if (g) g.push(p);
-    else groups.set(p.date, [p]);
-  }
-  return [...groups.keys()].sort().map((month) => ({
-    month,
-    label: monthLabel(month),
-    projects: groups.get(month) as T[],
-  }));
-}
-
-/** Live/shipped projects by `end ?? date` desc (paused/in-progress are not "shipped"). */
-export function recentlyShipped<
-  T extends Sortable & {
-    end?: string;
-    status: "live" | "shipped" | "in-progress" | "paused";
-  },
->(list: readonly T[], n: number): T[] {
-  const when = (p: T) => p.end ?? p.date;
-  return list
-    .filter((p) => p.status === "live" || p.status === "shipped")
-    .sort((a, b) =>
-      when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : cmpTitle(a, b)
-    )
-    .slice(0, Math.max(0, n));
 }

@@ -361,6 +361,42 @@ describe("buildContent", () => {
     expect(out.public.map((p) => p.slug)).toEqual(["demo"]);
   });
 
+  it("reports lastSynced from public projects and visible repos only", () => {
+    const files = [
+      { filename: "demo.md", raw: md(`${FM}\nupdated: "2026-09-01"`) },
+      {
+        filename: "hid.md",
+        raw: md(
+          FM.replace("slug: demo", "slug: hid")
+            .replace("visibility: public", "visibility: hidden")
+            .replace(
+              "stack: [TS]",
+              "stack: [TS]\nrepo: me/secret\nupdated: 2026-12-24"
+            )
+        ),
+      },
+    ];
+    const out = buildContent({
+      projectFiles: files,
+      githubJson: {
+        repos: [
+          ghRepo({ name: "cool-repo", pushedAt: "2026-10-05T10:00:00Z" }),
+          // claimed by the hidden project: its activity must not show
+          ghRepo({ name: "secret", pushedAt: "2026-12-30T10:00:00Z" }),
+        ],
+      },
+    });
+    expect(out.lastSynced).toBe("2026-10-05");
+  });
+
+  it("reports lastSynced as null when nothing is dated", () => {
+    const out = buildContent({
+      projectFiles: [{ filename: "demo.md", raw: md(FM) }],
+      githubJson: { repos: [] },
+    });
+    expect(out.lastSynced).toBeNull();
+  });
+
   it("rejects duplicate slugs and a malformed github file", () => {
     const f = { filename: "demo.md", raw: md(FM) };
     expect(() =>
