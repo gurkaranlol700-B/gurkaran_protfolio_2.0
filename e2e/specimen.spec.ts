@@ -168,16 +168,30 @@ test.describe("/specimen", () => {
     expect(result.coralShare).toBeLessThan(0.05);
   });
 
-  test("has no horizontal overflow at 390px", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/specimen/");
-    await settle(page);
+  for (const [width, height] of [
+    [360, 800],
+    [375, 812],
+    [390, 844],
+  ] as const) {
+    test(`has no horizontal overflow at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/specimen/");
+      await settle(page);
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-  });
+      const result = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        // anything wider than its own column, even if a gutter hides it
+        wide: Array.from(document.querySelectorAll("table, [data-meta-item]"))
+          .filter((el) => {
+            const parent = el.parentElement!.getBoundingClientRect();
+            return el.getBoundingClientRect().right > parent.right + 0.5;
+          })
+          .map((el) => el.tagName + " " + (el.textContent ?? "").slice(0, 40)),
+      }));
+      expect(result.overflow).toBeLessThanOrEqual(0);
+      expect(result.wide).toEqual([]);
+    });
+  }
 
   test("captures full-page screenshots (chromium)", async ({
     page,
@@ -187,7 +201,11 @@ test.describe("/specimen", () => {
 
     for (const [width, height] of [
       [1440, 900],
+      [1024, 768],
+      [768, 1024],
       [390, 844],
+      [375, 812],
+      [360, 800],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.goto("/specimen/");
