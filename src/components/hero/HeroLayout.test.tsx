@@ -1,13 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HudMeta, Tag, Wordmark } from "@/components/hud";
 import { HeroLayout } from "./HeroLayout";
-
-// vitest runs without globals, so RTL cannot register its own cleanup.
-afterEach(cleanup);
 
 const LINES = ["Code, games,", "agents, 3D"] as const;
 

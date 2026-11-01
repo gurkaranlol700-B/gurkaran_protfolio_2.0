@@ -133,7 +133,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   media.restore();
   vi.restoreAllMocks();
 });

@@ -1,10 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Rail } from "./Rail";
-
-// vitest runs without globals, so RTL cannot register its own cleanup.
-afterEach(cleanup);
 
 const items = [
   { id: "hero", label: "Hero" },

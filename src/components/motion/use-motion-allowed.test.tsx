@@ -1,6 +1,6 @@
 // Ported from vaid-jewellers src/components/shared/use-motion-allowed.test.tsx (V4). Changes: match-media helper import path.
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -34,7 +34,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   media.restore();
 });
 
