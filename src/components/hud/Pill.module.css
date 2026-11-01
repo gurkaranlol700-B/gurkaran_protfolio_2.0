@@ -42,18 +42,20 @@
   background-color: var(--accent);
 }
 
-/* --- link variant ------------------------------------------------------- */
+/* --- links and buttons --------------------------------------------------- */
 
-.link {
+.interactive {
+  margin: 0;
   text-decoration: none;
   cursor: pointer;
+  appearance: none;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
 
 /* Invisible 44px-tall hit area around the 24px capsule. */
-.link::after {
+.interactive::after {
   content: "";
   position: absolute;
   left: 0;
@@ -64,16 +66,21 @@
 }
 
 @media (hover: hover) {
-  .link.outline:hover,
-  .link.active:hover {
+  .interactive.outline:hover,
+  .interactive.active:hover {
     background-color: var(--fg);
     color: var(--bg);
   }
 
-  .link.solid:hover {
+  .interactive.solid:hover {
     background-color: transparent;
     color: var(--fg);
   }
+}
+
+.interactive:disabled {
+  cursor: default;
+  opacity: 0.58;
 }
 
 @media (forced-colors: active) {
