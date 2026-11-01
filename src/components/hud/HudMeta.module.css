@@ -1,0 +1,21 @@
+.meta {
+  margin: 0;
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: 1.6;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+/* Items wrap as whole units (breaks fall between items); an item longer
+ * than the line still wraps inside itself instead of overflowing. */
+.item {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.sep {
+  color: var(--fg-muted);
+}

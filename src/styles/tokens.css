@@ -1,0 +1,302 @@
+/*
+ * Design tokens — the single source for colour, type, space, shape, motion
+ * and stacking. Imported once from src/app/layout.tsx.
+ *
+ * Colour: B&W plus one coral accent. Coral is a dot / active state / rail /
+ * focus-on-dark only: never a background fill, never body text.
+ *
+ * Contrast (WCAG 2.x, computed from these oklch values via sRGB):
+ *   ink on paper 17.54 · paper on night 18.34 · muted on paper 4.18
+ *   (large text / decorative only) · coral on night 6.46 · coral on paper 2.84
+ */
+
+/* ---------------------------------------------------------------------------
+ * Registered colour properties. Registering them as <color> lets scene
+ * changes (light <-> dark) be transitioned later instead of snapping.
+ * ------------------------------------------------------------------------- */
+
+@property --paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(96.5% 0.004 260);
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260);
+}
+
+@property --night {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(12% 0.012 265);
+}
+
+@property --coral {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(68% 0.2 33);
+}
+
+/* ink at 14% */
+@property --hairline {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260 / 0.14);
+}
+
+/* ink at 55% */
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260 / 0.55);
+}
+
+/* Semantic tokens: components use these, never the raw palette. */
+
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(96.5% 0.004 260);
+}
+
+@property --fg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260);
+}
+
+@property --fg-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260 / 0.55);
+}
+
+@property --rule {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260 / 0.14);
+}
+
+@property --grid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260 / 0.08);
+}
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(68% 0.2 33);
+}
+
+/* Silhouette / placeholder figure (the robot stand-in, later its poster
+ * fallback) and its edge. */
+@property --figure {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260);
+}
+
+@property --figure-edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --focus {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260);
+}
+
+:root {
+  /* palette */
+  --paper: oklch(96.5% 0.004 260);
+  --ink: oklch(16% 0.01 260);
+  --night: oklch(12% 0.012 265);
+  --coral: oklch(68% 0.2 33);
+  --hairline: oklch(16% 0.01 260 / 0.14);
+  --muted: oklch(16% 0.01 260 / 0.55);
+
+  /* semantics — light scene (default) */
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --fg-muted: var(--muted);
+  --rule: var(--hairline);
+  --grid: oklch(16% 0.01 260 / 0.08);
+  --accent: var(--coral);
+  --focus: var(--ink);
+  --figure: var(--ink);
+  --figure-edge: transparent;
+
+  /* type families (the --font-* variables come from next/font on <html>) */
+  --family-sans: var(--font-sans, ui-sans-serif), system-ui, sans-serif;
+  --family-mono:
+    var(--font-mono, ui-monospace), "SFMono-Regular", Consolas, monospace;
+
+  /* type scale — huge vs tiny; nothing in between except body */
+  --text-display: clamp(64px, 13vw, 220px);
+  --leading-display: 0.86;
+  --tracking-display: -0.05em;
+  --weight-display: 650;
+
+  --text-section: clamp(36px, 6vw, 96px);
+  --leading-section: 1;
+  --tracking-section: -0.04em;
+  --weight-section: 600;
+
+  /* 16px at 390px wide -> 18px at 1440px wide */
+  --text-body: clamp(1rem, 0.9536rem + 0.1905vw, 1.125rem);
+  --leading-body: 1.5;
+  --weight-body: 400;
+
+  --text-hud: 11px;
+  --text-hud-sm: 10px;
+  --leading-hud: 1.35;
+  --tracking-hud: 0.08em;
+  --weight-hud: 500;
+
+  /* 4px spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+  --space-40: 160px;
+  --space-48: 192px;
+
+  --gutter: clamp(20px, 4.4vw, 64px);
+  --section-pad: clamp(96px, 12vw, 192px);
+
+  /* radii */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-instant: 120ms;
+  --dur-fast: 200ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+  --dur-scene: 900ms;
+  --dur-intro: 1800ms;
+
+  /* stacking */
+  --z-base: 0;
+  --z-rail: 40;
+  --z-nav: 50;
+  --z-overlay: 80;
+  --z-intro: 100;
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+ * Scenes. Any element can switch the semantic tokens for its subtree; the
+ * scene paints its own background so dark panels work mid-page.
+ * ------------------------------------------------------------------------- */
+
+[data-scene="dark"] {
+  --bg: var(--night);
+  --fg: var(--paper);
+  --fg-muted: oklch(96.5% 0.004 260 / 0.55);
+  --rule: oklch(96.5% 0.004 260 / 0.14);
+  --grid: oklch(96.5% 0.004 260 / 0.08);
+  --focus: var(--coral);
+  /* paper 24% composited over night (#3d3f43): 1.92:1 on night, so it reads
+   * as a dark figure; opaque so type behind it stays hidden */
+  --figure: oklch(36.7% 0.007 265);
+  --figure-edge: oklch(96.5% 0.004 260 / 0.14);
+
+  color-scheme: dark;
+}
+
+[data-scene="light"] {
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --fg-muted: var(--muted);
+  --rule: var(--hairline);
+  --grid: oklch(16% 0.01 260 / 0.08);
+  --focus: var(--ink);
+  --figure: var(--ink);
+  --figure-edge: transparent;
+
+  color-scheme: light;
+}
+
+[data-scene] {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+/* ---------------------------------------------------------------------------
+ * Preferences.
+ * ------------------------------------------------------------------------- */
+
+/* Everything renders in its final state: no durations anywhere. The
+ * `data-qa="freeze"` hook is for ?qa=freeze captures (set by the shell). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-scene: 0ms;
+    --dur-intro: 0ms;
+  }
+}
+
+:root[data-qa="freeze"] {
+  --dur-instant: 0ms;
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --dur-scene: 0ms;
+  --dur-intro: 0ms;
+}
+
+/* Muted 55% is 4.18:1 on paper; under "more contrast" it becomes 80% and
+ * hairlines become visible rules. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-scene="light"] {
+    --fg-muted: oklch(16% 0.01 260 / 0.8);
+    --rule: oklch(16% 0.01 260 / 0.45);
+    --grid: oklch(16% 0.01 260 / 0.16);
+  }
+
+  [data-scene="dark"] {
+    --fg-muted: oklch(96.5% 0.004 260 / 0.8);
+    --rule: oklch(96.5% 0.004 260 / 0.45);
+    --grid: oklch(96.5% 0.004 260 / 0.16);
+  }
+}
+
+/* Windows High Contrast and friends: hand everything to system colours. */
+@media (forced-colors: active) {
+  :root,
+  [data-scene] {
+    --bg: Canvas;
+    --fg: CanvasText;
+    --fg-muted: CanvasText;
+    --rule: CanvasText;
+    --grid: transparent;
+    --accent: Highlight;
+    --focus: Highlight;
+    --figure: CanvasText;
+    --figure-edge: transparent;
+  }
+}

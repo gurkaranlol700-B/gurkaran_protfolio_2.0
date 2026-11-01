@@ -1,0 +1,96 @@
+/* Phones get a thin progress bar instead (shell, later). */
+.rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .rail {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-pill);
+    background-color: var(--bg);
+  }
+}
+
+/* The counter capsule: the rail's one solid shape. */
+.counter {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--fg);
+  color: var(--bg);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: block;
+}
+
+/* 28px target around a 5px dot. */
+.button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.button::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--fg-muted);
+  transition:
+    width var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .button:hover::before {
+    background-color: var(--fg);
+  }
+}
+
+/* Active: coral and larger, so the state never rests on colour alone. */
+.button.active::before {
+  width: 9px;
+  height: 9px;
+  background-color: var(--accent);
+}
+
+@media (forced-colors: active) {
+  .button::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .button.active::before {
+    background-color: Highlight;
+  }
+}

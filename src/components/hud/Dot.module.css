@@ -1,0 +1,17 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: var(--dot-size, 0.16em);
+  height: var(--dot-size, 0.16em);
+  margin-left: var(--dot-gap, 0.06em);
+  border-radius: 50%;
+  background-color: var(--accent);
+  vertical-align: baseline;
+}
+
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}

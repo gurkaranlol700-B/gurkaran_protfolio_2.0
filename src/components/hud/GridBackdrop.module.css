@@ -1,0 +1,21 @@
+.grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: var(--cell, 64px) var(--cell, 64px);
+  background-position: center center;
+}
+
+.fade {
+  mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+}
+
+@media (forced-colors: active) {
+  .grid {
+    display: none;
+  }
+}
