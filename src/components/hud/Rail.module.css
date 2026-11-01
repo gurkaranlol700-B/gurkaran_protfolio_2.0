@@ -45,7 +45,7 @@
   display: block;
 }
 
-/* 28px target around a 5px dot. */
+/* 28px target around a 5px dot (44px on touch screens, below). */
 .button {
   display: grid;
   place-items: center;
@@ -69,6 +69,14 @@
     width var(--dur-base) var(--ease-out),
     height var(--dur-base) var(--ease-out),
     background-color var(--dur-base) var(--ease-out);
+}
+
+/* Touch screens: 44px targets (WCAG 2.5.5), the dots stay 5px / 9px. */
+@media (pointer: coarse) {
+  .button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (hover: hover) {

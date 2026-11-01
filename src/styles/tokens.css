@@ -237,7 +237,6 @@
   --weight-body: 400;
 
   --text-hud: 11px;
-  --text-hud-sm: 10px;
   --leading-hud: 1.35;
   --tracking-hud: 0.08em;
   --weight-hud: 500;
@@ -276,7 +275,8 @@
   --dur-base: 300ms;
   --dur-slow: 600ms;
   --dur-scene: 900ms;
-  --dur-intro: 1800ms;
+  /* the 5–6 s trailer intro (Phase 2) */
+  --dur-intro: 5500ms;
 
   /* stacking */
   --z-base: 0;
@@ -289,11 +289,17 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Scenes. Any element can switch the semantic tokens for its subtree; the
- * scene paints its own background so dark panels work mid-page.
+ * Scenes. Any element can switch the semantic tokens for its subtree.
+ *   data-scene="dark|light"         tokens + paints its own background, so
+ *                                   dark panels work mid-page;
+ *   data-scene-colors="dark|light"  tokens + text colour only, no background:
+ *                                   for chrome floating over the page (the
+ *                                   sticky Nav, the fixed SceneRail) that
+ *                                   must follow the scene beneath it.
  * ------------------------------------------------------------------------- */
 
-[data-scene="dark"] {
+[data-scene="dark"],
+[data-scene-colors="dark"] {
   --bg: var(--night);
   --fg: var(--paper);
   --fg-muted: oklch(96.5% 0.004 260 / 0.58);
@@ -308,7 +314,8 @@
   color-scheme: dark;
 }
 
-[data-scene="light"] {
+[data-scene="light"],
+[data-scene-colors="light"] {
   --bg: var(--paper);
   --fg: var(--ink);
   --fg-muted: var(--muted);
@@ -323,6 +330,10 @@
 
 [data-scene] {
   background-color: var(--bg);
+  color: var(--fg);
+}
+
+[data-scene-colors] {
   color: var(--fg);
 }
 
@@ -356,13 +367,15 @@
  * hairlines become visible rules. */
 @media (prefers-contrast: more) {
   :root,
-  [data-scene="light"] {
+  [data-scene="light"],
+  [data-scene-colors="light"] {
     --fg-muted: oklch(16% 0.01 260 / 0.8);
     --rule: oklch(16% 0.01 260 / 0.45);
     --grid: oklch(16% 0.01 260 / 0.16);
   }
 
-  [data-scene="dark"] {
+  [data-scene="dark"],
+  [data-scene-colors="dark"] {
     --fg-muted: oklch(96.5% 0.004 260 / 0.8);
     --rule: oklch(96.5% 0.004 260 / 0.45);
     --grid: oklch(96.5% 0.004 260 / 0.16);
@@ -372,7 +385,8 @@
 /* Windows High Contrast and friends: hand everything to system colours. */
 @media (forced-colors: active) {
   :root,
-  [data-scene] {
+  [data-scene],
+  [data-scene-colors] {
     --bg: Canvas;
     --fg: CanvasText;
     --fg-muted: CanvasText;
