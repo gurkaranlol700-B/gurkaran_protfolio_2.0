@@ -1,14 +1,6 @@
 .frame {
-  --robot: var(--ink);
-
   position: relative;
   margin: 0;
-}
-
-.frame[data-scene="dark"] {
-  /* paper at 13% composited over night (#232529), opaque so the type
-   * behind the figure stays hidden */
-  --robot: oklch(26.4% 0.008 264);
 }
 
 /* --- caption: specimen annotation, outside the mock-up ------------------- */
@@ -40,6 +32,9 @@
 /* --- stage: exactly one viewport ---------------------------------------- */
 
 .stage {
+  /* how far above the meta line the floor fade starts */
+  --floor: clamp(140px, 22svh, 240px);
+
   position: relative;
   isolation: isolate;
   display: grid;
@@ -47,17 +42,6 @@
   height: clamp(620px, 100svh, 1000px);
   padding: var(--space-6) var(--gutter) var(--space-8);
   overflow: hidden;
-}
-
-/* the floor: robot and grid dissolve into the scene, HUD stays on top */
-.stage::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 3;
-  height: 24%;
-  background-image: linear-gradient(to bottom, transparent, var(--bg) 82%);
-  pointer-events: none;
 }
 
 .grid {
@@ -140,6 +124,15 @@
   display: block;
 }
 
+/* Phones: "Code, games," wraps at the 64px floor, so the stack is three
+ * lines; 0.86 would set the comma on the "3" of "3D". Mobile-only exception
+ * to the display leading. */
+@media (max-width: 480px) {
+  .headline {
+    line-height: 0.94;
+  }
+}
+
 /* Line 2 sinks into the scene behind the robot (the reel's fade). */
 .lastLine {
   background-image: linear-gradient(
@@ -167,24 +160,33 @@
   height: clamp(560px, 5em, 1100px);
   aspect-ratio: 464 / 850;
   translate: -50% 0;
-  color: var(--robot);
+  color: var(--figure);
 }
 
+/* --figure-edge is a hairline rim on night (transparent on paper). */
 .robotSvg {
   width: 100%;
   height: 100%;
+  stroke: var(--figure-edge);
+  stroke-width: 1px;
+}
+
+.robotSvg * {
+  vector-effect: non-scaling-stroke;
 }
 
 .drag {
   display: none;
 }
 
+/* Pointer hint, on the figure's left so it never meets the rail. */
 @media (min-width: 768px) {
   .drag {
     position: absolute;
-    top: 30%;
-    left: 97%;
+    top: 21%;
+    right: 97%;
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
     gap: var(--space-3);
     color: var(--fg);
@@ -211,13 +213,35 @@
   z-index: 4;
   display: flex;
   align-items: flex-end;
+}
+
+.footer > * {
+  position: relative;
   max-width: 34rem;
+}
+
+/* The floor: the figure and grid dissolve into the scene, and the field is
+ * fully opaque a little above the meta line and everything below it, so
+ * nothing of the figure shows behind or beside the HUD at any width. */
+.footer::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--floor));
+  right: calc(-1 * var(--gutter));
+  bottom: calc(-1 * var(--space-8));
+  left: calc(-1 * var(--gutter));
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--bg) calc(var(--floor) - var(--space-6))
+  );
+  pointer-events: none;
 }
 
 .rail {
   position: absolute;
   top: 50%;
   right: var(--gutter);
-  z-index: 4;
+  z-index: 5;
   translate: 0 -50%;
 }

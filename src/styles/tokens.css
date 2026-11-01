@@ -91,6 +91,20 @@
   initial-value: oklch(68% 0.2 33);
 }
 
+/* Silhouette / placeholder figure (the robot stand-in, later its poster
+ * fallback) and its edge. */
+@property --figure {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(16% 0.01 260);
+}
+
+@property --figure-edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 @property --focus {
   syntax: "<color>";
   inherits: true;
@@ -114,6 +128,8 @@
   --grid: oklch(16% 0.01 260 / 0.08);
   --accent: var(--coral);
   --focus: var(--ink);
+  --figure: var(--ink);
+  --figure-edge: transparent;
 
   /* type families (the --font-* variables come from next/font on <html>) */
   --family-sans: var(--font-sans, ui-sans-serif), system-ui, sans-serif;
@@ -200,6 +216,10 @@
   --rule: oklch(96.5% 0.004 260 / 0.14);
   --grid: oklch(96.5% 0.004 260 / 0.08);
   --focus: var(--coral);
+  /* paper 24% composited over night (#3d3f43): 1.92:1 on night, so it reads
+   * as a dark figure; opaque so type behind it stays hidden */
+  --figure: oklch(36.7% 0.007 265);
+  --figure-edge: oklch(96.5% 0.004 260 / 0.14);
 
   color-scheme: dark;
 }
@@ -211,6 +231,8 @@
   --rule: var(--hairline);
   --grid: oklch(16% 0.01 260 / 0.08);
   --focus: var(--ink);
+  --figure: var(--ink);
+  --figure-edge: transparent;
 
   color-scheme: light;
 }
@@ -274,5 +296,7 @@
     --grid: transparent;
     --accent: Highlight;
     --focus: Highlight;
+    --figure: CanvasText;
+    --figure-edge: transparent;
   }
 }
