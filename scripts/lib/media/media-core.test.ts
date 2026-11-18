@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import {
+  COVER,
+  COVER_BUDGET_BYTES,
+  assertBudget,
+  assertProcessable,
+  checkBudget,
+  cropRect,
+  hashInputs,
+  parseCrop,
+  variantHeight,
+  variantName,
+} from "./media-core";
+import { MEDIA_SLUGS, tagFor } from "./project-meta";
+
+const ASPECT = COVER.w / COVER.h;
+
+describe("cropRect", () => {
+  it("centre-crops a wide image to 16:10 by trimming the sides", () => {
+    // 1920x1080 is 16:9; 16:10 at full height is 1728 wide
+    expect(cropRect(1920, 1080, ASPECT)).toEqual({
+      left: 96,
+      top: 0,
+      width: 1728,
+      height: 1080,
+    });
+  });
+
+  it("centre-crops a tall image by trimming top and bottom", () => {
+    expect(cropRect(1000, 1000, ASPECT)).toEqual({
+      left: 0,
+      top: 187,
+      width: 1000,
+      height: 625,
+    });
+  });
+
+  it("keeps an exact 16:10 image whole", () => {
+    expect(cropRect(2880, 1800, ASPECT)).toEqual({
+      left: 0,
+      top: 0,
+      width: 2880,
+      height: 1800,
+    });
+  });
+
+  it("uses an explicit crop as given when it is already 16:10", () => {
+    expect(
+      cropRect(2880, 1800, ASPECT, { x: 943, y: 367, w: 1584, h: 990 })
+    ).toEqual({ left: 943, top: 367, width: 1584, height: 990 });
+  });
+
+  it("trims an off-ratio crop about its own centre and never leaves it", () => {
+    const r = cropRect(1000, 1000, ASPECT, { x: 100, y: 100, w: 800, h: 800 });
+    expect(r).toEqual({ left: 100, top: 250, width: 800, height: 500 });
+    expect(r.top).toBeGreaterThanOrEqual(100);
+    expect(r.top + r.height).toBeLessThanOrEqual(900);
+  });
+
+  it("rejects a crop that falls outside the source", () => {
+    expect(() =>
+      cropRect(1000, 700, ASPECT, { x: 900, y: 0, w: 200, h: 125 })
+    ).toThrow(/outside/);
+    expect(() =>
+      cropRect(1000, 700, ASPECT, { x: 0, y: 650, w: 160, h: 100 })
+    ).toThrow(/outside/);
+  });
+
+  it("rejects nonsense sizes", () => {
+    expect(() => cropRect(0, 100, ASPECT)).toThrow(RangeError);
+    expect(() => cropRect(100, 100, 0)).toThrow(RangeError);
+  });
+});
+
+describe("parseCrop", () => {
+  it("accepts {x,y,w,h} integers", () => {
+    expect(parseCrop({ x: 0, y: 5, w: 10, h: 6 })).toEqual({
+      x: 0,
+      y: 5,
+      w: 10,
+      h: 6,
+    });
+  });
+  it.each([
+    null,
+    {},
+    { x: -1, y: 0, w: 10, h: 10 },
+    { x: 0, y: 0, w: 0, h: 10 },
+    { x: 0.5, y: 0, w: 10, h: 10 },
+    { x: 0, y: 0, w: "10", h: 10 },
+  ])("rejects %j", (bad) => {
+    expect(() => parseCrop(bad)).toThrow(/crop\.json/);
+  });
+});
+
+describe("size budget", () => {
+  it("passes at and under the limit, fails over it", () => {
+    expect(checkBudget(COVER_BUDGET_BYTES).ok).toBe(true);
+    expect(checkBudget(COVER_BUDGET_BYTES + 1).ok).toBe(false);
+    expect(checkBudget(10, 20)).toEqual({ ok: true, bytes: 10, limit: 20 });
+  });
+  it("assertBudget names the file and the numbers", () => {
+    expect(() => assertBudget("x/cover.webp", 200 * 1024)).toThrow(
+      /x\/cover\.webp is 200\.0 KB, over the 180 KB budget/
+    );
+    expect(() => assertBudget("x/cover.webp", 100 * 1024)).not.toThrow();
+  });
+  it("180 KB is the documented limit", () => {
+    expect(COVER_BUDGET_BYTES).toBe(184320);
+  });
+});
+
+describe("assertProcessable (hidden refusal)", () => {
+  it("refuses a hidden entry", () => {
+    expect(() => assertProcessable("skybound", "hidden", MEDIA_SLUGS)).toThrow(
+      /hidden/
+    );
+  });
+  it("refuses a slug that is not a known media project", () => {
+    expect(() =>
+      assertProcessable("wukong-ngplus-research", undefined, MEDIA_SLUGS)
+    ).toThrow(/not one of the known/);
+    expect(() =>
+      assertProcessable("wukong-ngplus-research", "hidden", MEDIA_SLUGS)
+    ).toThrow(/refusing/);
+  });
+  it("allows public and no-link entries, and a known slug with no entry yet", () => {
+    expect(() =>
+      assertProcessable("skybound", "public", MEDIA_SLUGS)
+    ).not.toThrow();
+    expect(() =>
+      assertProcessable("journey-of-words", "no-link", MEDIA_SLUGS)
+    ).not.toThrow();
+    expect(() =>
+      assertProcessable("beacon", undefined, MEDIA_SLUGS)
+    ).not.toThrow();
+  });
+});
+
+describe("hashInputs", () => {
+  const a = { name: "cover", data: Buffer.from("abc") };
+  const b = { name: "crop", data: '{"x":0}' };
+  it("is stable and order independent", () => {
+    expect(hashInputs([a, b])).toBe(hashInputs([b, a]));
+    expect(hashInputs([a, b])).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it("changes when any input changes", () => {
+    const base = hashInputs([a, b]);
+    expect(hashInputs([{ ...a, data: Buffer.from("abd") }, b])).not.toBe(base);
+    expect(hashInputs([a, { ...b, data: '{"x":1}' }])).not.toBe(base);
+    expect(hashInputs([a])).not.toBe(base);
+  });
+  it("does not confuse a renamed input with changed data", () => {
+    expect(hashInputs([{ name: "a", data: "bc" }])).not.toBe(
+      hashInputs([{ name: "ab", data: "c" }])
+    );
+  });
+});
+
+describe("variants and tags", () => {
+  it("names renditions and keeps 16:10", () => {
+    expect(variantName(1600)).toBe("cover");
+    expect(variantName(960)).toBe("cover-960");
+    expect(variantHeight(960)).toBe(600);
+    expect(variantHeight(640)).toBe(400);
+  });
+  it("tags are CODE//NN with a per-code counter", () => {
+    expect(tagFor("seawall")).toBe("GAME//01");
+    expect(tagFor("skybound")).toBe("GAME//02");
+    expect(tagFor("beacon")).toMatch(/^AUTO\/\/\d\d$/);
+  });
+  it("never lists the hidden research project", () => {
+    expect(MEDIA_SLUGS).not.toContain("wukong-ngplus-research");
+    expect(MEDIA_SLUGS).toHaveLength(17);
+  });
+});
