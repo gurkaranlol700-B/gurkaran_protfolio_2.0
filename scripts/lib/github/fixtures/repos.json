@@ -1,0 +1,59 @@
+[
+  {
+    "name": "zeta-tool",
+    "owner": { "login": "gurkaranlol800-oss" },
+    "private": false,
+    "description": "  A small tool  ",
+    "homepage": "https://zeta.example.dev",
+    "language": "TypeScript",
+    "pushed_at": "2026-03-04T10:20:30Z",
+    "topics": ["web", "portfolio", "ai"]
+  },
+  {
+    "name": "Alpha-Game",
+    "owner": { "login": "gurkaranlol800-oss" },
+    "private": false,
+    "description": null,
+    "homepage": "ftp://files.example.dev/alpha",
+    "language": null,
+    "pushed_at": "2026-01-15T08:00:00Z",
+    "topics": ["PORTFOLIO", "games"]
+  },
+  {
+    "name": "untagged",
+    "owner": { "login": "gurkaranlol800-oss" },
+    "private": false,
+    "description": "No portfolio topic here",
+    "homepage": "",
+    "language": "Python",
+    "pushed_at": "2026-02-01T00:00:00Z",
+    "topics": ["python"]
+  },
+  {
+    "name": "secret-tagged",
+    "owner": { "login": "gurkaranlol800-oss" },
+    "private": true,
+    "description": "Private but tagged",
+    "homepage": null,
+    "language": "Go",
+    "pushed_at": "2026-02-01T00:00:00Z",
+    "topics": ["portfolio"]
+  },
+  {
+    "name": "bot",
+    "owner": { "login": "gurkaranlol700-B" },
+    "private": false,
+    "description": "A bot",
+    "homepage": "not a url",
+    "language": "Python",
+    "pushed_at": "2025-12-31T23:59:59Z",
+    "topics": ["portfolio"]
+  },
+  {
+    "name": "no-topics-field",
+    "owner": { "login": "gurkaranlol700-B" },
+    "private": false,
+    "description": "Missing topics",
+    "pushed_at": "2025-12-31T23:59:59Z"
+  }
+]
