@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cambrian Quill composition</title>
+    <style>
+      {{TOKENS}}
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1600px; height: 1000px; overflow: hidden; }
+      body { background: var(--paper); position: relative; }
+
+      /* Three of the real book fronts, side by side on paper. */
+      figure {
+        position: absolute;
+        overflow: hidden;
+        box-shadow:
+          0 2px 4px oklch(16% 0.01 260 / 0.2),
+          0 30px 60px -20px oklch(16% 0.01 260 / 0.45);
+      }
+      figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .a { left: 20px; top: 150px; width: 499px; height: 700px; }
+      .b { left: 487px; top: 60px; width: 627px; height: 880px; z-index: 2; }
+      .c { left: 1081px; top: 150px; width: 499px; height: 700px; }
+    </style>
+  </head>
+  <body>
+    <figure class="a"><img id="a" alt="" src="{{A}}" /></figure>
+    <figure class="b"><img id="b" alt="" src="{{B}}" /></figure>
+    <figure class="c"><img id="c" alt="" src="{{C}}" /></figure>
+    <script>
+      Promise.all(
+        ["a", "b", "c"].map((i) => document.getElementById(i).decode())
+      ).then(() => {
+        document.body.dataset.ready = "1";
+      });
+    </script>
+  </body>
+</html>

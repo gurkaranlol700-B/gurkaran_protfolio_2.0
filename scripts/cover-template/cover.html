@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Typographic cover</title>
+    <style>
+      {{FONTS}}
+      {{TOKENS}}
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1600px; height: 1000px; overflow: hidden; }
+
+      /* Two scenes, same layout. Ink is paper-on-night and vice versa;
+         muted is the token's 58% alpha of the text colour. */
+      .card {
+        --bg: var(--paper);
+        --fg: var(--ink);
+        --line: oklch(16% 0.01 260 / 0.14);
+        --dim: oklch(16% 0.01 260 / 0.58);
+        position: relative;
+        width: 1600px;
+        height: 1000px;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Archivo", Arial, sans-serif;
+      }
+      .card.night {
+        --bg: var(--night);
+        --fg: var(--paper);
+        --line: oklch(96.5% 0.004 260 / 0.14);
+        --dim: oklch(96.5% 0.004 260 / 0.58);
+      }
+
+      /* hairline frame */
+      .frame {
+        position: absolute;
+        inset: 44px;
+        border: 1px solid var(--line);
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", "Courier New", monospace;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .tag {
+        position: absolute;
+        left: 96px;
+        top: 96px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 30px;
+      }
+      /* the one coral dot */
+      .dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--coral);
+      }
+      .kind {
+        position: absolute;
+        right: 96px;
+        top: 96px;
+        font-size: 24px;
+        color: var(--dim);
+      }
+
+      .title-wrap {
+        position: absolute;
+        left: 96px;
+        right: 96px;
+        top: 200px;
+        bottom: 250px;
+        display: flex;
+        align-items: center;
+      }
+      .title {
+        font-weight: 650;
+        font-stretch: 125%;
+        line-height: 0.92;
+        letter-spacing: -0.035em;
+        font-size: 400px;
+        text-wrap: balance;
+      }
+
+      .rule {
+        position: absolute;
+        left: 96px;
+        right: 96px;
+        bottom: 190px;
+        height: 1px;
+        background: var(--line);
+      }
+      .stack {
+        position: absolute;
+        left: 96px;
+        bottom: 108px;
+        font-size: 26px;
+        letter-spacing: 0.1em;
+        color: var(--dim);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card {{SCENE}}" id="card">
+      <div class="frame"></div>
+      <div class="tag mono"><span class="dot"></span><span>{{TAG}}</span></div>
+      <div class="kind mono">{{KIND}}</div>
+      <div class="title-wrap" id="wrap">
+        <h1 class="title" id="title">{{TITLE}}</h1>
+      </div>
+      <div class="rule"></div>
+      <div class="stack mono">{{STACK}}</div>
+    </div>
+    <script>
+      // Largest title size that fits its box. Archivo at wdth 125 is wide, so
+      // a long title wraps onto 2-3 lines and the size is found by shrinking.
+      (async () => {
+        await document.fonts.ready;
+        const wrap = document.getElementById("wrap");
+        const t = document.getElementById("title");
+        const maxW = wrap.clientWidth;
+        const maxH = wrap.clientHeight;
+        let size = 400;
+        while (size > 60) {
+          t.style.fontSize = size + "px";
+          if (t.scrollWidth <= maxW && t.offsetHeight <= maxH) break;
+          size -= 4;
+        }
+        document.body.dataset.ready = "1";
+      })();
+    </script>
+  </body>
+</html>
