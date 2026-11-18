@@ -1,0 +1,82 @@
+# Nightly GitHub sync. Looks at the owner's GitHub repos tagged with the
+# `portfolio` topic, writes content/github.generated.json (+ any custom social
+# images in public/media/gh/), checks the content, builds the site, and commits
+# the result if anything changed. Netlify then redeploys from that commit.
+name: sync
+
+on:
+  schedule:
+    # 21:30 UTC = 03:00 IST
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the sync commit
+  actions: write # monthly keepalive (re-enables this workflow)
+
+concurrency:
+  group: sync-github
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # The name denylist is private, so it is not in the repo. It lives in the
+      # Actions secret PII_DENYLIST_CONTENT. Write it to a temp file (outside the
+      # checkout) only when the secret exists; otherwise the scan just warns.
+      - name: Write PII denylist from secret
+        env:
+          PII_DENYLIST_CONTENT: ${{ secrets.PII_DENYLIST_CONTENT }}
+        run: |
+          if [ -n "$PII_DENYLIST_CONTENT" ]; then
+            printf '%s\n' "$PII_DENYLIST_CONTENT" > "$RUNNER_TEMP/pii-denylist"
+            echo "PII_DENYLIST=$RUNNER_TEMP/pii-denylist" >> "$GITHUB_ENV"
+          else
+            echo "::warning::PII_DENYLIST_CONTENT secret is not set; the name check is skipped (pattern checks still run)."
+          fi
+
+      - name: Sync GitHub repos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx tsx scripts/sync-github.ts
+
+      - run: npm run check:content
+
+      - run: npm run build
+
+      - name: Commit changes
+        run: |
+          mkdir -p public/media/gh
+          git add -A content/github.generated.json public/media/gh
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(sync): github repos $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      # GitHub switches off scheduled workflows after 60 days with no repo
+      # activity, and this job commits only when something changed. So once a
+      # month, re-enable the workflow through the API, which resets that timer.
+      - name: Keepalive (1st of the month)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable"
+            echo "Keepalive sent."
+          fi

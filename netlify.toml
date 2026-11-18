@@ -1,6 +1,12 @@
+# Netlify build settings. Nothing is deployed from this file by itself: a site
+# has to be created and connected to the GitHub repo first (owner approves).
 [build]
-  command = "npm run build"
+  command = "npm run check:content && npm run build"
   publish = "out"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# No [[headers]] block on purpose. Security headers live in public/_headers:
+# Next copies public/ into out/ on `output: "export"`, and Netlify reads
+# _headers from the publish directory (out/). See README "Automation".

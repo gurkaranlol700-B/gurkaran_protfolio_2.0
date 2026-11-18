@@ -68,3 +68,89 @@ root; it is git-ignored, so it never ends up in a commit.
 
 A git hook (Husky) runs formatting, related tests and a type check before each
 commit, so broken code is caught before it is saved to history.
+
+## Automation
+
+Two things run by themselves once the repo is on GitHub and Netlify: a nightly
+job that pulls your GitHub repos onto the site, and a deploy whenever the
+code changes. Nothing here is switched on until you connect the accounts.
+
+### Show a GitHub repo on the site (the `portfolio` topic)
+
+A **topic** is a small label on a GitHub repo. The sync only looks at repos
+that carry the topic `portfolio`, in the accounts `gurkaranlol800-oss` and
+`gurkaranlol700-B`. To tag one:
+
+1. Open the repo's page on github.com.
+2. On the right side of the **Code** tab, next to **About**, click the gear
+   (settings) icon.
+3. In the **Topics** box type `portfolio` and press Enter.
+4. Click **Save changes**.
+
+To take a repo off the site, remove the topic the same way. The card text
+comes from the repo itself: its description, its language, the first
+paragraph of its README, and its website link if it has an http(s) one. Fix
+those on GitHub, not here. A custom social preview image (repo **Settings**,
+then **Social preview**) is picked up too, but only by the nightly job, never
+by a run on your own computer without a token.
+
+Try it on your own machine any time: `npx tsx scripts/sync-github.ts`. With
+no token it uses GitHub's anonymous API (60 requests an hour, plenty for two
+accounts) and rewrites `content/github.generated.json` only if something
+really changed. `--print` also prints the result.
+
+### What the nightly job does
+
+`.github/workflows/sync.yml` is a GitHub Action. It runs at 03:00 IST every
+night (cron `30 21 * * *`, which is UTC) and you can start it by hand from the
+repo's **Actions** tab, then **sync**, then **Run workflow**. Each run:
+
+1. installs the project (`npm ci`),
+2. runs the sync script, which writes `content/github.generated.json` and any
+   new social images into `public/media/gh/`,
+3. runs `npm run check:content` and `npm run build`, so a bad README (or a
+   private-looking detail in one) stops the job before anything is saved,
+4. if those files changed, commits them as `chore(sync): github repos <date>`
+   and pushes. If nothing changed, it does nothing.
+
+The sync refuses to write (and the job fails, so GitHub emails you) if a README
+or description contains something the privacy check dislikes: an email, an IP
+address, or a name from your denylist.
+
+**Keepalive.** GitHub turns scheduled workflows off after 60 days with no
+activity in the repo, and this job only commits when something changed. So on
+the 1st of each month the last step re-enables the workflow through GitHub's
+API, which resets the 60-day timer. If you ever see the Actions tab saying the
+workflow was disabled, click **Enable workflow**.
+
+### Add the denylist secret
+
+The name denylist (`.pii-denylist`) is private and git-ignored, so the
+nightly job cannot see it. Give it the contents through a **secret**, a value
+GitHub stores encrypted and never shows again:
+
+1. On github.com open the repo, then **Settings**, then **Secrets and
+   variables**, then **Actions**.
+2. Click **New repository secret**.
+3. Name: `PII_DENYLIST_CONTENT` (exactly).
+4. Secret: open your local `.pii-denylist` in a text editor, select all, copy,
+   paste it here. Click **Add secret**.
+
+The job writes it to a temporary file while it runs and deletes it with the
+machine afterwards. Without the secret the job still works, but prints a
+warning and skips the name check (the email, IP and MAC checks still run).
+
+### How deploys happen
+
+The site is hosted on Netlify. `netlify.toml` tells it to run
+`npm run check:content && npm run build` and publish the `out/` folder. Once
+you create a Netlify site and connect it to this GitHub repo (a one-time step
+you do yourself in Netlify's dashboard), every push to the main branch
+deploys automatically. That includes the nightly sync commit, so a newly
+tagged repo shows up on the live site the next morning. Pull requests get
+their own preview links.
+
+Security headers (the CSP and friends) live in `public/_headers`. Next copies
+everything in `public/` into `out/` when it exports, and Netlify reads
+`_headers` from the published folder, so no extra setting is needed in
+`netlify.toml`.
