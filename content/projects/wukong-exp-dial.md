@@ -40,4 +40,4 @@ Finding where EXP is really calculated. There's no simple "add EXP" function; th
 
 ## Result
 
-A working mod with an installer, an uninstaller and a 10-page guide. An experimental one-hit mode may break scripted boss fights, so it ships with a warning to keep it off for story bosses.
+A working mod with an installer, an uninstaller and a 10-page guide. An experimental one-hit mode may break scripted boss fights, so it carries a warning to keep it off for story bosses.

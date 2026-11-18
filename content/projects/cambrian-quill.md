@@ -57,4 +57,4 @@ The principal approved the covers, then asked for one change: the book's title w
 
 ## Result
 
-Twenty-eight print-ready designs at A5 with 3 mm bleed and 300 DPI. The spine is set at a provisional 12 mm until the printer confirms the page count.
+Twenty-eight designs at full print size: A5 with 3 mm bleed, at 300 DPI. The spine is set at a provisional 12 mm until the printer confirms the page count.

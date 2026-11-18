@@ -41,7 +41,7 @@ facts:
 
 ## What it is
 
-An agent that looks after an inbox on its own. It checks Gmail for new mail, asks Gemini what kind of email each one is, applies the matching label, and writes a reply only to personal messages. It started as a workflow I'd built in n8n. I rebuilt it as a proper Python service that can run unattended.
+An agent that looks after an inbox on its own. It checks Gmail for new mail, asks Gemini what kind of email each one is, applies the matching label, and writes a reply only to personal messages. It started as an n8n workflow. I rebuilt it as a proper Python service that can run unattended.
 
 ## What we built
 

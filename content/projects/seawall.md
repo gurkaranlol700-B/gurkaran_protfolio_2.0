@@ -49,7 +49,7 @@ SEAWALL is a first-person survival horror game I'm building in Unreal Engine 5.8
 
 ## What we built
 
-The core is C++, with Blueprints for content. So far: a first-person character whose camera bobs in step with the footsteps, a corridor lit with Lumen, and a pipeline that turns a text prompt into a finished prop (FLUX, then Hunyuan3D, then a clean-up pass in Blender, then Unreal). On top of that sits an audio engine with 86 generated sounds, including footsteps, breathing and a heartbeat that follows how hard you've been running.
+The core is C++, with Blueprints for content. So far: a first-person character whose camera bobs in step with the footsteps, a corridor lit with Lumen, and a pipeline that turns a text prompt into a finished prop (FLUX, then Hunyuan3D, then a clean-up pass in Blender, then Unreal). On top of that sits an audio engine for footsteps, breathing and a heartbeat that follows how hard you've been running, with 86 generated sounds placed in the corridor.
 
 ## The hard part
 
@@ -57,4 +57,4 @@ Two things. Global illumination was silently off for nine days. The config said 
 
 ## Result
 
-A lit, fully sounded corridor to walk through, and seven journal pages. The game is still in progress.
+A lit corridor with its full sound pass, and seven journal pages. The game is still in progress.

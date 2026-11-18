@@ -31,7 +31,7 @@ facts:
 
 ## What it is
 
-A Class 12 English presentation on "Indigo" by Louis Fischer, the NCERT chapter about Gandhi's 1917 Champaran satyagraha. It's fifteen slides in one HTML file, presented by our group of five on a classroom touch panel.
+A Class 12 English presentation on "Indigo" by Louis Fischer, the NCERT chapter about Gandhi's 1917 Champaran satyagraha. It's fifteen slides in one HTML file, presented by our group of five on a touch panel.
 
 ## What we built
 

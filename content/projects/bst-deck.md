@@ -30,11 +30,11 @@ facts:
 
 ## What it is
 
-A Class 12 Business Studies presentation on Marketing, NCERT Part II, Chapter 10, for a six-person group. I built it as code rather than in a slide app, so the content and the design stay separate.
+A Class 12 Business Studies presentation on Marketing, NCERT Part II, Chapter 10, for a six-person group. I built it as code rather than in a slide app: the content is data, and every slide is rendered from a template.
 
 ## What we built
 
-All the slide text lives in one JSON file. A Python script renders each slide as HTML, headless Chrome screenshots them, and Pillow assembles the PDF, plus a rehearsal copy with speaker labels. I chose the look from three coded mock-ups: chrome lettering, iridescent gradients and black cards with hard offset shadows. Every definition comes from the textbook: 66 were extracted word for word, and anything not in the current chapter was cut. A later interactive version adds a 3D cube for the four Ps, a price slider and a five-question quiz, all in CSS 3D so nothing can stutter on a weak classroom screen.
+All the slide text lives in one JSON file. A Python script renders each slide as HTML, headless Chrome screenshots them, and Pillow assembles the PDF, plus a rehearsal copy with speaker labels. I chose the look from three coded mock-ups: chrome lettering, iridescent gradients and black cards with hard offset shadows. Every definition comes from the textbook: 66 were extracted word for word, and anything not in the current chapter was cut. A later interactive version adds a 3D cube for the four Ps, a price slider and a five-question quiz, all in CSS 3D rather than WebGL, so nothing can stutter on a weak display machine.
 
 ## The hard part
 

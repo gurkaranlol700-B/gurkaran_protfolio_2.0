@@ -38,8 +38,8 @@ facts:
   - label: V1 JavaScript
     value: "14.9 KB"
     source: vaid-jewellers-assets/HANDOFF.md
-  - label: V3 unit tests
-    value: "810"
+  - label: Unit tests across the demo
+    value: "810 (at the V3 merge)"
     source: vaid-jewellers-assets/HANDOFF.md
   - label: Shop photos checked for personal data
     value: "214 crops"
@@ -61,8 +61,8 @@ All four share one data layer: the shop's details, the product catalogue and the
 
 ## The hard part
 
-Making four sites that don't look like one site in four colours. Each version has a locked art direction, and no two share a typeface, a palette or a layout system. Honesty was the other constraint. We make no hallmark claims and promise no delivery times. Every product photo from the shop's Instagram was checked for personal data, and seven were withdrawn.
+Making four sites that don't look like one site in four colours. Each version has a locked art direction, and no two share a typeface, a palette or a layout system. Honesty was the other constraint. We make no hallmark claims and promise no delivery times. Every photo cropped from the shop's Instagram was checked for personal data, and seven were withdrawn.
 
 ## Result
 
-All four versions are deployed together as one demo site, and V3 alone has 810 unit tests. The Punjabi copy still needs a native speaker's review. The owner is choosing, and the backend comes after that.
+All four versions are deployed together as one demo site, covered by 810 unit tests. The Punjabi copy still needs a native speaker's review. The owner is choosing, and the backend comes after that.

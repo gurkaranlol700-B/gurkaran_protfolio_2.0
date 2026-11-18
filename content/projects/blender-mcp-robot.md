@@ -47,7 +47,7 @@ Two things, built in one day. First, an MCP server that gives Claude hands-on co
 
 The bridge has two halves. A Blender add-on opens a small socket that only listens on my own machine and runs each command on Blender's main thread, which is the safe way to touch its Python API. A FastMCP server, run with uv, passes Claude's requests to it. There are four tools: list the scene, inspect one object, run Python inside Blender, and take a viewport screenshot so Claude can see its own work.
 
-With it we built a mannequin-style robot from primitives, a 16-bone rig, five animations (idle, walk, jump, attack and a travelling walk), glowing emission materials with bloom, and an edit of several camera moves rendered to video with ffmpeg.
+With it, Claude and I built a mannequin-style robot from primitives, a 16-bone rig, five animations (idle, walk, jump, attack and a travelling walk), glowing emission materials with bloom, and an edit of several camera moves rendered to video with ffmpeg.
 
 ## The hard part
 

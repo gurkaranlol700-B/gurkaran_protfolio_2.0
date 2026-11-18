@@ -37,7 +37,7 @@ A web exhibition on how writing evolved, made for a parent–teacher meeting at 
 
 ## What we built
 
-Four station pages written in TypeScript with Vite, animated with GSAP and ScrollTrigger, with three.js for three 3D models: an ancient tablet, a typewriter and a robot for the final station. Every photograph is a real image from Wikimedia Commons, taken from the relevant Wikipedia article rather than a keyword search, and filtered to licences that allow reuse.
+Four station pages written in TypeScript with Vite, animated with GSAP and ScrollTrigger, with three.js for three 3D models: an ancient tablet, a typewriter and a robot for the final station. The photographs are all real. Most come from Wikimedia Commons, picked from the relevant Wikipedia article rather than a keyword search, plus a few Unsplash backgrounds, all under licences that allow reuse.
 
 ## The hard part
 

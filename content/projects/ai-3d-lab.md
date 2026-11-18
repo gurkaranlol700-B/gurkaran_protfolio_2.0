@@ -47,7 +47,7 @@ A free studio for making images and 3D models that runs entirely on my own graph
 
 ## What we built
 
-Seven hand-built ComfyUI workflows. The 3D ones go prompt, then image (FLUX Schnell or SDXL), then background removal (BiRefNet), then Hunyuan3D-2, then a .glb file, in about 75 seconds per asset. The image ones use Chroma1-HD for text-to-image, edits from a reference image, and inpainting. A step-by-step guide and a backup with a restore script can rebuild the whole setup on a fresh PC.
+Seven hand-built ComfyUI workflows. The prompt-to-3D ones go prompt, then image (FLUX Schnell or SDXL), then background removal (BiRefNet), then Hunyuan3D-2, then a .glb file, in about 75 seconds per asset. The image ones use Chroma1-HD for text-to-image, edits from a reference image, and inpainting. A step-by-step guide and a backup with a restore script can rebuild the whole setup on a fresh PC.
 
 ## The hard part
 
