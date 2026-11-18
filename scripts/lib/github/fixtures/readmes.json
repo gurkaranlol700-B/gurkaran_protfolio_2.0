@@ -1,0 +1,9 @@
+{
+  "typical": "# Zeta Tool\n\n[![build](https://img.shields.io/badge/build-passing-green.svg)](https://ci.example.dev)\n[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)\n\n<p align=\"center\"><img src=\"logo.png\" width=\"120\"></p>\n\nZeta is a **tiny tool** that turns [markdown notes](https://example.dev/notes) into `flash cards`.\nIt runs fully offline.\n\n## Install\n\nnpm install zeta\n",
+  "crlf": "# Title\r\n\r\nFirst paragraph\r\nspans two lines.\r\n\r\nSecond paragraph.\r\n",
+  "headingGluedToText": "# Glued\nThe text right under a heading.\n\nNext.",
+  "onlyBadgesAndTable": "# Name\n\n![a](b.png) ![c](d.png)\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n---\n\n```bash\nnpm i\n```\n",
+  "commentAndFence": "<!-- hidden note -->\n\n```js\nconsole.log('x')\n```\n\nThe real description comes after the noise.",
+  "empty": "# Just a title\n",
+  "long": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem."
+}
