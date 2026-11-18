@@ -1,0 +1,53 @@
+{
+  "vaid-jewellers": {
+    "kind": "photo"
+  },
+  "seawall": {
+    "kind": "photo"
+  },
+  "skybound": {
+    "kind": "type"
+  },
+  "classic-snake": {
+    "kind": "type"
+  },
+  "voice-typer": {
+    "kind": "type"
+  },
+  "ai-email-agent": {
+    "kind": "type"
+  },
+  "reread": {
+    "kind": "photo"
+  },
+  "cambrian-quill": {
+    "kind": "photo"
+  },
+  "blender-mcp-robot": {
+    "kind": "photo"
+  },
+  "ai-3d-lab": {
+    "kind": "photo"
+  },
+  "claude-skills": {
+    "kind": "type"
+  },
+  "journey-of-words": {
+    "kind": "photo"
+  },
+  "indigo-deck": {
+    "kind": "photo"
+  },
+  "bst-deck": {
+    "kind": "photo"
+  },
+  "boost-beats-bot": {
+    "kind": "type"
+  },
+  "beacon": {
+    "kind": "type"
+  },
+  "wukong-exp-dial": {
+    "kind": "type"
+  }
+}
