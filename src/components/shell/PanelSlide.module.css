@@ -1,0 +1,19 @@
+/*
+ * Positioned (no z-index), so each later panel paints over the one before it
+ * where they overlap. No transform, filter or contain here: a panel will be
+ * the ancestor of a ScrollTrigger pin.
+ */
+.panel {
+  position: relative;
+}
+
+/* An in-page link moves focus here (tabindex -1): the section is not a control. */
+.panel:focus {
+  outline: none;
+}
+
+/* A new scene tone slides over the last: rounded top, 24px of overlap. */
+.slide {
+  margin-top: calc(-1 * var(--radius-lg));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
