@@ -95,6 +95,154 @@ export function cropRect(
   };
 }
 
+// --------------------------------------------------------- compose modes
+
+export type Background = "night" | "paper";
+export type CropSpec = {
+  /** Source rectangle to use; the whole image when absent (contain only). */
+  rect?: Rect;
+  /**
+   * `cover`: fill 1600x1000, trimming what does not fit (the default).
+   * `contain`: keep the whole rectangle, scaled to fit inside the padded
+   * canvas and centred on a night or paper background.
+   */
+  mode: "cover" | "contain";
+  background: Background;
+  /** contain: space kept clear on every side of the canvas, px. */
+  padding: number;
+  /** contain: largest scale factor allowed (1 = never upscale). */
+  maxScale: number;
+};
+
+const SPEC_KEYS = new Set([
+  "x",
+  "y",
+  "w",
+  "h",
+  "mode",
+  "background",
+  "padding",
+  "maxScale",
+]);
+
+/** Parses a whole crop.json: a bare {x,y,w,h} (cover) or a contain spec. */
+export function parseCropSpec(value: unknown): CropSpec {
+  if (!value || typeof value !== "object") {
+    throw new Error("crop.json must be an object");
+  }
+  const v = value as Record<string, unknown>;
+  for (const k of Object.keys(v)) {
+    if (!SPEC_KEYS.has(k)) throw new Error(`crop.json: unknown key "${k}"`);
+  }
+  const mode = v.mode ?? "cover";
+  if (mode !== "cover" && mode !== "contain") {
+    throw new Error('crop.json: mode must be "cover" or "contain"');
+  }
+  const background = v.background ?? "night";
+  if (background !== "night" && background !== "paper") {
+    throw new Error('crop.json: background must be "night" or "paper"');
+  }
+  const padding = v.padding ?? 0;
+  if (
+    typeof padding !== "number" ||
+    !Number.isInteger(padding) ||
+    padding < 0
+  ) {
+    throw new Error("crop.json: padding must be an integer >= 0");
+  }
+  const maxScale = v.maxScale ?? Infinity;
+  if (typeof maxScale !== "number" || !(maxScale > 0)) {
+    throw new Error("crop.json: maxScale must be a number > 0");
+  }
+  const hasRect = ["x", "y", "w", "h"].some((k) => k in v);
+  if (mode === "cover" && !hasRect) {
+    throw new Error("crop.json: cover mode needs {x,y,w,h}");
+  }
+  return {
+    rect: hasRect ? parseCrop(v) : undefined,
+    mode,
+    background,
+    padding,
+    maxScale,
+  };
+}
+
+export type ContainLayout = {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+  scale: number;
+};
+
+/**
+ * Where a srcW x srcH image goes on a canvas so it fits inside the padding,
+ * is centred, and is never scaled past `maxScale`.
+ */
+export function containLayout(
+  srcW: number,
+  srcH: number,
+  canvasW: number,
+  canvasH: number,
+  padding = 0,
+  maxScale = Infinity
+): ContainLayout {
+  if (!isPosInt(srcW) || !isPosInt(srcH)) {
+    throw new RangeError(`bad source size ${srcW}x${srcH}`);
+  }
+  const boxW = canvasW - 2 * padding;
+  const boxH = canvasH - 2 * padding;
+  if (boxW <= 0 || boxH <= 0) throw new RangeError("padding leaves no room");
+  const scale = Math.min(boxW / srcW, boxH / srcH, maxScale);
+  const width = Math.min(boxW, Math.round(srcW * scale));
+  const height = Math.min(boxH, Math.round(srcH * scale));
+  return {
+    width,
+    height,
+    left: Math.round((canvasW - width) / 2),
+    top: Math.round((canvasH - height) / 2),
+    scale,
+  };
+}
+
+// ------------------------------------------------------------ token colour
+
+/** Token colours as OKLCH (src/styles/tokens.css): [L (0-1), C, hue deg]. */
+export const TOKEN_OKLCH = {
+  paper: [0.965, 0.004, 260],
+  night: [0.12, 0.012, 265],
+} as const;
+
+/** OKLCH to 8-bit sRGB (clamped), for the canvases sharp paints itself. */
+export function oklchToRgb(
+  l: number,
+  c: number,
+  hueDeg: number
+): { r: number; g: number; b: number } {
+  const h = (hueDeg * Math.PI) / 180;
+  const a = c * Math.cos(h);
+  const b = c * Math.sin(h);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+  const enc = (x: number) => {
+    const v = Math.min(1, Math.max(0, x));
+    const g = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+    return Math.round(g * 255);
+  };
+  return { r: enc(lin[0]), g: enc(lin[1]), b: enc(lin[2]) };
+}
+
+export function backgroundRgb(bg: Background) {
+  const [l, c, h] = TOKEN_OKLCH[bg];
+  return oklchToRgb(l, c, h);
+}
+
 // ---------------------------------------------------------------- budget
 
 export type BudgetResult = { ok: boolean; bytes: number; limit: number };

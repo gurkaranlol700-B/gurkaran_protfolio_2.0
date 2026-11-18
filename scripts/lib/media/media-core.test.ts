@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   COVER,
+  backgroundRgb,
+  containLayout,
+  oklchToRgb,
+  parseCropSpec,
   COVER_BUDGET_BYTES,
   assertBudget,
   assertProcessable,
@@ -11,7 +15,7 @@ import {
   variantHeight,
   variantName,
 } from "./media-core";
-import { MEDIA_SLUGS, tagFor } from "./project-meta";
+import { MEDIA_SLUGS, codeTagFor } from "./project-meta";
 
 const ASPECT = COVER.w / COVER.h;
 
@@ -164,13 +168,95 @@ describe("variants and tags", () => {
     expect(variantHeight(960)).toBe(600);
     expect(variantHeight(640)).toBe(400);
   });
-  it("tags are CODE//NN with a per-code counter", () => {
-    expect(tagFor("seawall")).toBe("GAME//01");
-    expect(tagFor("skybound")).toBe("GAME//02");
-    expect(tagFor("beacon")).toMatch(/^AUTO\/\/\d\d$/);
+  it("code tags are the code and slashes only, never a number", () => {
+    expect(codeTagFor("seawall")).toBe("GAME//");
+    expect(codeTagFor("skybound")).toBe("GAME//");
+    expect(codeTagFor("beacon")).toBe("AUTO//");
+    expect(codeTagFor("ai-3d-lab")).toBe("3D//");
+    for (const s of MEDIA_SLUGS)
+      expect(codeTagFor(s)).toMatch(/^[A-Z0-9]+\/\/$/);
   });
   it("never lists the hidden research project", () => {
     expect(MEDIA_SLUGS).not.toContain("wukong-ngplus-research");
     expect(MEDIA_SLUGS).toHaveLength(17);
+  });
+});
+
+describe("parseCropSpec", () => {
+  it("treats a bare rect as cover mode", () => {
+    expect(parseCropSpec({ x: 1, y: 2, w: 30, h: 20 })).toEqual({
+      rect: { x: 1, y: 2, w: 30, h: 20 },
+      mode: "cover",
+      background: "night",
+      padding: 0,
+      maxScale: Infinity,
+    });
+  });
+  it("reads a contain spec with and without a rect", () => {
+    expect(
+      parseCropSpec({ mode: "contain", background: "paper", padding: 60 })
+    ).toMatchObject({ mode: "contain", background: "paper", padding: 60 });
+    expect(
+      parseCropSpec({
+        mode: "contain",
+        x: 0,
+        y: 28,
+        w: 1904,
+        h: 1024,
+        maxScale: 1,
+      })
+    ).toMatchObject({ rect: { x: 0, y: 28, w: 1904, h: 1024 }, maxScale: 1 });
+  });
+  it.each([
+    [{ mode: "cover" }, /needs/],
+    [{ mode: "stretch", x: 0, y: 0, w: 1, h: 1 }, /mode/],
+    [{ mode: "contain", background: "red" }, /background/],
+    [{ mode: "contain", padding: -1 }, /padding/],
+    [{ mode: "contain", maxScale: 0 }, /maxScale/],
+    [{ mode: "contain", pad: 5 }, /unknown key/],
+    [{ mode: "contain", x: 0, y: 0 }, /crop\.json must be/],
+  ])("rejects %j", (bad, re) => {
+    expect(() => parseCropSpec(bad)).toThrow(re);
+  });
+});
+
+describe("containLayout", () => {
+  it("fits the whole slide inside the padding, centred", () => {
+    // 1904x1024 slide on 1600x1000 with 80 px padding: width-limited
+    expect(containLayout(1904, 1024, 1600, 1000, 80)).toMatchObject({
+      width: 1440,
+      height: 774,
+      left: 80,
+      top: 113,
+    });
+  });
+  it("never upscales past maxScale", () => {
+    const l = containLayout(1000, 700, 1600, 1000, 60, 1);
+    expect(l).toEqual({
+      width: 1000,
+      height: 700,
+      left: 300,
+      top: 150,
+      scale: 1,
+    });
+  });
+  it("is height-limited for a tall source", () => {
+    const l = containLayout(500, 1000, 1600, 1000, 0);
+    expect(l).toMatchObject({ width: 500, height: 1000, left: 550, top: 0 });
+  });
+  it("rejects padding that leaves no room", () => {
+    expect(() => containLayout(10, 10, 100, 100, 50)).toThrow(RangeError);
+  });
+});
+
+describe("token colours", () => {
+  it("matches what Chromium paints for paper and night", () => {
+    // sampled from the rendered typographic covers (classic-snake, skybound)
+    expect(backgroundRgb("paper")).toEqual({ r: 242, g: 243, b: 246 });
+    expect(backgroundRgb("night")).toEqual({ r: 4, g: 6, b: 10 });
+  });
+  it("converts white and black", () => {
+    expect(oklchToRgb(1, 0, 0)).toEqual({ r: 255, g: 255, b: 255 });
+    expect(oklchToRgb(0, 0, 0)).toEqual({ r: 0, g: 0, b: 0 });
   });
 });

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Browser } from "@playwright/test";
 import { TOKEN_CSS, escapeHtml, fillTemplate, fontFaceCss } from "./fonts";
-import { projectBySlug, codeNameFor, tagFor } from "./project-meta";
+import { projectBySlug, codeNameFor, codeTagFor } from "./project-meta";
 
 const TEMPLATE_DIR = path.join(process.cwd(), "scripts", "cover-template");
 
@@ -59,7 +59,7 @@ export async function renderTypeCover(
     FONTS: fontFaceCss(),
     TOKENS: TOKEN_CSS,
     SCENE: p.scene ?? "paper",
-    TAG: escapeHtml(tagFor(slug)),
+    TAG: escapeHtml(codeTagFor(slug)),
     KIND: escapeHtml(codeNameFor(slug)),
     TITLE: escapeHtml(p.title),
     STACK: escapeHtml(p.stack ?? ""),
@@ -76,7 +76,7 @@ export async function renderOg(
   const html = fillTemplate(readTemplate("og.html"), {
     FONTS: fontFaceCss(),
     TOKENS: TOKEN_CSS,
-    LABEL: escapeHtml(tagFor(slug)),
+    LABEL: escapeHtml(codeTagFor(slug)),
     COVER: `data:image/webp;base64,${coverWebp.toString("base64")}`,
   });
   return renderHtml(browser, html, { w: 1200, h: 630 });

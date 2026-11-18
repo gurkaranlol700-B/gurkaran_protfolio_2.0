@@ -9,7 +9,7 @@
  * real capture later (drop media-src/<slug>/cover.png, flip `kind`, rerun
  * `npx tsx scripts/media.ts`).
  */
-import { CODE_NAME, formatTag, type Code } from "../../../src/lib/codes";
+import { CODE_LABEL, CODE_NAME, type Code } from "../../../src/lib/codes";
 
 export type CoverKind = "photo" | "type";
 
@@ -95,10 +95,13 @@ export const MEDIA_PROJECTS: readonly MediaProject[] = [
   },
   { slug: "indigo-deck", code: "design", kind: "photo", title: "Indigo deck" },
   {
+    // Slide 1 carries a film still, so no slide crop is used: drawn instead.
     slug: "bst-deck",
     code: "design",
-    kind: "photo",
+    kind: "type",
     title: "BST Marketing deck",
+    stack: "Class 12 / NCERT Ch 10 / 13 slides",
+    scene: "paper",
   },
   {
     slug: "boost-beats-bot",
@@ -133,16 +136,14 @@ export function projectBySlug(slug: string): MediaProject | undefined {
 }
 
 /**
- * The decorative `CODE//NN` tag: NN is the project's 1-based position among
- * the media projects with the same code (list order above).
+ * The code tag baked into cover and OG pixels: the code and its slashes only
+ * (`GAME//`). No number: the site numbers projects itself and a number in an
+ * image could disagree with it.
  */
-export function tagFor(slug: string): string {
+export function codeTagFor(slug: string): string {
   const p = projectBySlug(slug);
   if (!p) throw new Error(`unknown media slug "${slug}"`);
-  const n = MEDIA_PROJECTS.filter((q) => q.code === p.code).findIndex(
-    (q) => q.slug === slug
-  );
-  return formatTag(p.code, n + 1);
+  return `${CODE_LABEL[p.code]}//`;
 }
 
 export function codeNameFor(slug: string): string {

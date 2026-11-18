@@ -4,7 +4,13 @@
  *   npx tsx scripts/media.ts [slug ...] [--force]
  *
  * Input  (git-ignored): media-src/<slug>/cover.(png|jpg|jpeg|webp)
- *                       media-src/<slug>/crop.json   optional {x,y,w,h} in source px
+ *                       media-src/<slug>/crop.json   optional, one of:
+ *                         {x,y,w,h}                  cover: crop to 16:10 (source px)
+ *                         {"mode":"contain", "background":"night|paper",
+ *                          "padding":N, "maxScale":S, x,y,w,h optional}
+ *                                                    contain: keep the whole image
+ *                                                    (or the x,y,w,h part of it) on
+ *                                                    a token-coloured canvas
  * Output (committed):   public/media/<slug>/cover.webp      1600x1000, q80, <= 180 KB
  *                                            cover-960.webp, cover-640.webp
  *                                            cover.avif, cover-960.avif, cover-640.avif
@@ -30,12 +36,20 @@ import {
   assertProcessable,
   cropRect,
   hashInputs,
-  parseCrop,
+  parseCropSpec,
+  containLayout,
+  backgroundRgb,
+  TOKEN_OKLCH,
   variantHeight,
   variantName,
   type Visibility,
 } from "./lib/media/media-core";
-import { MEDIA_PROJECTS, MEDIA_SLUGS, tagFor } from "./lib/media/project-meta";
+import { TOKEN_CSS, fontFaceCss } from "./lib/media/fonts";
+import {
+  MEDIA_PROJECTS,
+  MEDIA_SLUGS,
+  codeTagFor,
+} from "./lib/media/project-meta";
 import { launch, renderOg, templateFingerprint } from "./lib/media/render";
 
 const ROOT = process.cwd();
@@ -132,24 +146,75 @@ async function processSlug(
   const hash = hashInputs([
     { name: "cover", data: srcBytes },
     { name: "crop", data: cropText },
-    { name: "tag", data: tagFor(slug) },
+    { name: "tag", data: codeTagFor(slug) },
     { name: "version", data: PIPELINE_VERSION },
     { name: "templates", data: templateFingerprint() },
+    // the OG label's fonts and the token values the templates and canvases use
+    { name: "fonts", data: fontFaceCss() + TOKEN_CSS },
+    {
+      name: "encode",
+      data: JSON.stringify({
+        COVER_QUALITY,
+        QUALITY_STEPS,
+        AVIF_QUALITY,
+        COVER_BUDGET_BYTES,
+        TOKEN_OKLCH,
+      }),
+    },
   ]);
   const complete = outputsOf(slug).every((f) => existsSync(f));
   if (!opts.force && complete && opts.cache[slug] === hash) return "skipped";
 
   const meta = await sharp(srcBytes).metadata();
   if (!meta.width || !meta.height) throw new Error(`cannot read ${srcFile}`);
-  const crop = cropText ? parseCrop(JSON.parse(cropText)) : undefined;
-  const rect = cropRect(meta.width, meta.height, COVER.w / COVER.h, crop);
+  const spec = cropText ? parseCropSpec(JSON.parse(cropText)) : undefined;
 
   // Lossless 1600x1000 master; every rendition is made from it.
-  const master = await sharp(srcBytes)
-    .extract(rect)
-    .resize(COVER.w, COVER.h, { kernel: "lanczos3" })
-    .png()
-    .toBuffer();
+  let master: Buffer;
+  let describe: string;
+  if (spec?.mode === "contain") {
+    // keep the whole rectangle, centred on a night/paper canvas
+    const box = spec.rect ?? { x: 0, y: 0, w: meta.width, h: meta.height };
+    cropRect(meta.width, meta.height, box.w / box.h, box); // bounds check
+    const lay = containLayout(
+      box.w,
+      box.h,
+      COVER.w,
+      COVER.h,
+      spec.padding,
+      spec.maxScale
+    );
+    const piece = await sharp(srcBytes)
+      .extract({ left: box.x, top: box.y, width: box.w, height: box.h })
+      .resize(lay.width, lay.height, { kernel: "lanczos3" })
+      .png()
+      .toBuffer();
+    master = await sharp({
+      create: {
+        width: COVER.w,
+        height: COVER.h,
+        channels: 3,
+        background: backgroundRgb(spec.background),
+      },
+    })
+      .composite([{ input: piece, left: lay.left, top: lay.top }])
+      .png()
+      .toBuffer();
+    describe = `contain ${box.w}x${box.h}@${box.x},${box.y} -> ${lay.width}x${lay.height} (x${lay.scale.toFixed(2)}) on ${spec.background}`;
+  } else {
+    const rect = cropRect(
+      meta.width,
+      meta.height,
+      COVER.w / COVER.h,
+      spec?.rect
+    );
+    master = await sharp(srcBytes)
+      .extract(rect)
+      .resize(COVER.w, COVER.h, { kernel: "lanczos3" })
+      .png()
+      .toBuffer();
+    describe = `crop ${rect.width}x${rect.height}@${rect.left},${rect.top}`;
+  }
 
   const outDir = path.join(OUT_DIR, slug);
   mkdirSync(outDir, { recursive: true });
@@ -190,7 +255,7 @@ async function processSlug(
 
   opts.cache[slug] = hash;
   console.log(
-    `built   ${slug}  (q${main.quality}, crop ${rect.width}x${rect.height}@${rect.left},${rect.top})  ${written.join("  ")}`
+    `built   ${slug}  (q${main.quality}, ${describe})  ${written.join("  ")}`
   );
   return "built";
 }
