@@ -74,13 +74,15 @@
 
 /* The head rises over the lower half of the last line, so the tops of the
  * letters still read (the reel's portrait sits the same way). The slot keeps
- * the robot's proportions; override --hero-figure-aspect for another figure. */
+ * the robot's proportions; override --hero-figure-aspect for another figure,
+ * and --hero-figure-top / --hero-figure-height (in em: the headline's size)
+ * to place it differently, e.g. lower and smaller on phones. */
 .figure {
   position: absolute;
   left: 50%;
-  top: calc(100% - 0.5em);
+  top: var(--hero-figure-top, calc(100% - 0.5em));
   z-index: 2;
-  height: clamp(560px, 5em, 1100px);
+  height: var(--hero-figure-height, clamp(560px, 5em, 1100px));
   aspect-ratio: var(--hero-figure-aspect, 464 / 850);
   translate: -50% 0;
   color: var(--figure);

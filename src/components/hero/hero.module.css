@@ -1,0 +1,49 @@
+/* The home hero's container (HeroLayout fills it): one first screen, the
+ * gutters and floor padding HeroLayout expects, the grid behind the robot. */
+
+.root {
+  /* room above the headline for the site nav (the /specimen nav row:
+   * 24px padding + a 44px row); 0 where the nav takes its own room */
+  --hero-top: calc(var(--space-6) + 44px);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: clamp(620px, 100svh, 1000px);
+  padding: var(--hero-top) var(--gutter) var(--space-8);
+  /* the robot's lower legs run into the floor; nothing scrolls sideways */
+  overflow: hidden;
+}
+
+.grid {
+  position: absolute;
+  inset: 14% 14% 0;
+  z-index: 0;
+}
+
+/* Phones: the robot stands below line 2 (its crown still overlaps it) and
+ * smaller, so the headline reads whole. */
+@media (max-width: 767.98px) {
+  .root {
+    --hero-figure-top: calc(100% - 0.22em);
+    --hero-figure-height: clamp(340px, 52svh, 460px);
+  }
+}
+
+/* "Drag to inspect" is a promise: it appears once the robot can be dragged
+ * (the stage is live), for mouse and pen only. Under reduced motion the
+ * stage never goes live, so the hint never shows. */
+.root [data-hero-callout] {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.root [data-hero-figure]:has([data-status="ready"]) [data-hero-callout] {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .root [data-hero-callout] {
+    display: none;
+  }
+}
