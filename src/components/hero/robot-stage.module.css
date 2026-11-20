@@ -1,0 +1,28 @@
+/* The robot's stage inside HeroLayout's figure slot. The slot keeps the
+ * silhouette's proportions (the callout is placed against it); the stage is
+ * the poster's 4:5, as tall as the slot and centred on it, so the robot can
+ * turn without its shoulders meeting the canvas edge. */
+.stage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  height: 100%;
+  translate: -50% 0;
+  border-radius: var(--radius-lg);
+  /* phones keep vertical scrolling; horizontal drags turn the robot */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage[data-status="ready"] {
+    cursor: grab;
+  }
+
+  .stage[data-dragging] {
+    cursor: grabbing;
+  }
+}
