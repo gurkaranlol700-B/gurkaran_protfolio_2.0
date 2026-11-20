@@ -7,8 +7,11 @@ import { Pill } from "@/components/hud";
 import { joinEmail, mailtoHref, type EmailParts } from "./email";
 import styles from "./Footer.module.css";
 
+/** Follow a link the way a click on an <a> would (e2e stubs anchor clicks). */
 function openHref(href: string) {
-  window.location.href = href;
+  const link = document.createElement("a");
+  link.href = href;
+  link.click();
 }
 
 export type EmailPillProps = EmailParts & {
