@@ -1,13 +1,27 @@
 import type { Site } from "../src/lib/site-schema";
 
+const bio: Site["bio"] = {
+  class: "Class 12",
+  school: "Cambridge International School",
+  town: "Dasuya",
+  region: "Punjab",
+  country: "India",
+};
+
 export const site: Site = {
   name: "Gurkaran",
-  bio: {
-    class: "Class 12",
-    school: "Cambridge International School",
-    town: "Dasuya",
-    region: "Punjab",
-    country: "India",
+  bio,
+  // Headline option B, chosen by the owner on 2026-11-01. The meta line is
+  // built from `bio` (HudMeta sets it in capitals), so it cannot drift.
+  hero: {
+    line1: "Code, games,",
+    line2: "agents, 3D",
+    tag: "AI//00",
+    meta: [
+      bio.class,
+      `${bio.school}, ${bio.town}`,
+      `${bio.region}, ${bio.country}`,
+    ].join(" · "),
   },
   studio: {
     name: "Boost Channel",
