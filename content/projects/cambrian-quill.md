@@ -47,9 +47,9 @@ facts:
 
 CAMBRIAN QUILL is the student anthology of Cambridge International School, Dasuya. I designed its covers: twenty-eight complete books, each with a front, a spine and a back, at full print size. They're shown on a small site where you drag a cover sideways to turn the book over.
 
-## What we built
+## What I built
 
-Three sets. The first six were drawn entirely in code with my AI assistant, with no photographs: every ridge, bird and gradient is a shape. Ten more are built on real photographs, picked from a library of 96, then cropped, graded and typeset. The latest twelve, The Quill, began as written prompts rendered on my own GPU with FLUX Schnell and Chroma1-HD, then upscaled four times and typeset by hand. Every spine and back cover takes its palette from its front.
+I made three sets. I drew the first six entirely in code, with no photographs: every ridge, bird and gradient is a shape. The next ten are built on real photographs, which I picked from a library of 96, then cropped, graded and typeset. The latest twelve, The Quill, began as written prompts that I rendered on my own GPU with FLUX Schnell and Chroma1-HD, then upscaled 4× and typeset. Every spine and back cover takes its palette from its front.
 
 ## The hard part
 

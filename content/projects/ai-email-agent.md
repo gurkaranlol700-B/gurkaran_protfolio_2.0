@@ -41,15 +41,15 @@ facts:
 
 ## What it is
 
-An agent that looks after an inbox on its own. It checks Gmail for new mail, asks Gemini what kind of email each one is, applies the matching label, and writes a reply only to personal messages. It started as an n8n workflow. I rebuilt it as a proper Python service that can run unattended.
+An agent that looks after an inbox on its own. It checks Gmail for new mail, asks Gemini what kind of email each one is, applies the matching label, and writes a reply only to personal messages. It started as an n8n workflow. I rebuilt it as a Python service that can run unattended.
 
-## What we built
+## What I built
 
-A FastAPI app that runs the polling loop and a small health and admin API in one process. Each email gets one structured Gemini call that returns the label, a confidence score and an optional reply. The seven labels live in a config file, so they can be renamed without touching code. Only Personal mail can get an automatic reply, and that rule is enforced in code whatever the model says. The prompt includes recent messages from the thread, so a reply doesn't repeat what was already said.
+I built a FastAPI app that runs the polling loop and a small health and admin API in one process. Each email gets one structured Gemini call that returns the label, a confidence score and an optional reply. The seven labels live in a config file, so they can be renamed without touching code. Only Personal mail can get an automatic reply, and that rule is enforced in code whatever the model says. The prompt includes recent messages from the thread, so a reply doesn't repeat what was already said.
 
 ## The hard part
 
-Free tiers. Gemini's free quota is tiny, so mail that Gmail has already sorted (promotions, social, updates, forums) is labelled without any model call. The free host also has no permanent disk, so a restart could wipe a local database. Instead, every handled email gets a hidden Gmail label, and the agent skips anything that carries it. A restart can never cause a double reply.
+Everything had to fit inside free tiers. Gemini's free quota is tiny, so mail that Gmail has already sorted (promotions, social, updates, forums) gets its label without any model call. The free host has no permanent disk either, so a restart could wipe a local database. Instead, every handled email gets a hidden Gmail label, and the agent skips anything that carries it, so a restart won't cause a double reply.
 
 ## Result
 

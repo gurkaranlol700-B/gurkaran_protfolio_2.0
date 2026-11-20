@@ -26,13 +26,13 @@ facts:
 
 Boost Beats is a music bot for the Boost Channel Discord server. You type a song, an artist or a line of lyrics in the music channel, and it works out which one you meant and plays a set built around it.
 
-## What we built
+## What I built
 
-A Python bot on discord.py. Search results are scored rather than taking the first hit, and YouTube Music's own radio picks what plays next, so there are no playlists or genre tags to maintain. A lyric guess is checked against what YouTube Music actually returns before it's trusted. A new request plays straight away instead of waiting in the queue. There's also a chat channel with a rule-based responder, deliberately not an AI model, so friends spamming it can't tie up my GPU.
+I built it in Python on discord.py. Search results are scored rather than taking the first hit, and YouTube Music's own radio picks what plays next, so there are no playlists or genre tags to maintain. A lyric guess is checked against what YouTube Music actually returns before it's trusted. A new request plays straight away instead of waiting in the queue. There's also a chat channel with a rule-based responder, deliberately not an AI model, so friends spamming it can't tie up my GPU.
 
 ## The hard part
 
-Speed, and one stubborn bug. The bot now joins the voice channel and searches at the same time, plays the first track immediately, fills the rest of the queue in the background and prefetches the next stream. That cut the wait from about 10–15 seconds to 4–5. The "bot won't sing" bug turned out to be four copies of the bot fighting over one voice session, so it now holds a single-instance lock.
+The first version was slow, and it had one stubborn bug. The bot now joins the voice channel and searches at the same time, plays the first track immediately, fills the rest of the queue in the background and prefetches the next stream. That cut the wait from about 10–15 seconds to 4–5. The "bot won't sing" bug turned out to be four copies of the bot fighting over one voice session, so it now holds a single-instance lock.
 
 ## Result
 

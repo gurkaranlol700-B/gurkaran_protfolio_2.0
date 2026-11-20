@@ -33,16 +33,16 @@ facts:
 
 ## What it is
 
-A web exhibition on how writing evolved, made for a parent–teacher meeting at Cambridge International School, Dasuya. Parents scan a printed QR code and explore on their own phones, across four stations: Ancient, Medieval, Printed and Industrial, and the age of AI.
+I made a web exhibition on how writing evolved for a parent–teacher meeting at Cambridge International School, Dasuya. Parents scan a printed QR code and explore it on their own phones, across four stations: Ancient, Medieval, Printed and Industrial, and the age of AI.
 
-## What we built
+## What I built
 
-Four station pages written in TypeScript with Vite, animated with GSAP and ScrollTrigger, with three.js for three 3D models: an ancient tablet, a typewriter and a robot for the final station. The photographs are all real. Most come from Wikimedia Commons, picked from the relevant Wikipedia article rather than a keyword search, plus a few Unsplash backgrounds, all under licences that allow reuse.
+I built four station pages in TypeScript with Vite, animated them with GSAP and ScrollTrigger, and used three.js for three 3D models: an ancient tablet, a typewriter and a robot for the final station. Every photograph is real. Most come from Wikimedia Commons, picked from the relevant Wikipedia article rather than a keyword search, and a few backgrounds come from Unsplash, all under licences that allow reuse.
 
 ## The hard part
 
-Keeping it honest. There are no AI-generated pictures of historical objects: a rendered clay tablet would pass for a real photograph and mislead visitors. Where no honest photograph exists, the panel is set in type instead. Credits appear exactly where a licence requires them. The medieval station is about how books were made (skin, nib, pigment, hours of handwork), not about what they said. Every station opens in dark mode, whatever the phone's own setting.
+I held the whole exhibition to a few honesty rules. I used no AI-generated pictures of historical objects, because a rendered clay tablet would pass for a real photograph and mislead visitors; where no honest photograph exists, I set the panel in type instead. Credits appear exactly where a licence requires them. The medieval station is about how books were made (skin, nib, pigment, hours of labour), not about what they said. Every station opens in dark mode, whatever the phone's own setting.
 
 ## Result
 
-All four stations were built for the meeting on 3 October 2026. Every page was checked at real phone sizes with animation switched off, so the screenshots showed the finished layout rather than a frame caught mid-animation.
+All four stations were finished in time for the meeting on 3 October 2026, and the exhibition is still online.

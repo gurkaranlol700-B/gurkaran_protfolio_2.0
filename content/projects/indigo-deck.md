@@ -33,14 +33,14 @@ facts:
 
 A Class 12 English presentation on "Indigo" by Louis Fischer, the NCERT chapter about Gandhi's 1917 Champaran satyagraha. It's fifteen slides in one HTML file, presented by our group of five on a touch panel.
 
-## What we built
+## What I built
 
-A deck in four acts (The Vat, The Dust, The Storm and The Water) on a fixed 1920×1080 stage. Chapter text is quoted word for word. History from outside the textbook, such as the tinkathia system and the 1918 Champaran Agrarian Act, sits in a separate "Beyond the text" block, so what's examinable stays clear. A speaking script comes with it, and each speaker's printable copy is generated from the same source, so the words can't drift apart.
+I built the deck in four acts (The Vat, The Dust, The Storm and The Water) on a fixed 1920×1080 stage. Chapter text is quoted word for word. History from outside the textbook, such as the tinkathia system and the 1918 Champaran Agrarian Act, sits in a separate "Beyond the text" block, so what's examinable stays clear. A speaking script comes with it, and each speaker's printable copy is generated from the same source, so the words can't drift apart.
 
 ## The hard part
 
-My first designs were type only, and they didn't feel like the history. The fix was to find the archival photographs first and design around them. Every image is a real photograph from Wikimedia Commons, and nothing is AI-generated, because a rendered image of Gandhi would pass for a genuine photograph. On the touch panel, each swipe also fired a click, so every swipe skipped two slides until a guard stopped the second one.
+My first designs were type only, and they didn't feel like the history. The fix was to find the archival photographs first and design around them. All the images are real archival images from Wikimedia Commons, and nothing is AI-generated, because a rendered image of Gandhi would pass for a genuine photograph. On the touch panel, each swipe also fired a click, so every swipe skipped two slides until I added a guard that ignores the second one.
 
 ## Result
 
-A deck that runs from a single file with no build step: 96-pixel arrows, swipes in both directions and tap to advance. Every photograph is credited.
+A deck that runs from a single file with no build step: 96-pixel arrows, swipes in both directions and tap to advance. Every image is credited.

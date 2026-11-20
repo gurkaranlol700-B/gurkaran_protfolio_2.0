@@ -40,20 +40,20 @@ facts:
     source: memory/seawall-horror-game-project.md
   - label: Journal pages
     value: "7"
-    source: D:/UnrealProjects/Seawall/JOURNAL-FULL.md
+    source: "D:/UnrealProjects/Seawall/*.html (index, pipeline, handbook, fixtures, character, lumen, audio)"
 ---
 
 ## What it is
 
-SEAWALL is a first-person survival horror game I'm building in Unreal Engine 5.8. It's set on Kurogane-jima, a fictional concrete mining island modelled on Gunkanjima. The island is fictional on purpose: the real one was a site of forced labour in the Second World War, and I didn't want to build a monster game on top of that. Every session is written up in a public build journal.
+SEAWALL is a first-person survival horror game I'm building in Unreal Engine 5.8. It's set on Kurogane-jima, a fictional concrete mining island modelled on Gunkanjima. The island is fictional on purpose: the real one was a site of forced labour in the Second World War, and I didn't want to build a monster game on top of that. I write up every session in a public build journal.
 
-## What we built
+## What I built
 
-The core is C++, with Blueprints for content. So far: a first-person character whose camera bobs in step with the footsteps, a corridor lit with Lumen, and a pipeline that turns a text prompt into a finished prop (FLUX, then Hunyuan3D, then a clean-up pass in Blender, then Unreal). On top of that sits an audio engine for footsteps, breathing and a heartbeat that follows how hard you've been running, with 86 generated sounds placed in the corridor.
+I wrote the core in C++, with Blueprints for content. So far I've built a first-person character whose camera bobs in step with the footsteps, a corridor lit with Lumen, and a pipeline that turns a text prompt into a finished prop (FLUX, then Hunyuan3D, then a clean-up pass in Blender, then Unreal). On top of that sits an audio engine for footsteps, breathing and a heartbeat that follows how hard you've been running, with 86 generated sounds placed in the corridor.
 
 ## The hard part
 
-Two things. Global illumination was silently off for nine days. The config said Lumen was on, but the settings underneath it were missing, and Unreal fell back to cheaper effects without a warning. I only caught it by profiling what the GPU actually ran. Footsteps took three rounds: the first sounded like a snare drum, the second like a wooden plank. The fix was a flat, bassy hit with no tail, driven by the same stride value as the head bob, so sound and camera stay in sync.
+For nine days, global illumination was off and nothing told me. The config said Lumen was on, but the settings underneath it were missing, so Unreal quietly fell back to cheaper effects. I only caught it by profiling what the GPU actually ran. Footsteps took three rounds: the first sounded like a snare drum, the second like a wooden plank. The fix was a flat, bassy hit with no tail, driven by the same stride value as the head bob, so sound and camera stay in sync.
 
 ## Result
 

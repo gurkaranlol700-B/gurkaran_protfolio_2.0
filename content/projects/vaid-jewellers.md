@@ -61,7 +61,7 @@ All four share one data layer: the shop's details, the product catalogue and the
 
 ## The hard part
 
-Making four sites that don't look like one site in four colours. Each version has a locked art direction, and no two share a typeface, a palette or a layout system. Honesty was the other constraint. We make no hallmark claims and promise no delivery times. Every photo cropped from the shop's Instagram was checked for personal data, and seven were withdrawn.
+The real challenge was making four sites that don't look like one site in four colours. Each version has a locked art direction, and no two share a typeface, a palette or a layout system. Honesty was the other constraint: the copy promises no delivery times, and every photo cropped from the shop's Instagram was checked for personal data, with seven withdrawn.
 
 ## Result
 

@@ -41,13 +41,13 @@ facts:
 
 Voice Typer is dictation that runs entirely on my own PC. Press Ctrl+Alt+Space, talk, and the words are typed into whatever app has focus: a browser, Notion, a chat box. Nothing is uploaded and there's no account.
 
-## What we built
+## What I built
 
-Microphone audio is split into phrases by Silero voice-activity detection. Each phrase is transcribed on the GPU by Whisper (distil-large-v3.5, through faster-whisper on CUDA), then typed as Unicode keystrokes with Win32 SendInput. A tray icon and a small waveform pill show when it's listening, without stealing focus. Everything, including the model and the CUDA runtime, is packed into one .exe with PyInstaller.
+I built it as a pipeline. Silero voice-activity detection splits the microphone audio into phrases, Whisper (distil-large-v3.5, through faster-whisper on CUDA) transcribes each one on the GPU, and Win32 SendInput types the text as Unicode keystrokes. A tray icon and a small waveform pill show when it's listening, without stealing focus. Everything, including the model and the CUDA runtime, is packed into one .exe with PyInstaller.
 
 ## The hard part
 
-Making it hold up in daily use. Typing too fast corrupted text in some apps, and Electron-based editors still repeated characters at 10 ms per key, so the default is now 25 ms. On my RTX 50-series card, int8 mode hit a known library bug, so it runs in float16. And the global hotkey quietly died after long uptimes. I replaced that hook with Windows' own RegisterHotKey and added a single-instance lock and a watchdog that relaunches the app if it ever stops.
+Most of the problems only showed up once I used it for real. Typing too fast corrupted text in some apps, and Electron-based editors still repeated characters at 10 ms per key, so the default is now 25 ms. On my RTX 50-series card, int8 mode hit a known library bug, so it runs in float16. And the global hotkey quietly died after long uptimes. I replaced that hook with Windows' own RegisterHotKey and added a single-instance lock and a watchdog that relaunches the app if it ever stops.
 
 ## Result
 

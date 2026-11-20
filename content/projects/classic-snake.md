@@ -26,11 +26,11 @@ facts:
 
 ## What it is
 
-The classic snake game, built from scratch with an HTML5 canvas, CSS and plain JavaScript. There's no framework, no build step and nothing to install: open the page and play.
+This is the classic snake game, built with an HTML5 canvas, CSS and plain JavaScript. There's no framework, no build step and nothing to install: open the page and play.
 
-## What we built
+## What I built
 
-The code is split three ways: the game loop and rules, input, and drawing. You steer with the arrow keys or WASD and pause with P or Escape. On a phone you swipe anywhere on the board. The snake speeds up a little with every bite, and your best score is saved in the browser. The dark layout works in portrait and landscape.
+I split the code three ways: the game loop and rules, input, and drawing. You steer with the arrow keys or WASD and pause with P or Escape. On a phone you swipe anywhere on the board. The snake speeds up a little with every bite, and your best score is saved in the browser. The dark layout works in portrait and landscape.
 
 ## The hard part
 

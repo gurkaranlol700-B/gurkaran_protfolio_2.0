@@ -42,13 +42,13 @@ facts:
 
 ReRead is a marketplace where school students buy and sell second-hand textbooks. I built it as a real startup idea and pitched it at a Shark Tank-style event. In Indian schools the used-book trade already runs through class WhatsApp groups; ReRead gives it listings, search and a safer way to pay.
 
-## What we built
+## What I built
 
-A Next.js app on Postgres with accounts, listings with photos, search and filters, built-in chat, two-way reviews, and a Verified Student badge that an admin approves. Checkout uses escrow: the money is held until the seller types a six-digit handover code when they meet the buyer, and only then is the seller paid. Listings can be shared straight to WhatsApp, and the site installs on a phone like an app.
+I built a Next.js app on Postgres with accounts, listings with photos, search and filters, built-in chat, two-way reviews, and a Verified Student badge that an admin approves. Checkout uses escrow: the money is held until the seller types a six-digit handover code when they meet the buyer, and only then is the seller paid. Listings can be shared straight to WhatsApp, and the site installs on a phone like an app.
 
 ## The hard part
 
-Making a live demo I could trust on stage. The first version stored data in files, which a serverless host can't write to, so sign-up and selling broke online; moving to Postgres fixed it. A transaction test now runs the whole path against the real database (chat, buy, escrow, handover, payout, reviews) and checks that a wrong code is refused and that a buyer can't confirm their own handover. A health page names any missing setting on a broken deploy.
+I needed a live demo I could trust on stage. The first version stored data in files, which a serverless host can't write to, so sign-up and selling broke online; moving to Postgres fixed it. A transaction test now runs the whole path against the real database (chat, buy, escrow, handover, payout, reviews) and checks that a wrong code is refused and that a buyer can't confirm their own handover. A health page names any missing setting on a broken deploy.
 
 ## Result
 

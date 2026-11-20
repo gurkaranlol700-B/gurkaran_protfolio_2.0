@@ -1,7 +1,7 @@
 ---
 slug: skybound
 title: Skybound
-summary: "A 2D game engine and endless runner written from scratch in C++17 on Win32 and Direct3D 11."
+summary: "A custom 2D game engine and endless runner in C++17, built straight on Win32 and Direct3D 11."
 date: "2026-07"
 updated: "2026-11-18"
 code: game
@@ -33,9 +33,9 @@ facts:
 
 ## What it is
 
-Skybound is a 2D endless runner, and the engine underneath it. I wrote both from scratch in C++17, straight on top of Win32 and Direct3D 11. There's no framework: the only outside code is one header for loading images.
+Skybound is a 2D endless runner, and the engine underneath it. I built both in C++17, straight on top of Win32 and Direct3D 11, with no third-party engine or framework: the only outside code is one header for loading images.
 
-## What we built
+## What I built
 
 The engine has a Direct3D 11 sprite renderer with HLSL shaders compiled at runtime, sprite-sheet animation, AABB physics with tile collision, a smoothed follow camera, keyboard input and a bitmap-font HUD. Each one lives in its own small module.
 
@@ -43,7 +43,7 @@ The game builds the level in 16-tile chunks as you run: pits, spikes, platforms 
 
 ## The hard part
 
-Making it feel good to play, not just work. The simulation runs on a fixed 60 Hz timestep with an accumulator, so the physics behaves the same on any monitor. Jumping has coyote time (0.10 s) and jump buffering (0.12 s), and the player's hitbox is trimmed smaller than the sprite, so near misses feel fair.
+I wanted it to feel good to play, not just to work. The simulation runs on a fixed 60 Hz timestep with an accumulator, so the physics behaves the same on any monitor. Jumping has coyote time (0.10 s) and jump buffering (0.12 s), and the player's hitbox is trimmed smaller than the sprite, so near misses feel fair.
 
 ## Result
 
