@@ -1,0 +1,53 @@
+/* In-page links focus <main> (the skip link) or a scene: neither is a control. */
+.main:focus {
+  outline: none;
+}
+
+/*
+ * The hero slot. Sized and padded like the approved /specimen stage: the
+ * sticky nav floats over its top 68px (Nav.module.css), so it pads by that.
+ * HeroLayout fills it; isolation keeps HeroLayout's layers inside.
+ */
+.hero {
+  display: grid;
+  isolation: isolate;
+  min-height: clamp(620px, 100svh, 1000px);
+  padding: calc(var(--space-6) + 44px) var(--gutter) var(--space-8);
+}
+
+/* --- placeholder scenes (Phase 4 fills them) ------------------------------- */
+
+.scene,
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--section-pad) var(--gutter);
+}
+
+/* Scenes are a screen tall, as the pinned versions will be. */
+.scene {
+  min-height: 100svh;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  overflow-wrap: break-word;
+}
+
+.coming {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
