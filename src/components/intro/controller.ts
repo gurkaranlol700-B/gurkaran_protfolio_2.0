@@ -1,6 +1,7 @@
+import { getEngine } from "@/components/motion/engine";
 import { REDUCED_MOTION_QUERY } from "@/components/motion/motion";
 import { getMotionAllowed } from "@/components/motion/use-motion-allowed";
-import { INTRO_EVENTS, INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
+import { INTRO_EVENTS, INTRO_LIVE_TEXT } from "./constants";
 import { findLogoDot, flipDelta, isOnScreen } from "./flip";
 
 /**
@@ -218,12 +219,13 @@ export function mountIntro(
     release();
     // flush style with the overlay down, so its animations restart
     void win.getComputedStyle(root).display;
-    win.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    try {
-      win.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // storage blocked: the replay still plays
-    }
+    // the doors open on the hero, and the dot lands on a nav dot in view;
+    // through Lenis when it runs (it would ease a native jump back)
+    const lenis = getEngine()?.lenis;
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // intro-seen stays as the REPLAY pill left it (cleared): the next home
+    // load plays it again, and the head script marks the session then
     html.setAttribute("data-intro", "play");
     start();
   }

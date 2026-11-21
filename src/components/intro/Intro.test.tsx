@@ -116,7 +116,8 @@ describe("mountIntro", () => {
     sessionStorage.clear(); // the footer pill clears it first
     window.dispatchEvent(new Event(INTRO_EVENTS.replay));
     expect(html.getAttribute("data-intro")).toBe("play");
-    expect(sessionStorage.getItem(INTRO_SEEN_KEY)).toBe("1");
+    // the pill cleared it; the replay leaves it so
+    expect(sessionStorage.getItem(INTRO_SEEN_KEY)).toBeNull();
     expect(window.scrollTo).toHaveBeenCalled();
     expect(events.map((e) => e.type)).toEqual([
       "intro:start",

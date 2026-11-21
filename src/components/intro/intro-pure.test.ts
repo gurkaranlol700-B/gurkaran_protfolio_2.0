@@ -1,13 +1,40 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  INTRO_END,
+  INTRO_REPLAY,
+  INTRO_START,
+} from "@/components/motion/engine";
 import { installMatchMedia } from "@/components/motion/testing/match-media";
-import { INTRO_SEEN_KEY, TALL_MEDIA, toSrcset } from "./constants";
+import { INTRO_SEEN_KEY as PILL_SEEN_KEY } from "@/components/shell/ReplayIntroPill";
+import {
+  INTRO_EVENTS,
+  INTRO_PATHS,
+  INTRO_SEEN_KEY,
+  TALL_MEDIA,
+  toSrcset,
+} from "./constants";
 import { findLogoDot, flipDelta, isOnScreen } from "./flip";
 import { INTRO_HEAD_SCRIPT, buildIntroHeadScript } from "./head-script";
 import { WORDMARK, glyphStack } from "./scramble";
 import { INTRO_SHOTS } from "./shots.generated";
 import { starLayers } from "./stars";
+
+describe("the contract with the shell", () => {
+  it("uses the engine's event names and the REPLAY pill's storage key", () => {
+    expect(INTRO_EVENTS).toEqual({
+      start: INTRO_START,
+      end: INTRO_END,
+      replay: INTRO_REPLAY,
+    });
+    expect(INTRO_SEEN_KEY).toBe(PILL_SEEN_KEY);
+  });
+
+  it("plays on the home page only", () => {
+    expect(INTRO_PATHS).toEqual(["/"]);
+  });
+});
 
 describe("glyphStack", () => {
   it("ends on the letter, after 6-8 glyphs that never repeat or spoil it", () => {

@@ -1,6 +1,7 @@
-// Shared by the inline head script (server), the Intro island (client) and
-// the shell (Task 5: the motion engine and the footer's REPLAY pill). Plain
-// values, no "use client": safe to import anywhere.
+// Shared by the inline head script (server) and the Intro island (client).
+// Plain values, no "use client": safe to import anywhere. The shell keeps its
+// own copies (motion/engine.ts, shell/ReplayIntroPill.tsx, both client
+// modules a server file may not import); intro-pure.test.ts pins them equal.
 
 /** sessionStorage key: set when the intro has played this session. */
 export const INTRO_SEEN_KEY = "intro-seen";
@@ -17,11 +18,8 @@ export const INTRO_EVENTS = {
   replay: "intro:replay",
 } as const;
 
-/**
- * Paths whose first load in a session plays the intro: home only.
- * TEMPORARY: "/qa-intro/" is the Task 6 QA stand-in; drop it with that route.
- */
-export const INTRO_PATHS: readonly string[] = ["/", "/qa-intro/"];
+/** Paths whose first load in a session plays the intro: home only. */
+export const INTRO_PATHS: readonly string[] = ["/"];
 
 /** Announced (role="status") while the intro plays. */
 export const INTRO_LIVE_TEXT = "Intro playing — press any key to skip";
