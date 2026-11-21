@@ -6,18 +6,27 @@
  * ModelStage, so three.js reaches the browser only when a stage mounts.
  */
 
-import type { RefObject } from "react";
+import { lazy, type RefObject } from "react";
 
-import { Ring } from "@/components/three/ring";
 import { Stage } from "@/components/three/stage";
 
-import { ModelStageGlb } from "./ModelStageGlb";
 import { cameraFor, type Vec3 } from "./ModelStageMotion";
 import type { ModelStagePreset } from "./ModelStagePresets";
 import {
   ModelStageTurntable,
   type TurntableControls,
 } from "./ModelStageTurntable";
+
+// Each kind of model is its own chunk: a GLB page never downloads the ring's
+// refraction shader and BVH, and the ring page never downloads the GLTF loader
+// and meshopt decoder. They suspend inside the Stage's Suspense boundary, so
+// the poster stays up until the model's first frame.
+const ModelStageGlb = lazy(() =>
+  import("./ModelStageGlb").then((m) => ({ default: m.ModelStageGlb }))
+);
+const Ring = lazy(() =>
+  import("@/components/three/ring").then((m) => ({ default: m.Ring }))
+);
 
 /**
  * The V4 solitaire as V4's showroom showed it: one round brilliant (1 ct) in
