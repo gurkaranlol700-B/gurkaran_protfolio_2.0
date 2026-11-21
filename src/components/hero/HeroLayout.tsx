@@ -23,6 +23,17 @@ export type HeroLayoutProps = {
 };
 
 /**
+ * Element Timing (`elementtiming`): the browser reports when the headline's
+ * first line is painted, whatever else wins the largest-contentful-paint
+ * race. Text is timed on the block that holds it, so it sits on the line
+ * (a block), not the h1. React has no type for the attribute: the spread.
+ */
+const HEADLINE_TIMING = { elementtiming: "hero-headline" } as Record<
+  string,
+  string
+>;
+
+/**
  * The hero's layout, shared by the home page and the /specimen mock-ups: the
  * HUD row, the two-line headline, the figure overlapping line 2 with its
  * callout, and the meta line on a floor that fades the figure out.
@@ -48,7 +59,9 @@ export function HeroLayout({
 
         <div className={styles.headlineWrap}>
           <Headline className={styles.headline}>
-            <span className={styles.line}>{headline[0]}</span>{" "}
+            <span className={styles.line} {...HEADLINE_TIMING}>
+              {headline[0]}
+            </span>{" "}
             <span className={styles.line}>
               <span className={styles.lastLine}>{headline[1]}</span>
               <Dot className={styles.headlineDot} />
