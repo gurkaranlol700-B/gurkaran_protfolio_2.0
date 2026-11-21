@@ -1,3 +1,4 @@
+/* Tall enough to scroll the robot's stage past StageShell's 200px margin. */
 .after {
-  height: 150svh;
+  height: 200svh;
 }
