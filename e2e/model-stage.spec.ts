@@ -43,16 +43,27 @@ const gpu = test.extend<{
 }>({
   gpuContext: [{}, { option: true }],
   gpuPage: async ({ baseURL, gpuContext }, provide) => {
-    const browser = await chromium.launch({ args: GPU_ARGS });
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 1440, height: 900 },
-      ...gpuContext,
-    });
-    await provide(await context.newPage());
-    // Closing four live WebGL canvases can take a while on a busy machine.
-    await context.close();
-    await browser.close();
+    // A browser server, so teardown can always kill the process: a GPU
+    // Chromium closing with live WebGL canvases can hang on Windows.
+    const server = await chromium.launchServer({ args: GPU_ARGS });
+    try {
+      const browser = await chromium.connect(server.wsEndpoint());
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width: 1440, height: 900 },
+        ...gpuContext,
+      });
+      const page = await context.newPage();
+      await provide(page);
+      // Drop the canvases first, then give a clean close a few seconds.
+      await page.goto("about:blank").catch(() => {});
+      await Promise.race([
+        browser.close(),
+        new Promise((resolve) => setTimeout(resolve, 5_000)),
+      ]);
+    } finally {
+      await server.kill();
+    }
   },
 });
 
