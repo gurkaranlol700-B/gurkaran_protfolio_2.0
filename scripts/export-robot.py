@@ -1,9 +1,10 @@
 """
 Export the rigged Blender MCP robot to a web GLB, with its animations.
 
-Run it with Blender (headless). The .blend was saved by Blender 5.2, so use
-5.2 if you have it (the Steam install); 4.5 LTS also runs the script, but it
-warns that a newer file may lose data:
+Run it with Blender 5.x (headless): the .blend was saved by Blender 5.2 (the
+Steam install). Blender 4.5 LTS opens it with "expect loss of data", lists
+5.x's internal UV attributes as UV maps, and its Cycles kernels fail on an
+RTX 50-series GPU, so the script refuses to run on anything older than 5.0:
 
     blender -b --python scripts/export-robot.py -- \
         [--blend C:/Users/Intel/Desktop/claude/blender-mcp/character.blend] \
@@ -441,6 +442,11 @@ def export(rig, mesh, out: str) -> None:
 
 
 def main() -> None:
+    if bpy.app.version < (5, 0, 0):
+        raise SystemExit(
+            f"Blender {bpy.app.version_string}: character.blend was saved by 5.2; "
+            "run this script with Blender 5.x"
+        )
     args = parse_args()
     out = os.path.abspath(args["out"])
     os.makedirs(os.path.dirname(out), exist_ok=True)
