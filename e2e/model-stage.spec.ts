@@ -50,6 +50,8 @@ const gpu = test.extend<{
       ...gpuContext,
     });
     await provide(await context.newPage());
+    // Closing four live WebGL canvases can take a while on a busy machine.
+    await context.close();
     await browser.close();
   },
 });
@@ -127,6 +129,8 @@ test.describe("model stages, posters first", () => {
 });
 
 gpu.describe("live model stages", () => {
+  // Four GLB/HDR stages compile their shaders on first use: allow for a slow GPU.
+  gpu.describe.configure({ timeout: 90_000 });
   gpu.skip(
     ({ browserName }) => browserName !== "chromium",
     "WebGL behaviour is checked in Chromium (on the GPU when there is one)"
