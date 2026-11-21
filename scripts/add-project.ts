@@ -659,6 +659,16 @@ function add(root: string, opts: Options): number {
       return refuse(`--cover ${coverSrc} does not exist`);
     if (!COVER_EXTS.includes(ext))
       return refuse(`--cover must be ${COVER_EXTS.join("/")} (got .${ext})`);
+  } else if (opts.visibility !== "hidden") {
+    // a cover someone already put in media-src/<slug>/ must not be drawn over
+    const placed = COVER_EXTS.map((e) =>
+      path.join(root, "media-src", slug, `cover.${e}`)
+    ).find((f) => existsSync(f));
+    if (placed) {
+      return refuse(
+        `media-src/${slug}/${path.basename(placed)} already exists. Pass it with --cover (and --alt), or move it away for a typographic cover.`
+      );
+    }
   }
 
   const warnings = [...review.warnings];
