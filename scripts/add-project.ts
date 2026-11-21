@@ -487,9 +487,16 @@ function checkAndReport(
     for (const l of stray) info(`  ${l}`);
   }
 
-  say("\nStage exactly these paths (and nothing else):");
-  say(`  git -C "${root}" add -- ${paths.join(" ")}`);
-  say(`Suggested commit message: feat(content): add ${slug} project`);
+  if (paths.length === 0) {
+    say("\nNothing to stage: the entry and its media match the last commit.");
+  } else {
+    const isNew = changed.some((l) => l.startsWith("??") && under(l, mdRel));
+    say("\nStage exactly these paths (and nothing else):");
+    say(`  git -C "${root}" add -- ${paths.join(" ")}`);
+    say(
+      `Suggested commit message: feat(content): ${isNew ? "add" : "update"} ${slug} project`
+    );
+  }
   if (todos > 0) {
     say(
       `\nNOT READY: ${todos} ${TODO} line(s) left in ${mdRel}.\n` +
