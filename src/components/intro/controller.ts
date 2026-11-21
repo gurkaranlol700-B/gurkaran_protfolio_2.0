@@ -1,0 +1,255 @@
+import { REDUCED_MOTION_QUERY } from "@/components/motion/motion";
+import { getMotionAllowed } from "@/components/motion/use-motion-allowed";
+import { INTRO_EVENTS, INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
+import { findLogoDot, flipDelta, isOnScreen } from "./flip";
+
+/**
+ * The JavaScript layer over the CSS-only intro. CSS plays the whole sequence
+ * and dismisses itself; this adds what needs a script:
+ *   - `intro:start` / `intro:end` window events (the engine stops scrolling);
+ *   - skip on a key, pointer or touch (never scroll or wheel), and the SKIP pill;
+ *   - `intro:replay` (the footer pill) replays it without a reload;
+ *   - the coral dot flies to the nav logo's dot (FLIP) as the doors open;
+ *   - the live region text.
+ * It follows the CSS clock through animation events, never its own timers
+ * (except a fallback where Web Animations are missing).
+ */
+
+export type IntroEndReason = "complete" | "skip";
+
+export type IntroController = {
+  skip(): void;
+  replay(): void;
+  destroy(): void;
+};
+
+export type IntroOptions = {
+  /** Called with the live-region text ("" when the intro is not playing). */
+  onLive?: (text: string) => void;
+};
+
+const EXPO_IN_OUT = "cubic-bezier(0.87, 0, 0.13, 1)";
+const FLIGHT_MS = 600;
+/** After a pointer skip, the overlay stays (invisible) to catch the click. */
+const SHIELD_MS = 700;
+/** Only where Web Animations are missing: end anyway after this long. */
+const FALLBACK_MS = 8000;
+
+export function mountIntro(
+  root: HTMLElement,
+  options: IntroOptions = {}
+): IntroController {
+  const doc = root.ownerDocument;
+  const win = doc.defaultView as Window;
+  const html = doc.documentElement;
+  const onLive = options.onLive ?? (() => {});
+  const hasAnimations = typeof root.getAnimations === "function";
+
+  let playing = false;
+  let flight: Animation | null = null;
+  let fallback: number | undefined;
+  let shieldTimer: number | undefined;
+  let releaseTimer: number | undefined;
+
+  const door = () =>
+    root.querySelector<HTMLElement>('[data-intro-door="left"]');
+  const dot = () => root.querySelector<HTMLElement>("[data-intro-dot]");
+
+  /** ms since the CSS sequence started (the root's own animation), if known. */
+  function elapsed(): number | null {
+    const t = hasAnimations ? root.getAnimations()[0]?.currentTime : null;
+    return typeof t === "number" ? t : null;
+  }
+
+  /** When the doors open, in ms from the start (their animation delay). */
+  function doorsAt(): number | null {
+    const d = door();
+    const delay =
+      d && typeof d.getAnimations === "function"
+        ? d.getAnimations()[0]?.effect?.getTiming().delay
+        : undefined;
+    return typeof delay === "number" ? delay : null;
+  }
+
+  function clearTimers() {
+    win.clearTimeout(fallback);
+    win.clearTimeout(shieldTimer);
+    win.clearTimeout(releaseTimer);
+    fallback = shieldTimer = releaseTimer = undefined;
+    win.removeEventListener("click", onShieldClick, true);
+  }
+
+  function start() {
+    playing = true;
+    root.removeAttribute("data-skipped");
+    // JS flies the dot only if it is here before the doors open; otherwise
+    // the CSS fade (the no-JS path) stays in charge of it.
+    const now = elapsed();
+    const doors = doorsAt();
+    root.dataset.js =
+      now !== null && doors !== null && now > doors - 60 ? "late" : "on";
+    win.addEventListener("keydown", onKey, true);
+    win.addEventListener("pointerdown", onPointer, true);
+    win.addEventListener("touchstart", onPointer, {
+      capture: true,
+      passive: true,
+    });
+    reduced?.addEventListener("change", onReducedChange);
+    if (!hasAnimations)
+      fallback = win.setTimeout(() => {
+        finish("complete");
+        release();
+      }, FALLBACK_MS);
+    // Decode every shot now, while it is still clipped away, so each one
+    // paints on its first frame instead of opening on night.
+    root.querySelectorAll("img").forEach((img) => {
+      img.decode?.().catch(() => {});
+    });
+    onLive(INTRO_LIVE_TEXT);
+    win.dispatchEvent(new CustomEvent(INTRO_EVENTS.start));
+  }
+
+  /** Stop listening for skips (no event). */
+  function stopListening() {
+    playing = false;
+    win.removeEventListener("keydown", onKey, true);
+    win.removeEventListener("pointerdown", onPointer, true);
+    win.removeEventListener("touchstart", onPointer, true);
+    reduced?.removeEventListener("change", onReducedChange);
+    win.clearTimeout(fallback);
+  }
+
+  function finish(reason: IntroEndReason) {
+    if (!playing) return;
+    stopListening();
+    onLive("");
+    win.dispatchEvent(
+      new CustomEvent(INTRO_EVENTS.end, { detail: { reason } })
+    );
+  }
+
+  /** Take the overlay down (html[data-intro] off: display none). */
+  function release() {
+    clearTimers();
+    html.removeAttribute("data-intro");
+    root.removeAttribute("data-skipped");
+    flight?.cancel();
+    flight = null;
+  }
+
+  function skip(viaPointer = false) {
+    if (!playing) return;
+    root.setAttribute("data-skipped", "");
+    flight?.cancel();
+    finish("skip");
+    if (viaPointer) {
+      // Keep the (now invisible) overlay until the click that follows this
+      // press, so the click cannot land on a link under the finger.
+      win.addEventListener("click", onShieldClick, true);
+      shieldTimer = win.setTimeout(release, SHIELD_MS);
+    } else {
+      // after this event: other listeners still see html[data-intro]
+      // (the 3D mount gate ignores the skip key)
+      releaseTimer = win.setTimeout(release, 0);
+    }
+  }
+
+  function onShieldClick() {
+    win.removeEventListener("click", onShieldClick, true);
+    win.clearTimeout(shieldTimer);
+    releaseTimer = win.setTimeout(release, 0);
+  }
+
+  const onKey = () => skip(false);
+  const onPointer = () => skip(true);
+  const reduced =
+    typeof win.matchMedia === "function"
+      ? win.matchMedia(REDUCED_MOTION_QUERY)
+      : null;
+  const onReducedChange = (event: MediaQueryListEvent) => {
+    if (event.matches) skip(false);
+  };
+
+  /** The dot flies from the lockup to the nav logo's dot. */
+  function fly() {
+    const from = dot();
+    if (!playing || root.dataset.js !== "on" || !from) return;
+    const target = findLogoDot(doc);
+    const a = from.getBoundingClientRect();
+    const b = target?.getBoundingClientRect();
+    if (!b || !isOnScreen(b, win.innerWidth, win.innerHeight)) {
+      flight = from.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 260,
+        easing: "ease-in",
+        fill: "forwards",
+      });
+      return;
+    }
+    const ancestorScale = from.offsetWidth > 0 ? a.width / from.offsetWidth : 1;
+    const { x, y, scale } = flipDelta(a, b, ancestorScale);
+    flight = from.animate(
+      [
+        { transform: "translate(0px, 0px) scale(1)" },
+        { transform: `translate(${x}px, ${y}px) scale(${scale})` },
+      ],
+      { duration: FLIGHT_MS, easing: EXPO_IN_OUT, fill: "forwards" }
+    );
+  }
+
+  function onAnimationStart(event: AnimationEvent) {
+    if (event.target === door()) fly();
+  }
+
+  function onAnimationEnd(event: AnimationEvent) {
+    if (event.target !== root) return;
+    finish("complete");
+    release();
+  }
+
+  function onAnimationCancel(event: AnimationEvent) {
+    // the root's animation is cancelled when the overlay is taken down,
+    // e.g. reduced motion switched on mid-play (CSS hides it)
+    if (event.target === root) finish("complete");
+  }
+
+  function replay() {
+    if (!getMotionAllowed()) return;
+    stopListening();
+    release();
+    // flush style with the overlay down, so its animations restart
+    void win.getComputedStyle(root).display;
+    win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    try {
+      win.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {
+      // storage blocked: the replay still plays
+    }
+    html.setAttribute("data-intro", "play");
+    start();
+  }
+
+  const onReplay = () => replay();
+
+  root.addEventListener("animationstart", onAnimationStart);
+  root.addEventListener("animationend", onAnimationEnd);
+  root.addEventListener("animationcancel", onAnimationCancel);
+  win.addEventListener(INTRO_EVENTS.replay, onReplay);
+
+  if (html.getAttribute("data-intro") === "play") start();
+
+  return {
+    skip: () => skip(false),
+    replay,
+    // Silent: React's dev StrictMode unmounts and remounts once, and the
+    // remount picks the running intro up again (html[data-intro] is still on).
+    destroy() {
+      clearTimers();
+      stopListening();
+      root.removeEventListener("animationstart", onAnimationStart);
+      root.removeEventListener("animationend", onAnimationEnd);
+      root.removeEventListener("animationcancel", onAnimationCancel);
+      win.removeEventListener(INTRO_EVENTS.replay, onReplay);
+      flight?.cancel();
+    },
+  };
+}
