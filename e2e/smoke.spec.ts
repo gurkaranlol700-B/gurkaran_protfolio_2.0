@@ -10,6 +10,8 @@ test("home page renders the heading with no console errors", async ({
   page.on("pageerror", (err) => errors.push(err.message));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Gurkaran" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Code, games, agents, 3D" })
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });

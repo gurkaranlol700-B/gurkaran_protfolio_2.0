@@ -1,0 +1,92 @@
+/* Phones only: from 768px the nav shows its links inline. */
+@media (min-width: 768px) {
+  .trigger {
+    display: none;
+  }
+}
+
+/* --- the sheet: a native modal <dialog>, dropped from the top ------------- */
+
+.sheet {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: 100svh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* night at 48%: the page stays visible but recedes */
+.sheet::backdrop {
+  background-color: oklch(12% 0.012 265 / 0.48);
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--gutter) var(--space-10);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  min-height: 44px;
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+  color: var(--fg);
+  font-family: var(--family-display);
+  font-size: clamp(32px, 9vw, 56px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: 1;
+  letter-spacing: var(--tracking-section);
+  text-decoration: none;
+}
+
+.index {
+  flex: none;
+  min-width: 2.4em;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-stretch: 100%;
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+}
+
+@media (hover: hover) {
+  .link:hover .index {
+    color: var(--fg);
+  }
+}
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

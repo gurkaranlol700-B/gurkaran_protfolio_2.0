@@ -1,0 +1,19 @@
+/* Below 768px Rail hides itself; so does its fixed holder. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .rail {
+    position: fixed;
+    top: 50%;
+    right: var(--gutter);
+    z-index: var(--z-rail);
+    display: block;
+    translate: 0 -50%;
+    /* the registered tokens glide when the scene beneath changes */
+    transition-property: --bg, --fg, --fg-muted, --rule, --focus;
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-out);
+  }
+}

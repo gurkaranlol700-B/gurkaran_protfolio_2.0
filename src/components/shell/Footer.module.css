@@ -1,0 +1,89 @@
+/* The closing scene: a full night panel. The type fills it; the HUD sits low. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-height: 100svh;
+  padding: var(--section-pad) var(--gutter) var(--space-8);
+}
+
+/* LET'S BUILD at the hero's display scale, wide Archivo, ending in the dot. */
+.title {
+  margin: 0 0 auto;
+  font-family: var(--family-display);
+  font-size: var(--text-display);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.dot {
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+}
+
+/* --- contact pills -------------------------------------------------------- */
+
+.actions {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* 20px between rows keeps the pills' 44px targets from overlapping. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.email {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The address, shown once the visitor asks for it: easy to select and copy. */
+.address {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.address:empty {
+  display: none;
+}
+
+/* REPLAY INTRO before the client knows it may play: holds its place, unseen. */
+.held {
+  visibility: hidden;
+}
+
+.noscript {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+/* --- legal row ------------------------------------------------------------ */
+
+.legal {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+  color: var(--fg-muted);
+}
