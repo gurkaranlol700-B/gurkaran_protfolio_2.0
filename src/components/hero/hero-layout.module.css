@@ -4,9 +4,10 @@
 .hero {
   /* how far above the meta line the floor fade starts */
   --floor: clamp(140px, 22svh, 240px);
-  /* how far the floor fade bleeds past this box to the container's edges */
-  --hero-bleed-x: var(--gutter);
-  --hero-bleed-bottom: var(--space-8);
+  /* How far the floor fade bleeds past this box to the container's edges:
+   * --hero-bleed-x (default --gutter) and --hero-bleed-bottom (default
+   * --space-8), read from the container, so they are not declared here
+   * (a declaration on .hero would hide the container's values). */
 
   position: relative;
   display: grid;
@@ -140,9 +141,9 @@
   content: "";
   position: absolute;
   top: calc(-1 * var(--floor));
-  right: calc(-1 * var(--hero-bleed-x));
-  bottom: calc(-1 * var(--hero-bleed-bottom));
-  left: calc(-1 * var(--hero-bleed-x));
+  right: calc(-1 * var(--hero-bleed-x, var(--gutter)));
+  bottom: calc(-1 * var(--hero-bleed-bottom, var(--space-8)));
+  left: calc(-1 * var(--hero-bleed-x, var(--gutter)));
   background-image: linear-gradient(
     to bottom,
     transparent,
