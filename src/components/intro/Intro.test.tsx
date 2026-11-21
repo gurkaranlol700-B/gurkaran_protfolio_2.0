@@ -1,0 +1,201 @@
+import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installMatchMedia } from "@/components/motion/testing/match-media";
+import { INTRO_EVENTS, INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
+import { mountIntro } from "./controller";
+import { Intro } from "./Intro";
+import { INTRO_SHOTS } from "./shots.generated";
+
+// jsdom has no Web Animations: the controller falls back to a timer there,
+// so these tests drive it with fake timers and real DOM events.
+
+const html = document.documentElement;
+let media: ReturnType<typeof installMatchMedia>;
+let events: { type: string; reason?: string }[];
+const mounted: { destroy(): void }[] = [];
+const record = (e: Event) =>
+  events.push({
+    type: e.type,
+    reason: (e as CustomEvent<{ reason?: string }>).detail?.reason,
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  media = installMatchMedia();
+  events = [];
+  sessionStorage.clear();
+  html.removeAttribute("data-intro");
+  window.addEventListener(INTRO_EVENTS.start, record);
+  window.addEventListener(INTRO_EVENTS.end, record);
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+});
+
+afterEach(() => {
+  mounted.splice(0).forEach((c) => c.destroy());
+  document.body.innerHTML = "";
+  window.removeEventListener(INTRO_EVENTS.start, record);
+  window.removeEventListener(INTRO_EVENTS.end, record);
+  media.restore();
+  vi.useRealTimers();
+  html.removeAttribute("data-intro");
+});
+
+function mount() {
+  const root = document.createElement("div");
+  root.setAttribute("data-intro", "");
+  document.body.append(root);
+  const live: string[] = [];
+  const controller = mountIntro(root, { onLive: (t) => live.push(t) });
+  mounted.push(controller);
+  return { root, controller, live };
+}
+
+describe("mountIntro", () => {
+  it("does nothing when the head script did not ask it to play", () => {
+    mount();
+    expect(events).toEqual([]);
+  });
+
+  it("starts with intro:start and the live text, and ends on its own", () => {
+    html.setAttribute("data-intro", "play");
+    const { root, live } = mount();
+    expect(events).toEqual([{ type: "intro:start", reason: undefined }]);
+    expect(live).toEqual([INTRO_LIVE_TEXT]);
+    expect(root.dataset.js).toBe("on");
+    vi.advanceTimersByTime(8000);
+    expect(events.at(-1)).toEqual({ type: "intro:end", reason: "complete" });
+    expect(html.hasAttribute("data-intro")).toBe(false);
+    expect(live.at(-1)).toBe("");
+  });
+
+  it("a key skips at once; the attribute comes off after the event", () => {
+    html.setAttribute("data-intro", "play");
+    const { root } = mount();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    expect(events.at(-1)).toEqual({ type: "intro:end", reason: "skip" });
+    expect(root.hasAttribute("data-skipped")).toBe(true);
+    // the 3D mount gate, listening to the same keydown, still sees it
+    expect(html.getAttribute("data-intro")).toBe("play");
+    vi.advanceTimersByTime(0);
+    expect(html.hasAttribute("data-intro")).toBe(false);
+  });
+
+  it("a press skips, and the overlay stays to catch the click that follows", () => {
+    html.setAttribute("data-intro", "play");
+    mount();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(events.at(-1)).toEqual({ type: "intro:end", reason: "skip" });
+    vi.advanceTimersByTime(100);
+    expect(html.getAttribute("data-intro")).toBe("play");
+    window.dispatchEvent(new MouseEvent("click"));
+    vi.advanceTimersByTime(0);
+    expect(html.hasAttribute("data-intro")).toBe(false);
+  });
+
+  it("never skips on scroll or wheel", () => {
+    html.setAttribute("data-intro", "play");
+    mount();
+    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("wheel"));
+    expect(events.map((e) => e.type)).toEqual(["intro:start"]);
+  });
+
+  it("ends only once", () => {
+    html.setAttribute("data-intro", "play");
+    const { controller } = mount();
+    controller.skip();
+    window.dispatchEvent(new KeyboardEvent("keydown"));
+    vi.advanceTimersByTime(9000);
+    expect(events.filter((e) => e.type === "intro:end")).toHaveLength(1);
+  });
+
+  it("intro:replay plays it again without a reload", () => {
+    html.setAttribute("data-intro", "play");
+    mount();
+    vi.advanceTimersByTime(8000);
+    sessionStorage.clear(); // the footer pill clears it first
+    window.dispatchEvent(new Event(INTRO_EVENTS.replay));
+    expect(html.getAttribute("data-intro")).toBe("play");
+    expect(sessionStorage.getItem(INTRO_SEEN_KEY)).toBe("1");
+    expect(window.scrollTo).toHaveBeenCalled();
+    expect(events.map((e) => e.type)).toEqual([
+      "intro:start",
+      "intro:end",
+      "intro:start",
+    ]);
+  });
+
+  it("does not replay when motion is reduced", () => {
+    media.setMatches("(prefers-reduced-motion: reduce)", true);
+    mount();
+    window.dispatchEvent(new Event(INTRO_EVENTS.replay));
+    expect(html.hasAttribute("data-intro")).toBe(false);
+    expect(events).toEqual([]);
+  });
+
+  it("skips when reduced motion is switched on mid-play", () => {
+    html.setAttribute("data-intro", "play");
+    mount();
+    media.setMatches("(prefers-reduced-motion: reduce)", true);
+    expect(events.at(-1)).toEqual({ type: "intro:end", reason: "skip" });
+  });
+
+  it("tears down silently (React StrictMode remounts it)", () => {
+    html.setAttribute("data-intro", "play");
+    const { controller } = mount();
+    controller.destroy();
+    window.dispatchEvent(new KeyboardEvent("keydown"));
+    vi.advanceTimersByTime(9000);
+    expect(events.map((e) => e.type)).toEqual(["intro:start"]);
+  });
+});
+
+describe("<Intro>", () => {
+  it("renders the reel, the readout and a hidden-from-AT stage", () => {
+    const { container } = render(<Intro projectCount={3} />);
+    const root = container.querySelector("[data-intro-root]")!;
+    expect(root).toHaveAttribute("data-intro", "");
+    expect(root.querySelector("[data-intro-stage]")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(root.querySelectorAll("figure")).toHaveLength(INTRO_SHOTS.length);
+    expect(root.textContent).toContain("Loading 3 projects");
+    for (const shot of INTRO_SHOTS) {
+      expect(root.textContent).toContain(shot.verb);
+      expect(root.textContent).toContain(shot.line);
+    }
+  });
+
+  it("says project, not projects, for one", () => {
+    const { container } = render(<Intro projectCount={1} />);
+    expect(container.textContent).toContain("Loading 1 project");
+    expect(container.textContent).not.toContain("1 projects");
+  });
+
+  it("lazy-loads the reel: only shot 1 asks for high priority", () => {
+    const { container } = render(<Intro projectCount={3} />);
+    const imgs = [...container.querySelectorAll("img")];
+    expect(imgs.every((i) => i.getAttribute("loading") === "lazy")).toBe(true);
+    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual([
+      "high",
+      "low",
+      "low",
+      "low",
+      "low",
+    ]);
+    expect(imgs.every((i) => i.alt === "")).toBe(true);
+  });
+
+  it("puts SKIP and the live region outside the aria-hidden stage", () => {
+    html.setAttribute("data-intro", "play");
+    const { container, getByRole } = render(<Intro projectCount={3} />);
+    const skip = getByRole("button", { name: "Skip intro" });
+    expect(skip.closest("[aria-hidden]")).toBeNull();
+    const status = container.querySelector('[role="status"]')!;
+    expect(status.closest("[aria-hidden]")).toBeNull();
+    expect(status.textContent).toBe(INTRO_LIVE_TEXT);
+    act(() => skip.click());
+    expect(status.textContent).toBe("");
+  });
+});
