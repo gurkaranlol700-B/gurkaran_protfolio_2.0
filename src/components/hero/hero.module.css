@@ -2,15 +2,19 @@
  * gutters and floor padding HeroLayout expects, the grid behind the robot. */
 
 .root {
-  /* room above the headline for the site nav (the /specimen nav row:
-   * 24px padding + a 44px row); 0 where the nav takes its own room */
+  /* the sticky nav floats over the top 68px (Nav.module.css: 24px + a 44px
+   * row, taking no room), as on the /specimen stage */
   --hero-top: calc(var(--space-6) + 44px);
+  /* the next panel's rounded top (PanelSlide) slides over the bottom 24px:
+   * the floor and the meta line sit above it, the floor fade runs under it */
+  --hero-under: var(--radius-lg);
+  --hero-bleed-bottom: calc(var(--space-8) + var(--hero-under));
 
   position: relative;
   isolation: isolate;
   display: grid;
   height: clamp(620px, 100svh, 1000px);
-  padding: var(--hero-top) var(--gutter) var(--space-8);
+  padding: var(--hero-top) var(--gutter) var(--hero-bleed-bottom);
   /* the robot's lower legs run into the floor; nothing scrolls sideways */
   overflow: hidden;
 }

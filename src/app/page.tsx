@@ -1,4 +1,4 @@
-import { HeroLayout } from "@/components/hero/HeroLayout";
+import { Hero } from "@/components/hero/Hero";
 import { Footer } from "@/components/shell/Footer";
 import { Nav } from "@/components/shell/Nav";
 import { PanelSlide } from "@/components/shell/PanelSlide";
@@ -7,12 +7,6 @@ import { SmoothScroll } from "@/components/shell/SmoothScroll";
 import { sceneOf, slidesOver } from "@/components/shell/scenes";
 
 import styles from "./page.module.css";
-
-/**
- * Temporary hero copy (owner's option B, 2026-11-01). Task 7 moves it into
- * content/site.ts (`hero.line1` / `hero.line2`) and replaces the hero slot.
- */
-const HERO_LINES = ["Code, games,", "agents, 3D"] as const;
 
 /** The scenes still to come, as honest placeholders (all land in Phase 4). */
 const PLACEHOLDERS = [
@@ -29,14 +23,11 @@ export default function Home() {
     <SmoothScroll>
       <Nav />
       <main id="main" tabIndex={-1} className={styles.main}>
-        {/* The hero slot: Task 7 replaces its contents. The h1 is the LCP. */}
-        <PanelSlide
-          id="top"
-          scene={sceneOf("top")}
-          data-slot="hero"
-          className={styles.hero}
-        >
-          <HeroLayout headline={HERO_LINES} />
+        {/* The hero (copy from content/site.ts): it sizes itself to the
+            first screen, under the floating nav and over the next panel's
+            rounded top. Its h1 paints first, at full opacity. */}
+        <PanelSlide id="top" scene={sceneOf("top")} data-slot="hero">
+          <Hero />
         </PanelSlide>
 
         {PLACEHOLDERS.map(({ id, title, phase }) => (

@@ -27,8 +27,10 @@ export type HeroProps = {
  * line 2 but are transparent around the figure, and absolutely placed, so
  * the 3D mounting later shifts nothing.
  *
- * It sizes itself to the first screen; the space above the headline for the
- * site nav is --hero-top (set it to 0 where the nav takes its own room).
+ * It sizes itself to the first screen of the home page's #top panel: the
+ * sticky nav floats over its top (--hero-top, 68px) and the next panel's
+ * rounded top slides over its bottom (--hero-under, 24px); both are CSS
+ * variables on the root (hero.module.css) for any other page.
  */
 export function Hero({ copy = site.hero, className }: HeroProps) {
   if (!copy) {

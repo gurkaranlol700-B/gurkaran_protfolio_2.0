@@ -12,8 +12,8 @@ import sharp from "sharp";
 //
 // Build first (`npm run build`): Playwright serves out/.
 
-/** Where the hero lives until it moves into the home page's #top slot. */
-const ROUTE = "/qa-hero/";
+/** The hero is the home page's #top panel. */
+const ROUTE = "/";
 
 const POSTER = path.join(process.cwd(), "public/media/hero/robot-poster.webp");
 const QA_DIR = path.join(process.cwd(), "qa/phase-2/task-7");

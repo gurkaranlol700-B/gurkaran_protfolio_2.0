@@ -3,18 +3,6 @@
   outline: none;
 }
 
-/*
- * The hero slot. Sized and padded like the approved /specimen stage: the
- * sticky nav floats over its top 68px (Nav.module.css), so it pads by that.
- * HeroLayout fills it; isolation keeps HeroLayout's layers inside.
- */
-.hero {
-  display: grid;
-  isolation: isolate;
-  min-height: clamp(620px, 100svh, 1000px);
-  padding: calc(var(--space-6) + 44px) var(--gutter) var(--space-8);
-}
-
 /* --- placeholder scenes (Phase 4 fills them) ------------------------------- */
 
 .scene,

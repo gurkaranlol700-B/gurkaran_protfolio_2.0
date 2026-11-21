@@ -7,8 +7,8 @@ import sharp from "sharp";
 // one: see GPU_ARGS); WebKit checks layout only. Build first: Playwright
 // serves out/ with the production headers (CSP included).
 
-/** Where the hero lives until it moves into the home page's #top slot. */
-const ROUTE = "/qa-hero/";
+/** The hero is the home page's #top panel. */
+const ROUTE = "/";
 const STAGE = "[data-robot-stage]";
 const QA_DIR = path.join(process.cwd(), "qa/phase-2/task-7");
 const KEYS_HINT = "Use left and right arrow keys to turn the robot.";
@@ -157,6 +157,15 @@ async function scrollNudge(page: Page) {
 }
 
 const shot = (name: string) => path.join(QA_DIR, name);
+
+/** Press Tab until `target` has focus, as a keyboard user gets there. */
+async function tabTo(page: Page, target: Locator) {
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  throw new Error("Tab never reached the robot stage");
+}
 
 // ---------------------------------------------------------------------------
 // Chromium: the live robot.
@@ -308,9 +317,8 @@ test.describe("robot hero (chromium)", () => {
     );
     await expect(stage).toHaveAccessibleDescription(KEYS_HINT);
 
-    // the first stop on this page (the HUD and h1 are not focusable)
-    await page.keyboard.press("Tab");
-    await expect(stage).toBeFocused();
+    // reached with Tab, after the skip link and the nav
+    await tabTo(page, stage);
     await expect(stage).toHaveCSS("outline-style", "solid");
 
     await expect(stage).toHaveAttribute("data-yaw", "0.00");
@@ -339,8 +347,7 @@ test.describe("robot hero (chromium)", () => {
 
     // Last input: a nudge. The pose is held 2.5 s without a moving frame
     // (one timer, not identical frames), then it eases back and settles.
-    await page.keyboard.press("Tab");
-    await expect(stage).toBeFocused();
+    await tabTo(page, stage);
     // Installed before the key is pressed; t0 is the keydown itself.
     await stage.evaluate(
       (el, limit) => {
@@ -433,14 +440,21 @@ test.describe("robot hero (chromium)", () => {
     const stage = page.locator(STAGE);
     await expect(stage).toHaveCSS("cursor", "grab");
 
-    // follow: the pointer far right turns it towards the pointer (≤ 0.11 rad)
+    // follow: the pointer far right turns it towards the pointer (≤ 0.11 rad);
+    // a software rasteriser has no ambient motion, so it stays put there
+    const gpu = (await rasteriser(stage)) === "gpu";
     await page.mouse.move(1380, 300, { steps: 4 });
-    await expect
-      .poll(async () => Number(await stage.getAttribute("data-yaw")))
-      .toBeGreaterThan(0.05);
-    expect(Number(await stage.getAttribute("data-yaw"))).toBeLessThanOrEqual(
-      0.11
-    );
+    if (gpu) {
+      await expect
+        .poll(async () => Number(await stage.getAttribute("data-yaw")))
+        .toBeGreaterThan(0.05);
+      expect(Number(await stage.getAttribute("data-yaw"))).toBeLessThanOrEqual(
+        0.11
+      );
+    } else {
+      await page.waitForTimeout(500);
+      await expect(stage).toHaveAttribute("data-yaw", "0.00");
+    }
 
     // drag left by 100 px: about -0.8 rad (0.008 rad per px)
     const box = (await stage.boundingBox())!;
