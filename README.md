@@ -69,6 +69,94 @@ root; it is git-ignored, so it never ends up in a commit.
 A git hook (Husky) runs formatting, related tests and a type check before each
 commit, so broken code is caught before it is saved to history.
 
+## Adding a project
+
+Each project on the site is one Markdown file, `content/projects/<slug>.md`.
+A **slug** is the project's short web name (`classic-snake`), used in its
+page address. The file has two parts. The **frontmatter** sits between the
+`---` lines: title, date, stack, cover and so on, checked against
+`src/lib/schema.ts`. Below it is the **body**: four short sections (What it
+is, What I built, The hard part, Result).
+
+### The easy way: ask Claude
+
+Open the project's own folder in Claude Code and say **"add this to my
+portfolio"** (or type `/portfolio-add`). The skill lives in your user folder,
+`~/.claude/skills/portfolio-add/`, so it works from any project. It asks you
+four things (category code, visibility, start month, featured/flagship),
+writes the text from the project's real files, makes a cover, runs the
+script below and shows you the result. Nothing is committed or pushed until
+you say yes.
+
+### What the script does
+
+`scripts/add-project.ts` does the actual work, in this order:
+
+1. **Checks the portfolio is clean** (no uncommitted changes) and runs
+   `git pull --ff-only` so you start from the latest version. It skips the
+   pull while the repo has no GitHub remote yet.
+2. **Reads the project**: its README, `package.json` / `pyproject.toml` /
+   `requirements.txt`, the file types, its git remote and its memory note.
+   From those it proposes a title, a one-line summary, a stack and the
+   GitHub repo. It removes "from scratch" and "by hand" from README text,
+   and leaves out any README line that trips the privacy check.
+3. **Writes `content/projects/<slug>.md`.** The body is either a file you
+   pass with `--body`, or a skeleton made of the README's facts plus lines
+   starting `TODO(portfolio-add)` where words are still needed. It never
+   makes facts up.
+4. **Makes the cover.** It adds the slug to the media pipeline's list
+   (`scripts/lib/media/project-meta.ts`), puts your screenshot (`--cover`)
+   or a drawn typographic card in `media-src/<slug>/`, and runs
+   `scripts/media.ts` to produce `public/media/<slug>/`.
+5. **Runs `check:content`** with the real name denylist, then the build.
+6. **Prints the diff and the exact paths to stage.** It never commits.
+
+If step 4 or 5 fails, it undoes everything it wrote, so you can fix the
+problem and run it again.
+
+### Run it yourself
+
+Run these from the portfolio folder. `PII_DENYLIST` points at your private
+name list, so names are checked (the script refuses to write without it):
+
+```bash
+# 1. look first: shows everything it would do, writes nothing
+PII_DENYLIST=.pii-denylist npx tsx scripts/add-project.ts \
+  --from ../snake-game --code game --visibility public --dry-run
+
+# 2. the real run (with your finished body text and a screenshot)
+PII_DENYLIST=.pii-denylist npx tsx scripts/add-project.ts \
+  --from ../snake-game --code game --visibility public \
+  --body draft.md --cover shot.png --alt "The board mid-game"
+
+# 3. after editing the entry by hand, check it again
+PII_DENYLIST=.pii-denylist npx tsx scripts/add-project.ts --recheck classic-snake
+```
+
+(In PowerShell, set the variable first: `$env:PII_DENYLIST=".pii-denylist"`.)
+`npx tsx scripts/add-project.ts --help` lists every option.
+
+**Visibility** decides what the site shows:
+
+- `public`: the card, the page, and links to the repo and the live site.
+- `no-link`: the card and the page, but no links. The script also refuses
+  copy that names a URL or the repo. This is the default.
+- `hidden`: never on the site, and it gets no cover. Anyone who can read
+  the repo can still read the file, so keep it short.
+
+**How it ends:**
+
+- `READY`: every check passed.
+- `NOT READY` (exit code 3): the entry was written but still has TODO lines.
+  Fill each one with facts from the project's files, then run `--recheck`.
+- `REFUSED` (exit code 2): nothing was touched, for example because the slug
+  is already taken or the portfolio has uncommitted changes.
+
+To commit, stage only the paths it printed, then commit and push:
+`git add -- content/projects/<slug>.md public/media/<slug> public/media/covers.json scripts/lib/media/project-meta.ts`,
+then `git commit -m "feat(content): add <slug> project"`. Once the repo is
+connected to Netlify, a push redeploys the site.
+
 ## Automation
 
 Two things run by themselves once the repo is on GitHub and Netlify: a nightly
