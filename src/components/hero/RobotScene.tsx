@@ -2,7 +2,7 @@
 
 import { useGLTF } from "@react-three/drei/core/Gltf";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Group, Material, Mesh, Object3D, WebGLRenderer } from "three";
 
 import { useStageSettings } from "@/components/three/stage-context";
@@ -101,8 +101,16 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
   const body = useRef<Group>(null);
   const timers = useRef<Timers>({ breath: 0, hold: 0 });
   const moving = useRef(false);
+  const onScreen = useRef(active);
 
   useEffect(() => driver.attach(invalidate), [driver, invalidate]);
+
+  // A frame requested just before the stage left the screen still draws (R3F
+  // renders pending frames even in "never"): it must see onScreen false, so
+  // the ref is synced before the browser can run one.
+  useLayoutEffect(() => {
+    onScreen.current = active;
+  }, [active]);
 
   // Off-screen: Stage stops the loop; say so, and drop the pending wake-ups.
   useEffect(() => {
@@ -134,14 +142,17 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
     pose(body.current, rig, materials, driver, now, breathes);
 
     const t = timers.current;
-    const isMoving = driver.isMoving(now);
+    const awake = onScreen.current && !document.hidden;
+    const isMoving = awake && driver.isMoving(now);
     window.clearTimeout(t.breath);
     t.breath = 0;
-    if (isMoving) {
+    if (!awake) {
+      clearTimers(t);
+    } else if (isMoving) {
       window.clearTimeout(t.hold);
       t.hold = 0;
       invalidate();
-    } else if (!document.hidden) {
+    } else {
       const holdEnd = driver.holdEnd(now);
       if (holdEnd !== null && !t.hold) {
         t.hold = window.setTimeout(() => {
@@ -156,9 +167,7 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
         }, BREATH_FRAME_MS);
       }
     }
-    driver.frameDrawn(
-      isMoving ? "moving" : document.hidden ? "paused" : "idle"
-    );
+    driver.frameDrawn(isMoving ? "moving" : awake ? "idle" : "paused");
     if (isMoving !== moving.current) {
       moving.current = isMoving;
       onMovingChange(isMoving);
