@@ -1,0 +1,61 @@
+/* The model stage: a 4:3 box (the posters' aspect, so the poster and the live
+ * canvas frame the model identically) and a mono hint line under it. */
+
+.root {
+  position: relative;
+  width: 100%;
+}
+
+/* Size: StageShell's default (full width at the poster's aspect, 4:3). */
+.stage {
+  border-radius: 2px;
+}
+
+/* Only a live stage is focusable (tabIndex 0): ink ring on light scenes,
+ * coral on dark, via the --focus token. */
+.stage:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.stage[data-status="ready"] {
+  cursor: grab;
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  min-height: calc(var(--text-hud) * var(--leading-hud));
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--fg-muted);
+  opacity: 0;
+}
+
+.hint[data-visible] {
+  opacity: 1;
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.keyHint {
+  display: none;
+}
+
+/* Keyboard users see the keys while the stage has keyboard focus. */
+.root:has(.stage:focus-visible) .pointerHint {
+  display: none;
+}
+
+.root:has(.stage:focus-visible) .keyHint {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint[data-visible] {
+    transition: none;
+  }
+}
