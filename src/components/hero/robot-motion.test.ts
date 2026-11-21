@@ -206,6 +206,29 @@ describe("RobotDriver", () => {
     expect(seen.at(-1)).toMatchObject({ mode: "paused", frames: 0 });
   });
 
+  it("without ambient motion it ignores the pointer, back at its pose; keys still turn it", () => {
+    const driver = new RobotDriver();
+    const wake = vi.fn();
+    driver.attach(wake);
+    driver.look(0.5, { x: 1, y: 0 });
+    expect(driver.state.followTarget).toBeCloseTo(0.11);
+
+    driver.setAmbient(false);
+    expect(driver.state.followTarget).toBe(0);
+    expect(driver.gaze).toBeNull();
+    wake.mockClear();
+    driver.look(0.5, { x: 1, y: 0 });
+    driver.lookAway();
+    expect(wake).not.toHaveBeenCalled();
+    expect(driver.state.followTarget).toBe(0);
+    driver.setAmbient(false); // already off: nothing to do
+    expect(wake).not.toHaveBeenCalled();
+
+    driver.nudge(NUDGE_RAD, 0);
+    expect(driver.state.yaw).toBeCloseTo(NUDGE_RAD);
+    expect(wake).toHaveBeenCalledTimes(1);
+  });
+
   it("a stale detach does not unhook a newer scene", () => {
     const driver = new RobotDriver();
     const first = driver.attach(() => {});

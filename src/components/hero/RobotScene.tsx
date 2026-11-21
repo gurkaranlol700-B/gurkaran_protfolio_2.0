@@ -41,8 +41,9 @@ function dressRobot(scene: Object3D, materials: RobotMaterials): Rig {
 
 /**
  * WebGL drawn on the CPU (SwiftShader, llvmpipe, Microsoft Basic Render
- * Driver): a frame of this scene costs ~200 ms there, so the cosmetic idle
- * breath would keep a core busy. Such a device only draws on change.
+ * Driver): a frame of this scene costs ~200 ms there, so ambient motion (the
+ * idle breath, pointer follow and gaze) would keep a core busy and starve
+ * the page's smooth scroll. Such a device draws only for drag and keys.
  */
 export function isSoftwareRenderer(gl: WebGLRenderer): boolean {
   const context = gl.getContext();
@@ -59,11 +60,11 @@ function pose(
   materials: RobotMaterials,
   driver: RobotDriver,
   now: number,
-  breathes: boolean
+  ambient: boolean
 ) {
   body.rotation.y = driver.state.yaw;
   rig.head?.rotation.set(driver.head.pitch, driver.head.yaw, 0);
-  materials.core.emissiveIntensity = breathes ? breath(now) : BREATH_MAX;
+  materials.core.emissiveIntensity = ambient ? breath(now) : BREATH_MAX;
 }
 
 type Timers = { breath: number; hold: number };
@@ -84,9 +85,10 @@ export type RobotSceneProps = {
 /**
  * The robot, on demand: it draws a frame only when something changed. While
  * it moves (follow, drag, inertia, head turn) it asks for the next frame;
- * once settled only the core's breath is drawn, at most 30 fps (not at all
- * on a software rasteriser); a held pose sleeps until one timer at the end
- * of the hold; off-screen or in a hidden tab nothing is drawn at all.
+ * once settled only the core's breath is drawn, at most 30 fps; a held pose
+ * sleeps until one timer at the end of the hold; off-screen or in a hidden
+ * tab nothing is drawn at all. On a software rasteriser there is no ambient
+ * motion (no breath, no pointer follow): it draws for drag and keys only.
  */
 export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
   const { scene } = useGLTF(ROBOT_URL, false, true);
@@ -96,7 +98,7 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
 
   const invalidate = useThree((s) => s.invalidate);
   const gl = useThree((s) => s.gl);
-  const breathes = useMemo(() => !isSoftwareRenderer(gl), [gl]);
+  const ambient = useMemo(() => !isSoftwareRenderer(gl), [gl]);
   const { active } = useStageSettings();
   const body = useRef<Group>(null);
   const timers = useRef<Timers>({ breath: 0, hold: 0 });
@@ -104,6 +106,7 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
   const onScreen = useRef(active);
 
   useEffect(() => driver.attach(invalidate), [driver, invalidate]);
+  useEffect(() => driver.setAmbient(ambient), [driver, ambient]);
 
   // A frame requested just before the stage left the screen still draws (R3F
   // renders pending frames even in "never"): it must see onScreen false, so
@@ -139,7 +142,7 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
     if (!body.current) return;
     const now = performance.now();
     driver.advance(now);
-    pose(body.current, rig, materials, driver, now, breathes);
+    pose(body.current, rig, materials, driver, now, ambient);
 
     const t = timers.current;
     const awake = onScreen.current && !document.hidden;
@@ -160,7 +163,7 @@ export function RobotScene({ driver, onMovingChange }: RobotSceneProps) {
           invalidate();
         }, holdEnd - now);
       }
-      if (breathes) {
+      if (ambient) {
         t.breath = window.setTimeout(() => {
           t.breath = 0;
           invalidate();

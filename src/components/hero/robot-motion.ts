@@ -139,6 +139,7 @@ export class RobotDriver {
   head: Head = { yaw: 0, pitch: 0 };
   gaze: Gaze = null;
 
+  private ambient = true;
   private lastStepAt: number | null = null;
   private frames = 0;
   private mode: RenderMode = "paused";
@@ -176,6 +177,7 @@ export class RobotDriver {
    * follow), `gaze` where it is relative to the head (head turn).
    */
   look(nx: number, gaze: Gaze): void {
+    if (!this.ambient) return;
     this.state = pointerFollow(this.state, nx);
     this.gaze = gaze;
     this.wake();
@@ -183,8 +185,26 @@ export class RobotDriver {
 
   /** The pointer left the page: face forward again. */
   lookAway(): void {
+    if (!this.ambient) return;
     this.state = pointerFollow(this.state, 0);
     this.gaze = null;
+    this.wake();
+  }
+
+  /**
+   * Ambient motion (pointer follow and gaze) on or off. The scene turns it
+   * off on a software rasteriser, where each frame costs ~200 ms: a mouse
+   * merely crossing the page must not keep it drawing (it starved the page's
+   * own smooth scroll). Drag and keys still turn the robot. Turning it off
+   * also sends the robot back to its pose.
+   */
+  setAmbient(on: boolean): void {
+    if (on === this.ambient) return;
+    if (!on) {
+      this.state = pointerFollow(this.state, 0);
+      this.gaze = null;
+    }
+    this.ambient = on;
     this.wake();
   }
 
