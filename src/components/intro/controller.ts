@@ -186,7 +186,10 @@ export function mountIntro(
       });
       return;
     }
-    const ancestorScale = from.offsetWidth > 0 ? a.width / from.offsetWidth : 1;
+    // the unrounded layout width (offsetWidth rounds 21.6px to 22: a 2%
+    // error over a 1100px flight)
+    const layoutWidth = parseFloat(win.getComputedStyle(from).width);
+    const ancestorScale = layoutWidth > 0 ? a.width / layoutWidth : 1;
     const { x, y, scale } = flipDelta(a, b, ancestorScale);
     flight = from.animate(
       [
@@ -197,12 +200,14 @@ export function mountIntro(
     );
   }
 
+  // The door's ::after edge glow starts with it and reports the door as its
+  // target too: only the element's own animation counts, and only once.
   function onAnimationStart(event: AnimationEvent) {
-    if (event.target === door()) fly();
+    if (event.target === door() && !event.pseudoElement && !flight) fly();
   }
 
   function onAnimationEnd(event: AnimationEvent) {
-    if (event.target !== root) return;
+    if (event.target !== root || event.pseudoElement) return;
     finish("complete");
     release();
   }
@@ -210,7 +215,7 @@ export function mountIntro(
   function onAnimationCancel(event: AnimationEvent) {
     // the root's animation is cancelled when the overlay is taken down,
     // e.g. reduced motion switched on mid-play (CSS hides it)
-    if (event.target === root) finish("complete");
+    if (event.target === root && !event.pseudoElement) finish("complete");
   }
 
   function replay() {
@@ -219,11 +224,12 @@ export function mountIntro(
     release();
     // flush style with the overlay down, so its animations restart
     void win.getComputedStyle(root).display;
-    // the doors open on the hero, and the dot lands on a nav dot in view;
-    // through Lenis when it runs (it would ease a native jump back)
-    const lenis = getEngine()?.lenis;
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-    else win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // The doors open on the hero, and the dot lands on a nav dot in view.
+    // Jump natively, then tell Lenis: its scrollTo is a no-op when it still
+    // thinks it is at the target (it learns of native scrolls a frame late),
+    // and a smooth scroll it is running would otherwise pull the page back.
+    win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    getEngine()?.lenis.scrollTo(0, { immediate: true, force: true });
     // intro-seen stays as the REPLAY pill left it (cleared): the next home
     // load plays it again, and the head script marks the session then
     html.setAttribute("data-intro", "play");
