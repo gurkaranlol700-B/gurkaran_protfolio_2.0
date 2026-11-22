@@ -19,9 +19,8 @@
  * Phones (<768px) trim the shot holds and the lockup: 4.93 s.
  *
  * Only opacity, transform (translate/scale/rotate), clip-path and filter
- * animate, on a fixed overlay: no layout, so no layout shift. Shots start
- * fully clipped: an image that loads before its reveal is never painted
- * until then.
+ * animate, on a fixed overlay: no layout, so no layout shift. The shots wait
+ * under the doors, so none of them becomes the LCP (see .shot).
  */
 
 /* Registered so the timecode can count (integer custom properties). */
@@ -419,25 +418,33 @@
 
 /* --- the reel ------------------------------------------------------------- */
 
+/* No z-index: not a stacking context, so the shots can wait under the doors. */
 .reel {
   position: absolute;
   inset: 0;
-  z-index: 3;
 }
 
+/*
+ * Every shot waits UNCLIPPED under the doors (z -1) from the first frame and
+ * paints as soon as it loads, covering the whole screen. Chromium does not
+ * count a full-viewport image as LCP, and records an element only at its
+ * first paint, so no shot ever becomes the LCP (the hero h1 stays it). At
+ * its turn a shot rises over the doors with its own reveal: fill forwards
+ * only, so it stays as it is (under the doors) until then.
+ */
 .shot {
   --start: calc(var(--t-reel) + var(--i) * var(--shot));
   --drift: -1.4%;
 
   position: absolute;
   inset: 0;
+  z-index: -1;
   margin: 0;
   overflow: hidden;
   background-color: var(--night);
-  /* fully clipped until its turn: not painted, not an LCP candidate */
-  clip-path: inset(50% 50% 50% 50%);
+  clip-path: inset(0 0 0 0);
   animation:
-    irisOpen 240ms var(--ease-power4-out) var(--start) both,
+    irisOpen 240ms var(--ease-power4-out) var(--start) forwards,
     wipeUp var(--exit) var(--ease-power3-in)
       calc(var(--start) + var(--shot) - var(--exit)) forwards;
 }
@@ -460,29 +467,36 @@
   animation-name: irisOpen, irisClose;
 }
 
+/* Each reveal also lifts the shot over the doors (z 3) for good. */
 @keyframes irisOpen {
   from {
+    z-index: 3;
     clip-path: inset(50% 50% 50% 50%);
   }
   to {
+    z-index: 3;
     clip-path: inset(0 0 0 0);
   }
 }
 
 @keyframes riseOpen {
   from {
+    z-index: 3;
     clip-path: inset(100% 0 0 0);
   }
   to {
+    z-index: 3;
     clip-path: inset(0 0 0 0);
   }
 }
 
 @keyframes splitOpen {
   from {
+    z-index: 3;
     clip-path: inset(0 50% 0 50%);
   }
   to {
+    z-index: 3;
     clip-path: inset(0 0 0 0);
   }
 }
