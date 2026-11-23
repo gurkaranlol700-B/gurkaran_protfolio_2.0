@@ -1,4 +1,6 @@
+import { ShippedTicker } from "@/components/feed/ShippedTicker";
 import { HeroLayout } from "@/components/hero/HeroLayout";
+import { Services } from "@/components/services/Services";
 import { Footer } from "@/components/shell/Footer";
 import { Nav } from "@/components/shell/Nav";
 import { PanelSlide } from "@/components/shell/PanelSlide";
@@ -20,8 +22,6 @@ const PLACEHOLDERS = [
   { id: "timeline", title: "Where I’ve been", phase: 4 },
   { id: "work", title: "Selected work", phase: 4 },
   { id: "works", title: "Works ’26", phase: 4 },
-  { id: "studio", title: "Studio", phase: 4 },
-  { id: "ticker", title: "Recently shipped", phase: 4 },
 ] as const;
 
 export default function Home() {
@@ -45,7 +45,7 @@ export default function Home() {
             id={id}
             scene={sceneOf(id)}
             slide={slidesOver(id)}
-            className={id === "ticker" ? styles.band : styles.scene}
+            className={styles.scene}
             aria-labelledby={`${id}-title`}
           >
             <h2 id={`${id}-title`} className={styles.title}>
@@ -54,6 +54,9 @@ export default function Home() {
             <p className={styles.coming}>{`Coming in phase ${phase}`}</p>
           </PanelSlide>
         ))}
+
+        <Services />
+        <ShippedTicker />
       </main>
       <Footer />
       <SceneRail />
