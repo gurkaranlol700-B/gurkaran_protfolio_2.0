@@ -1,0 +1,36 @@
+/*
+ * The archive panel. The sticky nav floats over its top 68px
+ * (Nav.module.css), so the header starts below it.
+ */
+.archive {
+  padding: calc(var(--space-6) + 44px + var(--space-16)) var(--gutter)
+    var(--section-pad);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+
+.meta {
+  color: var(--fg-muted);
+}
+
+/* The page's one huge word, ending in the coral dot like every headline. */
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-display);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.dot {
+  --dot-size: 0.15em;
+  --dot-gap: 0.04em;
+}
