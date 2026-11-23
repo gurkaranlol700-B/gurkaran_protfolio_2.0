@@ -1,0 +1,18 @@
+/* Rows are divided by hairlines, with one closing the list. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.item {
+  border-top: 1px solid var(--rule);
+}
+
+.empty {
+  margin: 0;
+  padding-block: var(--space-8);
+  border-block: 1px solid var(--rule);
+  color: var(--fg-muted);
+}

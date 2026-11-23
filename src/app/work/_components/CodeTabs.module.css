@@ -1,0 +1,9 @@
+/* 20px between wrapped rows keeps the pills' 44px targets apart. */
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
