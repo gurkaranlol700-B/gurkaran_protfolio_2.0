@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { toPublic, validateProjectFile } from "../../../src/lib/content-core";
@@ -17,6 +15,7 @@ import {
   registerMediaProject,
   repoMentions,
   reviewAgainstExisting,
+  type CopyContext,
   type EntryInput,
   type ExistingEntry,
 } from "./entry";
@@ -72,15 +71,30 @@ describe("buildEntryFile", () => {
   });
 
   it.each(["no-link", "hidden"] as const)(
-    "omits the repo and every link for %s entries, even when given them",
+    "keeps the internal repo key but omits every link for %s entries, even when given them",
     (visibility) => {
       const raw = buildEntryFile(input(visibility));
       const p = parse(raw);
+      expect(p.repo).toBe("gurkaranlol800-oss/classic-snake");
       expect(p.links).toBeUndefined();
-      expect(p.repo).toBeUndefined();
-      expect(raw).not.toMatch(/github\.com|example\.com|^repo:|^links:/m);
+      expect(raw).not.toMatch(/github\.com|example\.com|^links:/m);
+      // the key never reaches the site, and the copy checks still pass
+      expect(toPublic([p]).every((x) => !("repo" in x))).toBe(true);
+      expect(privacyProblems(raw, visibility, [], REPO)).toEqual([]);
     }
   );
+
+  it("still flags a no-link body that names the repo, with the key present", () => {
+    const raw = buildEntryFile(
+      input("no-link", {
+        body: "The code is in gurkaranlol800-oss/classic-snake.",
+      })
+    );
+    expect(raw).toMatch(/^repo: /m);
+    expect(privacyProblems(raw, "no-link", [], REPO)).toEqual([
+      expect.stringMatching(/names the project's repo/),
+    ]);
+  });
 
   it("gives hidden entries the placeholder cover, and the site never sees them", () => {
     const p = parse(buildEntryFile(input("hidden")));
@@ -291,37 +305,118 @@ describe("privacy", () => {
 });
 
 describe("copyLint", () => {
+  const game = {
+    code: "game" as const,
+    title: "Classic Snake",
+    stack: ["CSS"],
+  };
+  const levels = (text: string, ctx: CopyContext = game) =>
+    copyLint(text, ctx).map((w) => w.level);
+
   it.each([
-    ["I built it from scratch.", /process claim/],
-    ["The textures were drawn by hand.", /process claim/],
-    ["I wrote it with Claude Code.", /AI help/],
+    ["I built it from scratch."],
+    ["The textures were drawn by hand."],
+    ["A hand-built engine."],
+    ["I rebuilt the level from memory."],
+    ["I wrote it with Claude Code."],
+    ["ChatGPT wrote the shaders."],
+    ["An AI-assisted rewrite of the menu."],
+    ["Made with the help of AI."],
+    ["A weekend of vibe coding."],
+    ["Co-Authored-By: someone"],
+  ])("stops on %j", (text) => {
+    expect(levels(text)).toContain("stop");
+  });
+
+  it.each([
     ["Fast — and small.", /em dash/],
     ["Boost Channel INC. made it", /INC/],
     ["Rings from ₹4,000.", /price/],
     ["Gurkaran built the engine.", /third person/],
-  ])("flags %j", (text, reason) => {
+  ])("only warns on %j", (text, reason) => {
+    const ws = copyLint(text, game);
+    expect(ws.map((w) => w.level)).toEqual(["warn"]);
+    expect(ws[0].reason).toMatch(reason);
+  });
+
+  it("lets an AI project talk about the AI it uses", () => {
+    const ai = {
+      code: "ai" as const,
+      title: "Custom skills",
+      stack: ["Markdown"],
+    };
+    expect(levels("I tested the skills with Claude Code.", ai)).toEqual([
+      "warn",
+    ]);
+    // a process claim is still a stop, whatever the code
+    expect(levels("Written from scratch.", ai)).toEqual(["stop"]);
+  });
+
+  it("treats an AI tool that is part of the product as the product", () => {
+    const bot = {
+      code: "auto" as const,
+      title: "Study bot",
+      stack: ["Python", "Claude API"],
+    };
+    expect(levels("It answers questions using Claude.", bot)).toEqual(["warn"]);
+    const blender = {
+      code: "auto" as const,
+      title: "Blender MCP",
+      stack: ["Python"],
+    };
+    // naming the AI the product serves is fine; only who-wrote-it phrasing stops
     expect(
-      copyLint(text)
-        .map((w) => w.reason)
-        .join(" ")
-    ).toMatch(reason);
+      levels("An MCP server that lets Claude drive Blender.", blender)
+    ).toEqual(["warn"]);
+    expect(levels("I used no AI-generated pictures.", blender)).toEqual([
+      "warn",
+    ]);
+  });
+
+  it("does not stop on a process phrase that is the product's own name", () => {
+    const zine = {
+      code: "design" as const,
+      title: "Hand-drawn zine",
+      stack: ["Ink"],
+    };
+    expect(levels("Every page is hand-drawn.", zine)).toEqual(["warn"]);
+  });
+
+  it("stops on every AI-help or process phrase without a context", () => {
+    expect(copyLint("I built it with Claude.").map((w) => w.level)).toEqual([
+      "stop",
+    ]);
   });
 
   it("passes plain first-person copy and skips TODO lines", () => {
-    expect(copyLint("I built a snake game that runs on phones.")).toEqual([]);
-    expect(copyLint(`${TODO}: built from scratch?`)).toEqual([]);
+    expect(copyLint("I built a snake game that runs on phones.", game)).toEqual(
+      []
+    );
+    expect(copyLint(`${TODO}: built from scratch?`, game)).toEqual([]);
   });
 
   it("gives line numbers", () => {
-    expect(copyLint("ok\n\nfrom scratch")[0].line).toBe(3);
+    expect(copyLint("ok\n\nfrom scratch", game)[0].line).toBe(3);
   });
 });
 
 describe("registerMediaProject", () => {
-  const meta = readFileSync(
-    path.join(process.cwd(), "scripts", "lib", "media", "project-meta.ts"),
-    "utf8"
-  );
+  /** A small stand-in for scripts/lib/media/project-meta.ts. */
+  const meta = `import type { Code } from "./codes";
+
+export const MEDIA_PROJECTS: readonly MediaProject[] = [
+  { slug: "alpha", code: "web", kind: "photo", title: "Alpha" },
+  {
+    slug: "beta",
+    code: "game",
+    kind: "type",
+    title: "Beta",
+    scene: "night",
+  },
+];
+
+export const MEDIA_SLUGS: readonly string[] = MEDIA_PROJECTS.map((p) => p.slug);
+`;
 
   it("adds the slug at the end of MEDIA_PROJECTS and stays valid TypeScript", () => {
     const out = registerMediaProject(meta, {
@@ -334,12 +429,21 @@ describe("registerMediaProject", () => {
     });
     expect(hasMediaSlug(meta, "snake-remix")).toBe(false);
     expect(hasMediaSlug(out, "snake-remix")).toBe(true);
-    const list = out.slice(out.indexOf("export const MEDIA_PROJECTS"));
-    expect(list.indexOf('slug: "snake-remix"')).toBeLessThan(
-      list.indexOf("\n];")
+    expect(out).toContain(
+      `    scene: "night",
+  },
+  {
+    slug: "snake-remix",
+    code: "game",
+    kind: "type",
+    title: "Snake \\"Remix\\"",
+    stack: "HTML5 Canvas / CSS",
+    scene: "paper",
+  },
+];`
     );
-    expect(list.indexOf('slug: "wukong-exp-dial"')).toBeLessThan(
-      list.indexOf('slug: "snake-remix"')
+    expect(out.indexOf("MEDIA_SLUGS")).toBeGreaterThan(
+      out.indexOf("snake-remix")
     );
     const { diagnostics } = ts.transpileModule(out, {
       reportDiagnostics: true,
@@ -347,15 +451,37 @@ describe("registerMediaProject", () => {
     expect(diagnostics ?? []).toEqual([]);
   });
 
+  it("leaves out stack and scene for a photo cover", () => {
+    const out = registerMediaProject(meta, {
+      slug: "gamma",
+      code: "3d",
+      kind: "photo",
+      title: "Gamma",
+    });
+    const block = out.slice(out.indexOf('slug: "gamma"'), out.indexOf("\n];"));
+    expect(block).not.toMatch(/stack|scene/);
+  });
+
   it("refuses a slug that is already registered", () => {
-    expect(hasMediaSlug(meta, "classic-snake")).toBe(true);
+    expect(hasMediaSlug(meta, "beta")).toBe(true);
     expect(() =>
       registerMediaProject(meta, {
-        slug: "classic-snake",
+        slug: "beta",
         code: "game",
         kind: "type",
         title: "x",
       })
     ).toThrow(/already in MEDIA_PROJECTS/);
+  });
+
+  it("says so when the list is missing", () => {
+    expect(() =>
+      registerMediaProject("export const X = 1;\n", {
+        slug: "a",
+        code: "web",
+        kind: "photo",
+        title: "A",
+      })
+    ).toThrow(/MEDIA_PROJECTS not found/);
   });
 });

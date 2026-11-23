@@ -144,13 +144,38 @@ PII_DENYLIST=.pii-denylist npx tsx scripts/add-project.ts --recheck classic-snak
 - `hidden`: never on the site, and it gets no cover. Anyone who can read
   the repo can still read the file, so keep it short.
 
+Whatever the visibility, the file keeps the GitHub repo's name in a `repo:`
+line when there is one. The site never shows it. It is how the site knows
+the repo already has an entry, so the nightly GitHub sync never adds a
+second, automatic card for it.
+
 **How it ends:**
 
 - `READY`: every check passed.
-- `NOT READY` (exit code 3): the entry was written but still has TODO lines.
-  Fill each one with facts from the project's files, then run `--recheck`.
+- `NOT READY` (exit code 3): the entry was written but needs more work.
+  Either TODO lines are left, or a line says the project was made "from
+  scratch" or "by hand", or that an AI tool helped write it (lines marked
+  `STOP`). Fix each one, then run `--recheck`. Lines marked `!` are
+  warnings, such as an em dash or a price. They don't block the run, but
+  look at each one before you commit.
 - `REFUSED` (exit code 2): nothing was touched, for example because the slug
   is already taken or the portfolio has uncommitted changes.
+- `FAILED` (exit code 1): a step went wrong, and everything the run wrote
+  has been undone.
+
+**If a run is interrupted** (Ctrl+C, or the window closes), the automatic
+undo never runs. The next run will refuse because the portfolio has
+uncommitted changes. To clean up by hand, from the portfolio folder:
+
+1. `git status` lists what the run left behind.
+2. Delete the new files: `content/projects/<slug>.md` and the folder
+   `public/media/<slug>/`.
+3. Put the two shared files back as they were committed:
+   `git checkout -- scripts/lib/media/project-meta.ts public/media/covers.json`.
+4. In `media-src/<slug>/` (not tracked by git), delete the copied cover. If
+   you had put your own cover there, the script kept it as
+   `cover.<ext>.bak`: rename it back to `cover.<ext>`.
+5. Run `git status` again. It should say the working tree is clean.
 
 To commit, stage only the paths it printed, then commit and push:
 `git add -- content/projects/<slug>.md public/media/<slug> public/media/covers.json scripts/lib/media/project-meta.ts`,

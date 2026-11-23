@@ -31,12 +31,9 @@
  */
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
-  copyFileSync,
   existsSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
-  rmSync,
   statSync,
   writeFileSync,
   type Dirent,
@@ -62,6 +59,7 @@ import {
   privacyProblems,
   registerMediaProject,
   reviewAgainstExisting,
+  type CopyContext,
   type ExistingEntry,
   type MediaEntry,
 } from "./lib/add-project/entry";
@@ -76,10 +74,10 @@ import {
   type ReadmeInfo,
   type RemoteRepo,
 } from "./lib/add-project/extract";
+import { COVER_EXTS, Undo, placeCover } from "./lib/add-project/undo";
 import { ACCOUNTS } from "./lib/github/sync";
 import { parseDenylist, scanText } from "./lib/pii";
 
-const COVER_EXTS = ["png", "jpg", "jpeg", "webp"];
 const META_FILE = "scripts/lib/media/project-meta.ts";
 const COVERS_JSON = "public/media/covers.json";
 const STEPS = 6;
@@ -426,12 +424,42 @@ function readExisting(root: string): ExistingEntry[] {
 
 // ------------------------------------------------------------- the checks
 
+/** What keeps an entry from READY: TODO lines and honesty stops. */
+type Blockers = { todos: number; stops: string[] };
+
+/** Copy lint over the summary and the body, split into stops and warnings. */
+function lintCopy(
+  summary: string,
+  body: string,
+  ctx: CopyContext
+): { stops: string[]; warnings: string[] } {
+  const stops: string[] = [];
+  const warnings: string[] = [];
+  const add = (where: string, ws: ReturnType<typeof copyLint>) => {
+    for (const w of ws) {
+      const where1 = where === "summary" ? "summary" : `body line ${w.line}`;
+      (w.level === "stop" ? stops : warnings).push(
+        `copy (${where1}): ${w.reason}`
+      );
+    }
+  };
+  add("summary", copyLint(summary, ctx));
+  add("body", copyLint(body, ctx));
+  return { stops, warnings };
+}
+
+function printBlockers(b: Blockers): void {
+  for (const s of b.stops) say(`  STOP ${s}`);
+  if (b.todos > 0)
+    info(`${b.todos} ${TODO} line(s) to fill before this is ready`);
+}
+
 /** Steps 5 and 6, shared by a fresh add and --recheck. */
 function checkAndReport(
   root: string,
   slug: string,
   deny: Denylist,
-  todos: number,
+  blockers: Blockers,
   first: number
 ): number {
   step(first, "Run check:content (real denylist) and the build");
@@ -497,12 +525,15 @@ function checkAndReport(
       `Suggested commit message: feat(content): ${isNew ? "add" : "update"} ${slug} project`
     );
   }
-  if (todos > 0) {
-    say(
-      `\nNOT READY: ${todos} ${TODO} line(s) left in ${mdRel}.\n` +
-        `Fill each one with facts from the project's files, then run:\n` +
-        `  npx tsx scripts/add-project.ts --recheck ${slug}`
-    );
+  if (blockers.todos > 0 || blockers.stops.length > 0) {
+    say(`\nNOT READY: ${mdRel} needs more work before it can be committed:`);
+    if (blockers.todos > 0) {
+      say(
+        `  - ${blockers.todos} ${TODO} line(s): fill each one with facts from the project's files`
+      );
+    }
+    for (const s of blockers.stops) say(`  - rewrite ${s}`);
+    say(`Then run:\n  npx tsx scripts/add-project.ts --recheck ${slug}`);
     return 3;
   }
   say(
@@ -657,7 +688,7 @@ function add(root: string, opts: Options): number {
     const ext = path.extname(coverSrc).slice(1).toLowerCase();
     if (!existsSync(coverSrc))
       return refuse(`--cover ${coverSrc} does not exist`);
-    if (!COVER_EXTS.includes(ext))
+    if (!(COVER_EXTS as readonly string[]).includes(ext))
       return refuse(`--cover must be ${COVER_EXTS.join("/")} (got .${ext})`);
   } else if (opts.visibility !== "hidden") {
     // a cover someone already put in media-src/<slug>/ must not be drawn over
@@ -739,7 +770,7 @@ function add(root: string, opts: Options): number {
     status,
     visibility: opts.visibility,
     stack,
-    repo: isPublic ? repoKey : undefined,
+    repo: repoKey,
     live: isPublic ? opts.live : undefined,
     cover,
     featured: opts.featured,
@@ -764,8 +795,11 @@ function add(root: string, opts: Options): number {
   say("----- end -----\n");
   if (isPublic && !p.remote)
     info("no GitHub repo found, so the entry has no repo link");
-  if (!isPublic && p.remote)
-    info(`${opts.visibility}: the repo and every link are left out`);
+  if (!isPublic && p.remote) {
+    info(
+      `${opts.visibility}: every link is left out; the repo is kept only as the internal key the site never shows`
+    );
+  }
 
   let mediaEntry: MediaEntry | undefined;
   if (media !== "none") {
@@ -802,15 +836,11 @@ function add(root: string, opts: Options): number {
     info("cover: none (hidden projects get no public media)");
   }
 
-  for (const w of copyLint(summary)) {
-    warnings.push(`copy (summary): ${w.reason}`);
-  }
-  for (const w of copyLint(body)) {
-    warnings.push(`copy (body line ${w.line}): ${w.reason}`);
-  }
-  const todos = countTodos(file);
+  const lint = lintCopy(summary, body, { code: opts.code, title, stack });
+  warnings.push(...lint.warnings);
+  const blockers: Blockers = { todos: countTodos(file), stops: lint.stops };
   for (const w of [...new Set(warnings)]) warn(w);
-  if (todos > 0) info(`${todos} ${TODO} line(s) to fill before this is ready`);
+  printBlockers(blockers);
 
   if (problems.length > 0) {
     console.error(
@@ -833,54 +863,50 @@ function add(root: string, opts: Options): number {
     }
     say("  - run check:content with the real denylist, then the build");
     say("  - print the diff and the paths to stage (it never commits)");
+    if (blockers.todos > 0 || blockers.stops.length > 0) {
+      say(
+        `  - end NOT READY (exit 3): ${blockers.todos} TODO and ${blockers.stops.length} STOP line(s) above need fixing first`
+      );
+    }
     return 0;
   }
 
   // ---- write: from here on, a failure undoes everything
   step(4, "Write the entry and make the cover");
-  const created: string[] = [];
-  const restore: { file: string; text: string | undefined }[] = [];
+  const journal = new Undo();
   const undo = () => {
-    for (const f of created.reverse())
-      rmSync(f, { recursive: true, force: true });
-    for (const r of restore) {
-      if (r.text === undefined) rmSync(r.file, { force: true });
-      else writeFileSync(r.file, r.text);
-    }
+    journal.rollback();
     console.error(
       "Everything this run wrote has been undone; the portfolio is as it was."
     );
   };
   const mdAbs = path.join(root, mdRel);
+  journal.created(mdAbs);
   writeFileSync(mdAbs, file);
-  created.push(mdAbs);
   info(`wrote ${mdRel}`);
 
   if (media !== "none") {
     const metaAbs = path.join(root, META_FILE);
-    const coversAbs = path.join(root, COVERS_JSON);
-    restore.push({ file: coversAbs, text: readIf(coversAbs) });
+    journal.snapshot(path.join(root, COVERS_JSON));
     if (mediaEntry) {
+      journal.snapshot(metaAbs);
       const before = readFileSync(metaAbs, "utf8");
-      restore.push({ file: metaAbs, text: before });
       writeFileSync(metaAbs, registerMediaProject(before, mediaEntry));
       info(`added "${slug}" to MEDIA_PROJECTS`);
     }
     const srcDir = path.join(root, "media-src", slug);
-    if (!existsSync(srcDir)) created.push(srcDir);
-    mkdirSync(srcDir, { recursive: true });
-    for (const ext of COVER_EXTS)
-      rmSync(path.join(srcDir, `cover.${ext}`), { force: true });
     if (existsSync(path.join(srcDir, "crop.json")))
       info(`using media-src/${slug}/crop.json`);
     if (media === "photo") {
-      const dest = path.join(
-        srcDir,
-        `cover${path.extname(coverSrc!).toLowerCase()}`
-      );
-      copyFileSync(coverSrc!, dest);
+      // a cover already there is kept as cover.<ext>.bak, never deleted
+      const { dest, backups } = placeCover(srcDir, coverSrc!, journal);
+      for (const b of backups) {
+        info(`kept the earlier cover as media-src/${slug}/${path.basename(b)}`);
+      }
       info(`copied the cover to media-src/${slug}/${path.basename(dest)}`);
     } else {
+      journal.created(srcDir);
+      journal.snapshot(path.join(srcDir, "cover.png"));
       info(`drawing the typographic cover (render-covers.ts ${slug})`);
       if (
         !report(
@@ -893,7 +919,7 @@ function add(root: string, opts: Options): number {
         return 1;
       }
     }
-    created.push(path.join(root, "public", "media", slug));
+    journal.created(path.join(root, "public", "media", slug));
     info(`scripts/media.ts ${slug}`);
     if (!report(runTsx(root, "scripts/media.ts", [slug]), 2)) {
       console.error("\nFAILED: the media pipeline did not finish.");
@@ -902,7 +928,7 @@ function add(root: string, opts: Options): number {
     }
   }
 
-  const code = checkAndReport(root, slug, deny, todos, 5);
+  const code = checkAndReport(root, slug, deny, blockers, 5);
   if (code === 1) {
     console.error("\nFAILED: check:content or the build did not pass.");
     undo();
@@ -932,7 +958,14 @@ function recheck(root: string, slug: string): number {
     );
     return 1;
   }
-  const problems = privacyProblems(raw, valid.project.visibility, deny.names);
+  const p = valid.project;
+  const [owner, name] = (p.repo ?? "").split("/");
+  const problems = privacyProblems(
+    raw,
+    p.visibility,
+    deny.names,
+    owner && name ? { owner, name } : undefined
+  );
   if (problems.length > 0) {
     console.error(
       `\nFAILED: ${mdRel} is not safe to publish:\n  ${problems.join("\n  ")}`
@@ -940,12 +973,15 @@ function recheck(root: string, slug: string): number {
     return 1;
   }
   const bodyStart = raw.indexOf("\n---", 3);
-  for (const w of copyLint(
-    `${valid.project.summary}\n${raw.slice(bodyStart + 4)}`
-  )) {
-    warn(`copy: ${w.reason}`);
-  }
-  return checkAndReport(root, slug, deny, countTodos(raw), 5);
+  const lint = lintCopy(p.summary, raw.slice(bodyStart + 4), {
+    code: p.code,
+    title: p.title,
+    stack: p.stack,
+  });
+  for (const w of [...new Set(lint.warnings)]) warn(w);
+  const blockers: Blockers = { todos: countTodos(raw), stops: lint.stops };
+  printBlockers(blockers);
+  return checkAndReport(root, slug, deny, blockers, 5);
 }
 
 // -------------------------------------------------------------------- main

@@ -26,7 +26,7 @@ export type EntryInput = {
   status: Status;
   visibility: Visibility;
   stack: string[];
-  /** `owner/name`; only written for public projects. */
+  /** `owner/name`: the internal key, written for every visibility. */
   repo?: string;
   /** Only written for public projects. */
   live?: string;
@@ -72,8 +72,10 @@ export function coverFor(
 const q = (s: string) => JSON.stringify(s);
 
 /**
- * The whole file. `repo` and `links` are written for public projects only:
- * a no-link or hidden entry never carries a link, whatever it was given.
+ * The whole file. The internal `repo` key is written for every visibility
+ * (the site strips it, and it stops the GitHub sync adding a second card);
+ * `links` only for public projects: a no-link or hidden entry never carries
+ * a link, whatever it was given.
  */
 export function buildEntryFile(e: EntryInput): string {
   const isPublic = e.visibility === "public";
@@ -89,8 +91,8 @@ export function buildEntryFile(e: EntryInput): string {
     `visibility: ${e.visibility}`,
     `stack: [${e.stack.map(q).join(", ")}]`,
   ];
+  if (e.repo) fm.push(`repo: ${q(e.repo)}`);
   if (isPublic) {
-    if (e.repo) fm.push(`repo: ${q(e.repo)}`);
     const links: string[] = [];
     if (e.live) links.push(`  live: ${q(e.live)}`);
     if (e.repo) links.push(`  repo: ${q(`https://github.com/${e.repo}`)}`);
@@ -316,19 +318,65 @@ export function factIsUnsafe(text: string, visibility: Visibility): boolean {
 
 // ---------------------------------------------------------------- copy lint
 
-export type CopyWarning = { line: number; reason: string };
+/**
+ * `stop`: the run cannot end READY until the line is rewritten (an AI-help
+ * phrase or a process claim). `warn`: worth a look, but it may be fine.
+ */
+export type CopyWarning = {
+  line: number;
+  reason: string;
+  level: "stop" | "warn";
+};
 
-const COPY_RULES: ReadonlyArray<{ re: RegExp; reason: string }> = [
-  {
-    re: /\bfrom scratch\b|\bby hand\b|\bhand[- ]?(built|made|written|coded|crafted|drawn|typeset|rolled)\b/i,
-    reason:
-      'process claim ("from scratch", "by hand", "hand-built"): the owner wants none',
-  },
-  {
-    re: /\b(claude|chatgpt|copilot|cursor (ai|editor|ide)|gpt-?\d|ai[- ](assisted|generated|helped|help))\b|co-authored-by|vibe[- ]?cod/i,
-    reason:
-      "mentions AI help? Fine only when AI is what the project is about, never as who wrote it",
-  },
+/** What the project is, so a word that names the product is not a claim. */
+export type CopyContext = {
+  code: Code;
+  title: string;
+  stack: readonly string[];
+};
+
+const AI_TOOL = "claude(?: code)?|chatgpt|copilot|cursor|codex";
+
+/**
+ * Process claims the owner never wants. Always a stop, unless the phrase is
+ * part of the product's own title or stack.
+ */
+const PROCESS_CLAIM =
+  /\bfrom scratch\b|\bby hand\b|\bfrom memory\b|\bhand[- ]?(built|made|written|coded|crafted|drawn|typeset|rolled)\b/i;
+
+/**
+ * Who-wrote-it phrasing ("with Claude", "ChatGPT wrote", "AI-assisted",
+ * "vibe coding", "Co-Authored-By"). A stop, unless the project's code is
+ * `ai` or the tool is part of the product's title or stack.
+ */
+const AI_HELP = new RegExp(
+  [
+    `\\b(with|using|via|thanks to|helped by|assisted by|with the help of|together with|alongside)\\s+(${AI_TOOL})\\b`,
+    `\\b(${AI_TOOL})\\s+(wrote|helped|generated|built|made|coded|assisted|did)\\b`,
+    "\\bai[- ](assisted|helped|written)\\b",
+    "\\b(with|using) (an? )?ai (help|assistant|assistance)\\b",
+    "\\bwith the help of (an? )?(ai|llm)\\b",
+    "\\bhelp (of|from) (an? )?(ai|llm)\\b",
+    "co-authored-by",
+    "vibe[- ]?cod",
+  ].join("|"),
+  "i"
+);
+
+/** Any other mention of an AI tool or AI output: a warning to check. */
+const AI_WORD = new RegExp(`\\b(${AI_TOOL}|gpt-?\\d+|ai[- ]generated)\\b`, "i");
+
+/** The AI tool a help phrase names ("with Claude" -> "Claude"), if any. */
+const AI_TOOL_RE = new RegExp(`\\b(${AI_TOOL})\\b`, "i");
+
+/** True when `phrase` is part of the product's own title or stack. */
+function namesTheProduct(phrase: string, ctx?: CopyContext): boolean {
+  if (!ctx) return false;
+  const p = phrase.toLowerCase().trim();
+  return [ctx.title, ...ctx.stack].some((s) => s.toLowerCase().includes(p));
+}
+
+const WARN_RULES: ReadonlyArray<{ re: RegExp; reason: string }> = [
   {
     re: /—/,
     reason:
@@ -345,13 +393,47 @@ const COPY_RULES: ReadonlyArray<{ re: RegExp; reason: string }> = [
   },
 ];
 
-/** Style and honesty warnings for drafted copy (summary + body). */
-export function copyLint(text: string): CopyWarning[] {
+/**
+ * Honesty stops and style warnings for drafted copy (a summary or a body).
+ * Without `ctx`, every AI-help phrase or process claim is a stop.
+ */
+export function copyLint(text: string, ctx?: CopyContext): CopyWarning[] {
   const out: CopyWarning[] = [];
   text.split(/\r?\n/).forEach((l, i) => {
     if (l.includes(TODO)) return;
-    for (const r of COPY_RULES) {
-      if (r.re.test(l)) out.push({ line: i + 1, reason: r.reason });
+    const line = i + 1;
+
+    const claim = PROCESS_CLAIM.exec(l);
+    if (claim) {
+      out.push({
+        line,
+        level: namesTheProduct(claim[0], ctx) ? "warn" : "stop",
+        reason: `process claim ("${claim[0]}"): the owner wants none; say what was built instead`,
+      });
+    }
+
+    const help = AI_HELP.exec(l);
+    if (help) {
+      const tool = AI_TOOL_RE.exec(help[0])?.[1];
+      const product =
+        ctx?.code === "ai" ||
+        (tool !== undefined && namesTheProduct(tool, ctx));
+      out.push({
+        line,
+        level: product ? "warn" : "stop",
+        reason: `AI help ("${help[0]}"): write about the project, never about who or what helped write it`,
+      });
+    } else if (AI_WORD.test(l)) {
+      out.push({
+        line,
+        level: "warn",
+        reason:
+          "mentions AI: fine when AI is part of the product, never as who wrote it",
+      });
+    }
+
+    for (const r of WARN_RULES) {
+      if (r.re.test(l)) out.push({ line, level: "warn", reason: r.reason });
     }
   });
   return out;
