@@ -1,0 +1,9 @@
+/* The project panel: side gutters; the content is capped and centred. */
+.panel {
+  padding-inline: var(--gutter);
+}
+
+.article {
+  max-width: 1600px;
+  margin-inline: auto;
+}
