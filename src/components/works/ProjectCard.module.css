@@ -1,0 +1,158 @@
+/*
+ * An archive row. Phones stack it (cover, text, meta); from 768px it is an
+ * index row: cover | tag, title, summary | year and status. The title link's
+ * ::after stretches over the (positioned) card, so the whole row is one
+ * click target while the link's name stays the title.
+ */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "thumb"
+    "main"
+    "meta";
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+}
+
+/* --- cover ---------------------------------------------------------------- */
+
+.thumb {
+  position: relative;
+  grid-area: thumb;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  /* the box before the image arrives */
+  background-color: var(--rule);
+}
+
+.thumb img {
+  width: 100%;
+  height: auto;
+  transition: scale var(--dur-slow) var(--ease-out);
+}
+
+/* A hairline frame drawn over the image, so paper-coloured covers still
+ * read as objects on the paper page. */
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  pointer-events: none;
+}
+
+/* --- text ----------------------------------------------------------------- */
+
+.main {
+  grid-area: main;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tag {
+  justify-self: start;
+}
+
+/* A list title: well under the section size (17 rows), wide Archivo. */
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: clamp(24px, 2.4vw, 36px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.link {
+  color: inherit;
+  text-decoration-line: none;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+
+/* The whole row is the link's hit area. */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+}
+
+/* The ring goes round the row, not round the title text. */
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.summary {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+/* --- year and status ------------------------------------------------------ */
+
+.meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.metaItem,
+.metaItem dd {
+  margin: 0;
+}
+
+.year {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+}
+
+/* --- hover (fine pointers only) ------------------------------------------- */
+
+@media (hover: hover) {
+  .card:hover .link {
+    text-decoration-line: underline;
+  }
+
+  .card:hover .thumb img {
+    scale: 1.03;
+  }
+}
+
+/* --- index row ------------------------------------------------------------ */
+
+@media (min-width: 768px) {
+  .card {
+    grid-template-areas: "thumb main meta";
+    grid-template-columns: clamp(200px, 24vw, 320px) minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    align-items: start;
+    padding-block: var(--space-8);
+  }
+
+  .meta {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-3);
+    padding-top: 2px;
+  }
+}
