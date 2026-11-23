@@ -1,0 +1,157 @@
+/* A thin band between the Studio scene and the footer. */
+.band {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.label {
+  margin: 0;
+  padding: 0 var(--gutter);
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--gutter),
+    #000 calc(100% - var(--gutter)),
+    transparent
+  );
+}
+
+/*
+ * Two equal copies side by side, slid left by exactly one copy: a seamless
+ * loop. Each copy is at least as wide as the viewport.
+ */
+.track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: ticker-run 48s linear infinite;
+}
+
+.track:hover,
+.track:focus-within {
+  animation-play-state: paused;
+}
+
+.list {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0 var(--space-6);
+  list-style: none;
+}
+
+.copy {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.item {
+  flex: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  color: inherit;
+  font-family: var(--family-mono);
+  font-size: clamp(13px, 1.1vw + 8px, 18px);
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:focus-visible {
+  outline-offset: 4px;
+}
+
+.when,
+.code {
+  color: var(--fg-muted);
+  font-size: var(--text-hud);
+  letter-spacing: var(--tracking-hud);
+}
+
+.name {
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  .link:hover .name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+@keyframes ticker-run {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Reduced motion and QA freeze: a static list that wraps, one copy only. */
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    mask-image: none;
+    overflow: visible;
+  }
+
+  .track {
+    display: block;
+    width: auto;
+    min-width: 0;
+    animation: none;
+  }
+
+  .list {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-2) var(--space-12);
+    padding: 0 var(--gutter);
+  }
+
+  .copy {
+    display: none;
+  }
+}
+
+:root[data-qa="freeze"] .marquee {
+  mask-image: none;
+  overflow: visible;
+}
+
+:root[data-qa="freeze"] .track {
+  display: block;
+  width: auto;
+  min-width: 0;
+  animation: none;
+}
+
+:root[data-qa="freeze"] .list {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2) var(--space-12);
+  padding: 0 var(--gutter);
+}
+
+:root[data-qa="freeze"] .copy {
+  display: none;
+}
