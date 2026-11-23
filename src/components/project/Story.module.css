@@ -1,0 +1,156 @@
+/*
+ * Phones: the prose, then "In numbers". From 1024px: the numbers in a left
+ * column (sticky under the nav) and the prose on the right, at ~68ch.
+ */
+.story {
+  display: grid;
+  gap: var(--space-16);
+  padding-block: var(--space-16);
+}
+
+/* --- the markdown body ---------------------------------------------------- */
+
+.prose {
+  max-width: 68ch;
+  counter-reset: part;
+  text-wrap: pretty;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 var(--space-5);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.25em;
+}
+
+.prose li + li {
+  margin-top: var(--space-2);
+}
+
+.prose li::marker {
+  color: var(--fg-muted);
+}
+
+.prose strong {
+  font-weight: 650;
+}
+
+/* "01 What it is": the count is a real count of the story's parts. */
+.prose h2 {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-12) 0 var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+  font-family: var(--family-display);
+  font-size: var(--text-body);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  counter-increment: part;
+}
+
+/* Visual only (empty alt text); the first declaration is the fallback. */
+.prose h2::before {
+  content: counter(part, decimal-leading-zero);
+  content: counter(part, decimal-leading-zero) / "";
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-stretch: 100%;
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+}
+
+.prose h3 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.prose a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.prose code {
+  font-family: var(--family-mono);
+  font-size: 0.9em;
+}
+
+/* --- in numbers ----------------------------------------------------------- */
+
+.numbers {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.numbersTitle {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.factLabel {
+  color: var(--fg-muted);
+}
+
+.factValue {
+  margin: 0;
+  font-family: var(--family-display);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 1024px) {
+  .story {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+    grid-template-areas: "numbers prose";
+    align-items: start;
+    gap: var(--space-16);
+  }
+
+  .prose {
+    grid-area: prose;
+  }
+
+  .numbers {
+    grid-area: numbers;
+    position: sticky;
+    top: calc(var(--space-6) + 44px + var(--space-6));
+    max-width: 360px;
+  }
+}

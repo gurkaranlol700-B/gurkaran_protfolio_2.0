@@ -1,0 +1,4 @@
+/* The skip link focuses <main>: it is not a control, so no ring. */
+.main:focus {
+  outline: none;
+}

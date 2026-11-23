@@ -1,0 +1,94 @@
+/*
+ * A row of HUD cells between hairlines: a tiny mono label over each value.
+ * Cells flow into as many columns as fit; the stack takes two where it can.
+ */
+.strip {
+  border-block: 1px solid var(--rule);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-5) var(--space-6);
+  margin: 0;
+  padding-block: var(--space-5);
+}
+
+.cell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The stack: a full row while the strip has two columns or fewer, then two. */
+.wide {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 560px) {
+  .wide {
+    grid-column: span 2;
+  }
+}
+
+.label {
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.value {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+/*
+ * "Next.js 16 · React 19 · …": a wrapping flex row, so a line may break
+ * between items (React writes the <li>s with no space between them, so as
+ * inline boxes they would be one unbreakable word). An item longer than the
+ * cell still wraps inside itself.
+ */
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The separator travels with the next item. Visual only: the alt text
+ * after "/" is empty, so it is not read out (the first declaration is for
+ * browsers without that syntax). */
+.stack li + li::before {
+  content: "·";
+  content: "·" / "";
+  margin-inline: 0.4em;
+  color: var(--fg-muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arrow {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
+  vertical-align: -0.04em;
+}
