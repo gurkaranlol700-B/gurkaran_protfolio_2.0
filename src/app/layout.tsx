@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   title: "Gurkaran",
   description:
     "Portfolio of Gurkaran — AI, automation, games, web, design and 3D.",
-  metadataBase: new URL("https://gurkaran.netlify.app"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://gurkaran-portfolio.vercel.app"
+  ),
 };
 
 export default function RootLayout({
