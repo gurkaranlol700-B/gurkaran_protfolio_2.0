@@ -28,6 +28,11 @@ export default function RobotCanvas({ driver }: { driver: RobotDriver }) {
     <Stage
       frameloop="demand"
       toneMapped
+      // "high" even on a touch phone (the kit's default there is "low", dpr
+      // 1): the robot draws on demand, so a sharp canvas costs little, and a
+      // dpr-1 canvas replacing the 1200x1500 poster looks soft on a 3x screen.
+      // The performance monitor still steps it down if moving frames are slow.
+      initialTier="high"
       fov={ROBOT_FOV}
       cameraPosition={ROBOT_CAMERA}
       cameraTarget={ROBOT_TARGET}
