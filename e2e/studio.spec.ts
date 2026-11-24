@@ -31,6 +31,9 @@ function collectErrors(page: Page): string[] {
 
 async function open(page: Page, width = 1440, height = 900) {
   await page.setViewportSize({ width, height });
+  // a returning visitor: the trailer intro (e2e/intro.spec.ts) would cover
+  // the page for its first six seconds and take the raw mouse moves
+  await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
 }
