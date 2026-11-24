@@ -328,5 +328,21 @@ test.describe("recently shipped ticker", () => {
         )
       ).toBe(true);
     });
+
+    test("the static list clears the fixed scene rail at 768", async ({
+      page,
+    }) => {
+      await open(page, 768, 1024);
+      const ticker = page.locator("#ticker");
+      await ticker.scrollIntoViewIfNeeded();
+      const rail = page.locator("[data-scene-rail]");
+      await expect(rail).toBeVisible();
+      const railLeft = (await rail.boundingBox())!.x;
+      const links = ticker.getByRole("link");
+      for (const link of await links.all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(railLeft);
+      }
+    });
   });
 });
