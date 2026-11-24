@@ -1,3 +1,4 @@
+import { AboutSection } from "@/components/about/AboutSection";
 import { ShippedTicker } from "@/components/feed/ShippedTicker";
 import { Hero } from "@/components/hero/Hero";
 import { Services } from "@/components/services/Services";
@@ -12,7 +13,6 @@ import styles from "./page.module.css";
 
 /** The scenes still to come, as honest placeholders (all land in Phase 4). */
 const PLACEHOLDERS = [
-  { id: "about", title: "About", phase: 4 },
   { id: "timeline", title: "Where I’ve been", phase: 4 },
   { id: "work", title: "Selected work", phase: 4 },
   { id: "works", title: "Works ’26", phase: 4 },
@@ -29,6 +29,9 @@ export default function Home() {
         <PanelSlide id="top" scene={sceneOf("top")} data-slot="hero">
           <Hero />
         </PanelSlide>
+
+        {/* #about (dark): the growing card, Task 13. */}
+        <AboutSection />
 
         {PLACEHOLDERS.map(({ id, title, phase }) => (
           <PanelSlide
