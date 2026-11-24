@@ -568,6 +568,13 @@ test.describe("robot hero layout", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(ROUTE);
       await page.evaluate(() => document.fonts.ready);
+      await expect
+        .poll(() =>
+          page
+            .locator(`${STAGE} img`)
+            .evaluate((img) => (img as HTMLImageElement).naturalWidth)
+        )
+        .toBe(1200);
 
       const layout = await page.evaluate((stageSelector) => {
         const h1 = document.querySelector("h1")!;
@@ -588,11 +595,49 @@ test.describe("robot hero layout", () => {
             bottom: Math.max(...rects.map((r) => r.bottom)),
           };
         });
+        // Line 2's glyphs: the baseline (a zero-size probe sitting on it)
+        // and how far its letters rise above it (cap height of "3D").
+        const line2El = h1.children[1] as HTMLElement;
+        const probe = document.createElement("span");
+        probe.style.cssText =
+          "display:inline-block;width:0;height:0;vertical-align:baseline";
+        line2El.append(probe);
+        const baseline = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        const cs = getComputedStyle(line2El);
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const ascent = ctx.measureText(
+          line2El.textContent ?? ""
+        ).actualBoundingBoxAscent;
+
+        // The robot's visible top: the poster's first opaque row (the
+        // stage's transparent headroom does not count). The poster fills the
+        // stage at its own aspect, so rows map straight onto the stage box.
         const stage = document.querySelector(stageSelector)!;
+        const img = stage.querySelector("img")!;
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const g = canvas.getContext("2d")!;
+        g.drawImage(img, 0, 0);
+        const alpha = g.getImageData(0, 0, canvas.width, canvas.height).data;
+        let row = -1;
+        for (let y = 0; y < canvas.height && row < 0; y++)
+          for (let x = 0; x < canvas.width; x++)
+            if (alpha[(y * canvas.width + x) * 4 + 3] > 128) {
+              row = y;
+              break;
+            }
+        const imgBox = img.getBoundingClientRect();
+        const robotTop = imgBox.top + (row / canvas.height) * imgBox.height;
+
         const box = stage.getBoundingClientRect();
         return {
           line1,
           line2,
+          glyphs: { baseline, ascent },
+          robotTop,
           stage: { top: box.top, bottom: box.bottom, height: box.height },
           stageBackground: getComputedStyle(stage).backgroundColor,
           overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -604,20 +649,28 @@ test.describe("robot hero layout", () => {
       expect(layout.overflow, "horizontal overflow").toBeLessThanOrEqual(0);
       // a see-through stage: the type behind it is never painted over
       expect(layout.stageBackground).toBe("rgba(0, 0, 0, 0)");
-      // in front of line 2: it starts inside line 2's box
-      expect(layout.stage.top).toBeLessThan(layout.line2.bottom);
-      expect(layout.stage.top).toBeGreaterThan(layout.line1.bottom);
-      const intoLine2 =
-        (layout.stage.top - layout.line2.top) /
-        (layout.line2.bottom - layout.line2.top);
+      // In front of line 2: how far the robot's crown rises into its
+      // letters, as a share of their height above the baseline (0: it stops
+      // at the baseline, 1: it reaches the top of "3D").
+      const { baseline, ascent } = layout.glyphs;
+      const crossing = (baseline - layout.robotTop) / ascent;
+      test.info().annotations.push({
+        type: `crown into line 2 (${browserName} ${width}px)`,
+        description: `${(crossing * 100).toFixed(0)}% of the letters' height`,
+      });
+      expect(ascent).toBeGreaterThan(0);
+      // never up into line 1
+      expect(layout.robotTop).toBeGreaterThan(layout.line1.bottom);
       if (width < 768) {
-        // phones: lower and smaller, only the crown overlaps
-        expect(intoLine2).toBeGreaterThan(0.6);
+        // phones: smaller and lower, but the crown crosses into the lower
+        // part of the letters, at most half, so the line still reads
+        expect(crossing).toBeGreaterThan(0.1);
+        expect(crossing).toBeLessThan(0.5);
         expect(layout.stage.height).toBeLessThan(470);
       } else {
         // desktop and tablet: the head rises over the lower half of line 2
-        expect(intoLine2).toBeGreaterThan(0.2);
-        expect(intoLine2).toBeLessThan(0.75);
+        expect(crossing).toBeGreaterThan(0.3);
+        expect(crossing).toBeLessThan(0.75);
       }
 
       mkdirSync(QA_DIR, { recursive: true });

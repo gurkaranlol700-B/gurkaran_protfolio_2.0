@@ -25,11 +25,12 @@
   z-index: 0;
 }
 
-/* Phones: the robot stands below line 2 (its crown still overlaps it) and
- * smaller, so the headline reads whole. */
+/* Phones: smaller, and lower than on desktop, but still in front of line 2
+ * as on the approved specimen: the crown crosses into the lower part of the
+ * letters, so the robot stands in the headline while it still reads. */
 @media (max-width: 767.98px) {
   .root {
-    --hero-figure-top: calc(100% - 0.22em);
+    --hero-figure-top: calc(100% - 0.4em);
     --hero-figure-height: clamp(340px, 52svh, 460px);
   }
 }
