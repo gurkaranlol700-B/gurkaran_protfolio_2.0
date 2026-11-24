@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description:
     "Portfolio of Gurkaran — AI, automation, games, web, design and 3D.",
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://gurkaran-portfolio.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      "https://gurkaran-portfolio-psi.vercel.app"
   ),
 };
 
