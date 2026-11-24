@@ -19,8 +19,8 @@
  * Phones (<768px) trim the shot holds and the lockup: 4.93 s.
  *
  * Only opacity, transform (translate/scale/rotate), clip-path and filter
- * animate, on a fixed overlay: no layout, so no layout shift. The shots wait
- * under the doors, so none of them becomes the LCP (see .shot).
+ * animate, on a fixed overlay: no layout, so no layout shift. A shot first
+ * paints whole, under its shutter, so none becomes the LCP (see .shot).
  */
 
 /* Registered so the timecode can count (integer custom properties). */
@@ -265,6 +265,7 @@
   position: absolute;
   inset: 0;
   background-image: var(--stars-a);
+  background-size: 100% 100%;
   animation: warp 520ms var(--ease-expo-out) var(--t-burst) both;
 }
 
@@ -273,6 +274,7 @@
   content: "";
   position: absolute;
   inset: 0;
+  background-size: 100% 100%;
 }
 
 .stars::before {
@@ -418,19 +420,19 @@
 
 /* --- the reel ------------------------------------------------------------- */
 
-/* No z-index: not a stacking context, so the shots can wait under the doors. */
 .reel {
   position: absolute;
   inset: 0;
+  z-index: 3;
 }
 
 /*
- * Every shot waits UNCLIPPED under the doors (z -1) from the first frame and
- * paints as soon as it loads, covering the whole screen. Chromium does not
- * count a full-viewport image as LCP, and records an element only at its
- * first paint, so no shot ever becomes the LCP (the hero h1 stays it). At
- * its turn a shot rises over the doors with its own reveal: fill forwards
- * only, so it stays as it is (under the doors) until then.
+ * A shot is hidden until its turn, then shows UNCLIPPED under its own night
+ * shutter (::before), and the shutter opens. So the image's first paint is
+ * always the whole screen: Chromium does not count a full-viewport image as
+ * LCP (a shot first painted through a half-open clip used to become it),
+ * and only the live shot is painted (WebKit's software path paid for every
+ * full-screen layer on every frame). The exit clips the shot itself.
  */
 .shot {
   --start: calc(var(--t-reel) + var(--i) * var(--shot));
@@ -438,13 +440,13 @@
 
   position: absolute;
   inset: 0;
-  z-index: -1;
   margin: 0;
   overflow: hidden;
   background-color: var(--night);
-  clip-path: inset(0 0 0 0);
+  visibility: hidden;
   animation:
-    irisOpen 240ms var(--ease-power4-out) var(--start) forwards,
+    shotOn 1ms linear var(--start) forwards,
+    shotOff 1ms linear calc(var(--start) + var(--shot)) forwards,
     wipeUp var(--exit) var(--ease-power3-in)
       calc(var(--start) + var(--shot) - var(--exit)) forwards;
 }
@@ -453,51 +455,139 @@
   --drift: 1.4%;
 }
 
-/* each cut opens its own way; the last one closes to a point (the lockup) */
-.shot:nth-child(2),
-.shot:nth-child(4) {
-  animation-name: riseOpen, wipeUp;
-}
-
-.shot:nth-child(3) {
-  animation-name: splitOpen, wipeUp;
-}
-
+/* the last shot closes to a point (the lockup) */
 .shot:nth-child(5) {
-  animation-name: irisOpen, irisClose;
+  animation-name: shotOn, shotOff, irisClose;
 }
 
-/* Each reveal also lifts the shot over the doors (z 3) for good. */
+@keyframes shotOn {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes shotOff {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* The shutter: night over the shot, opened by a growing hole (even-odd). */
+.shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background-color: var(--night);
+  animation: irisOpen 240ms var(--ease-power4-out) var(--start) both;
+}
+
+/* each cut opens its own way */
+.shot:nth-child(2)::before,
+.shot:nth-child(4)::before {
+  animation-name: riseOpen;
+}
+
+.shot:nth-child(3)::before {
+  animation-name: splitOpen;
+}
+
 @keyframes irisOpen {
   from {
-    z-index: 3;
-    clip-path: inset(50% 50% 50% 50%);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%
+    );
   }
   to {
-    z-index: 3;
-    clip-path: inset(0 0 0 0);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
   }
 }
 
 @keyframes riseOpen {
   from {
-    z-index: 3;
-    clip-path: inset(100% 0 0 0);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 100%,
+      100% 100%,
+      100% 100%,
+      0 100%,
+      0 100%
+    );
   }
   to {
-    z-index: 3;
-    clip-path: inset(0 0 0 0);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
   }
 }
 
 @keyframes splitOpen {
   from {
-    z-index: 3;
-    clip-path: inset(0 50% 0 50%);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 0,
+      50% 0,
+      50% 100%,
+      50% 100%,
+      50% 0
+    );
   }
   to {
-    z-index: 3;
-    clip-path: inset(0 0 0 0);
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
   }
 }
 
@@ -1111,7 +1201,12 @@
 .vignette {
   inset: 0;
   z-index: 7;
-  box-shadow: inset 0 0 clamp(60px, 16vmin, 200px) var(--night-a);
+  /* a gradient, not an inset box-shadow: a blur that size is costly to repaint */
+  background-image: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    var(--night-a) 100%
+  );
 }
 
 .scanlines {

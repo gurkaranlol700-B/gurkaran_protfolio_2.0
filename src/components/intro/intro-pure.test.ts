@@ -216,10 +216,13 @@ describe("the generated shots", () => {
 });
 
 describe("starLayers", () => {
-  it("draws three fixed layers of tiny gradients", () => {
+  it("draws three fixed layers, each one SVG image of tiny circles", () => {
     const layers = starLayers(4);
     expect(layers).toHaveLength(3);
-    expect(layers[0].match(/radial-gradient/g)).toHaveLength(4);
+    for (const layer of layers) {
+      expect(layer.startsWith('url("data:image/svg+xml,')).toBe(true);
+      expect(decodeURIComponent(layer).match(/<circle /g)).toHaveLength(4);
+    }
     expect(starLayers(4)).toEqual(layers);
   });
 });
