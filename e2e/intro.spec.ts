@@ -194,7 +194,10 @@ for (const [how, act] of [
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
     await page.waitForFunction(() => window.__intro.starts === 1);
-    await page.waitForTimeout(1200); // mid-reel
+    await page.waitForTimeout(300);
+    // still playing when we act (a slow machine can hydrate late)
+    expect(await playing(page)).toBe(true);
+    expect(await page.evaluate(() => window.__intro.ends)).toEqual([]);
     const before = await page.evaluate(() => performance.now());
     await act(page);
     await expect(page.locator(STAGE)).toBeHidden();
