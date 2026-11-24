@@ -1,0 +1,54 @@
+/* The home hero's container (HeroLayout fills it): one first screen, the
+ * gutters and floor padding HeroLayout expects, the grid behind the robot. */
+
+.root {
+  /* the sticky nav floats over the top 68px (Nav.module.css: 24px + a 44px
+   * row, taking no room), as on the /specimen stage */
+  --hero-top: calc(var(--space-6) + 44px);
+  /* the next panel's rounded top (PanelSlide) slides over the bottom 24px:
+   * the floor and the meta line sit above it, the floor fade runs under it */
+  --hero-under: var(--radius-lg);
+  --hero-bleed-bottom: calc(var(--space-8) + var(--hero-under));
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: clamp(620px, 100svh, 1000px);
+  padding: var(--hero-top) var(--gutter) var(--hero-bleed-bottom);
+  /* the robot's lower legs run into the floor; nothing scrolls sideways */
+  overflow: hidden;
+}
+
+.grid {
+  position: absolute;
+  inset: 14% 14% 0;
+  z-index: 0;
+}
+
+/* Phones: smaller, and lower than on desktop, but still in front of line 2
+ * as on the approved specimen: the crown crosses into the lower part of the
+ * letters, so the robot stands in the headline while it still reads. */
+@media (max-width: 767.98px) {
+  .root {
+    --hero-figure-top: calc(100% - 0.4em);
+    --hero-figure-height: clamp(340px, 52svh, 460px);
+  }
+}
+
+/* "Drag to inspect" is a promise: it appears once the robot can be dragged
+ * (the stage is live), for mouse and pen only. Under reduced motion the
+ * stage never goes live, so the hint never shows. */
+.root [data-hero-callout] {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.root [data-hero-figure]:has([data-status="ready"]) [data-hero-callout] {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .root [data-hero-callout] {
+    display: none;
+  }
+}

@@ -4,9 +4,10 @@
 .hero {
   /* how far above the meta line the floor fade starts */
   --floor: clamp(140px, 22svh, 240px);
-  /* how far the floor fade bleeds past this box to the container's edges */
-  --hero-bleed-x: var(--gutter);
-  --hero-bleed-bottom: var(--space-8);
+  /* How far the floor fade bleeds past this box to the container's edges:
+   * --hero-bleed-x (default --gutter) and --hero-bleed-bottom (default
+   * --space-8), read from the container, so they are not declared here
+   * (a declaration on .hero would hide the container's values). */
 
   position: relative;
   display: grid;
@@ -74,13 +75,15 @@
 
 /* The head rises over the lower half of the last line, so the tops of the
  * letters still read (the reel's portrait sits the same way). The slot keeps
- * the robot's proportions; override --hero-figure-aspect for another figure. */
+ * the robot's proportions; override --hero-figure-aspect for another figure,
+ * and --hero-figure-top / --hero-figure-height (in em: the headline's size)
+ * to place it differently, e.g. lower and smaller on phones. */
 .figure {
   position: absolute;
   left: 50%;
-  top: calc(100% - 0.5em);
+  top: var(--hero-figure-top, calc(100% - 0.5em));
   z-index: 2;
-  height: clamp(560px, 5em, 1100px);
+  height: var(--hero-figure-height, clamp(560px, 5em, 1100px));
   aspect-ratio: var(--hero-figure-aspect, 464 / 850);
   translate: -50% 0;
   color: var(--figure);
@@ -138,9 +141,9 @@
   content: "";
   position: absolute;
   top: calc(-1 * var(--floor));
-  right: calc(-1 * var(--hero-bleed-x));
-  bottom: calc(-1 * var(--hero-bleed-bottom));
-  left: calc(-1 * var(--hero-bleed-x));
+  right: calc(-1 * var(--hero-bleed-x, var(--gutter)));
+  bottom: calc(-1 * var(--hero-bleed-bottom, var(--space-8)));
+  left: calc(-1 * var(--hero-bleed-x, var(--gutter)));
   background-image: linear-gradient(
     to bottom,
     transparent,
