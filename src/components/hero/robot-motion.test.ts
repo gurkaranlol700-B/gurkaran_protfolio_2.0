@@ -6,6 +6,7 @@ import {
   BREATH_MAX,
   BREATH_MIN,
   BREATH_PERIOD_MS,
+  DRAG_STILL_MS,
   HEAD_MAX_PITCH,
   HEAD_MAX_YAW,
   NUDGE_RAD,
@@ -178,7 +179,6 @@ describe("RobotDriver", () => {
     driver.release(0);
     expect(driver.state.lastDragAt).toBe(-Infinity);
     driver.grab(0);
-    expect(driver.isMoving(0)).toBe(true);
     driver.drag(50, 16, 16);
     expect(driver.state.yaw).toBeCloseTo(0.4);
     driver.release(20);
@@ -186,6 +186,44 @@ describe("RobotDriver", () => {
     driver.advance(36);
     expect(driver.state.yaw).toBeGreaterThan(0.4); // coasting
     expect(driver.isMoving(36)).toBe(true);
+  });
+
+  it("a held drag draws only the frames after the hand moves", () => {
+    const driver = new RobotDriver();
+    const wake = vi.fn();
+    driver.attach(wake);
+    driver.grab(0);
+    driver.advance(16);
+    // grabbed, not moved: nothing changes, so no frame
+    expect(driver.isMoving(16)).toBe(false);
+
+    driver.drag(20, 16, 30);
+    expect(wake).toHaveBeenCalledTimes(2); // grab, move
+    driver.advance(33);
+    expect(driver.isMoving(33)).toBe(true); // the frame showing the move
+    driver.advance(50);
+    expect(driver.isMoving(50)).toBe(false); // held still: sleep
+    driver.advance(400);
+    expect(driver.isMoving(400)).toBe(false);
+    expect(driver.state.dragging).toBe(true);
+  });
+
+  it("letting go after holding still does not fling; a flick still coasts", () => {
+    const held = new RobotDriver();
+    held.grab(0);
+    held.drag(50, 16, 16);
+    held.release(16 + DRAG_STILL_MS);
+    expect(held.state.velocity).toBe(0);
+    const yaw = held.state.yaw;
+    held.advance(200);
+    held.advance(216);
+    expect(held.state.yaw).toBeCloseTo(yaw, 10);
+
+    const flick = new RobotDriver();
+    flick.grab(0);
+    flick.drag(50, 16, 16);
+    flick.release(30);
+    expect(flick.state.velocity).toBeGreaterThan(1);
   });
 
   it("mirrors state to an observer: yaw on input, mode and frames per drawn frame", () => {

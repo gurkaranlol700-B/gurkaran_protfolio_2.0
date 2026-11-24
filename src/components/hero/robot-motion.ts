@@ -53,6 +53,9 @@ export const BREATH_FRAME_MS = 1000 / 30;
 /** One arrow-key press, rad. */
 export const NUDGE_RAD = 0.15;
 
+/** A hand held still this long before letting go is not a flick, ms. */
+export const DRAG_STILL_MS = 80;
+
 const FRAME_MS = 1000 / 60;
 
 /**
@@ -140,6 +143,11 @@ export class RobotDriver {
   gaze: Gaze = null;
 
   private ambient = true;
+  /** A drag move arrived since the last frame / during the frame being drawn. */
+  private dragMoved = false;
+  private movedThisFrame = false;
+  /** When the hand last moved (or grabbed), ms. */
+  private lastMoveAt = -Infinity;
   private lastStepAt: number | null = null;
   private frames = 0;
   private mode: RenderMode = "paused";
@@ -210,17 +218,27 @@ export class RobotDriver {
 
   grab(now: number): void {
     this.state = dragStart(this.state, now);
+    this.lastMoveAt = now;
     this.wake();
   }
 
   drag(dxPx: number, dtMs: number, now: number): void {
     this.state = dragMove(this.state, dxPx, dtMs, now);
+    this.lastMoveAt = now;
+    this.dragMoved = true;
     this.report(this.mode);
     this.wake();
   }
 
+  /**
+   * The hand let go. Held still for DRAG_STILL_MS or more first, it is not a
+   * flick: the last move's speed is dropped (a zero move), so nothing coasts.
+   */
   release(now: number): void {
     if (!this.state.dragging) return;
+    const still = now - this.lastMoveAt;
+    if (still >= DRAG_STILL_MS)
+      this.state = dragMove(this.state, 0, still, now);
     this.state = dragEnd(this.state, now);
     this.wake();
   }
@@ -247,6 +265,8 @@ export class RobotDriver {
     const gap = this.lastStepAt === null ? Infinity : now - this.lastStepAt;
     const dt = gap > MAX_STEP_MS ? FRAME_MS : Math.max(0, gap);
     this.lastStepAt = now;
+    this.movedThisFrame = this.dragMoved;
+    this.dragMoved = false;
     this.state = step(this.state, dt, now);
     this.head = stepHead(this.head, headTarget(this.gaze, this.state.yaw), dt);
   }
@@ -254,8 +274,11 @@ export class RobotDriver {
   /** Does the next frame differ from this one (apart from the breath)? */
   isMoving(now: number): boolean {
     const s = this.state;
-    if (s.dragging || s.velocity !== 0) return true;
-    if (!headSettled(this.head, headTarget(this.gaze, s.yaw))) return true;
+    const headMoving = !headSettled(this.head, headTarget(this.gaze, s.yaw));
+    // Held in the hand, the yaw changes only when the hand moves: a hand held
+    // still draws nothing (each move wakes the scene for its frame).
+    if (s.dragging) return this.movedThisFrame || headMoving;
+    if (s.velocity !== 0 || headMoving) return true;
     // Held after a drag or a nudge: nothing changes until the hold ends.
     return now >= holdEndsAt(s) && !isSettled(s);
   }
