@@ -4,6 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Pill } from "@/components/hud";
 import type { EmailParts } from "@/components/shell/email";
+import { openHref } from "@/components/shell/EmailPill";
 import { cx } from "@/lib/cx";
 
 import { nextFocus, toggleRow, type OpenRow } from "./accordion";
@@ -27,13 +28,6 @@ export type ServicesAccordionProps = {
   /** Opens the mailto: link (a seam for tests). */
   onOpen?: (href: string) => void;
 };
-
-/** Follow a link the way a click on an <a> would (the footer does the same). */
-function openHref(href: string) {
-  const link = document.createElement("a");
-  link.href = href;
-  link.click();
-}
 
 /**
  * The studio's services as an accordion: one row open at a time. Each row is a
