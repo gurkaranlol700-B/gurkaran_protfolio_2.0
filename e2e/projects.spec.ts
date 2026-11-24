@@ -35,7 +35,10 @@ const hidden = content.all.filter((p) => p.visibility === "hidden");
 /** Raw entries of no-link projects: their links are what must never ship. */
 const noLink = content.all.filter((p) => p.visibility === "no-link");
 const PROFILE_URLS = new Set(site.contact.github.map((g) => g.url));
-const ORIGIN = "https://gurkaran.netlify.app";
+// Must match metadataBase in src/app/layout.tsx (the live Vercel alias).
+const ORIGIN =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://gurkaran-portfolio-psi.vercel.app";
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
