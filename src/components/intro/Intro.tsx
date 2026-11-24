@@ -8,18 +8,13 @@ import { TALL_MEDIA, TALL_SIZES, WIDE_SIZES, toSrcset } from "./constants";
 import { mountIntro, type IntroController } from "./controller";
 import { WORDMARK, glyphStack } from "./scramble";
 import { INTRO_SHOTS } from "./shots.generated";
-import { starLayers } from "./stars";
+import { starfield } from "./stars";
 import type { IntroShot } from "./types";
 import styles from "./intro.module.css";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-const [STARS_A, STARS_B, STARS_C] = starLayers();
-const ROOT_VARS: Vars = {
-  "--stars-a": STARS_A,
-  "--stars-b": STARS_B,
-  "--stars-c": STARS_C,
-};
+const STARS = starfield();
 
 export type IntroProps = {
   /** Public + no-link projects (never hidden ones), from the content layer. */
@@ -62,7 +57,6 @@ export function Intro({ projectCount }: IntroProps) {
       <div
         ref={rootRef}
         className={styles.root}
-        style={ROOT_VARS}
         data-intro=""
         data-intro-root=""
         data-scene-colors="dark"
@@ -80,7 +74,27 @@ export function Intro({ projectCount }: IntroProps) {
             >
               <div className={styles.pane}>
                 <div className={styles.starfield}>
-                  <div className={styles.stars} />
+                  <div className={styles.stars}>
+                    {([0, 1, 2] as const).map((layer) => (
+                      <div key={layer} className={styles.starGroup}>
+                        {STARS.filter((star) => star.layer === layer).map(
+                          (star, i) => (
+                            <i
+                              key={i}
+                              className={styles.star}
+                              style={{
+                                left: `${star.x}%`,
+                                top: `${star.y}%`,
+                                width: star.size,
+                                height: star.size,
+                                opacity: star.opacity,
+                              }}
+                            />
+                          )
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <div className={styles.doorWord}>
                   <div className={styles.settle}>

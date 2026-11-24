@@ -264,27 +264,27 @@
 .stars {
   position: absolute;
   inset: 0;
-  background-image: var(--stars-a);
-  background-size: 100% 100%;
   animation: warp 520ms var(--ease-expo-out) var(--t-burst) both;
 }
 
-.stars::before,
-.stars::after {
-  content: "";
+.starGroup {
   position: absolute;
   inset: 0;
-  background-size: 100% 100%;
 }
 
-.stars::before {
-  background-image: var(--stars-b);
+.starGroup:nth-child(2) {
   animation: twinkle 1300ms ease-in-out infinite alternate;
 }
 
-.stars::after {
-  background-image: var(--stars-c);
+.starGroup:nth-child(3) {
   animation: twinkle 1900ms ease-in-out -700ms infinite alternate;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background-color: var(--paper);
+  translate: -50% -50%;
 }
 
 @keyframes drift {
@@ -705,7 +705,9 @@
   display: block;
   margin-left: -0.05em;
   font-family: var(--family-display);
-  font-size: clamp(64px, 14vw, 216px);
+  /* never larger than a line of the hero headline (10.4vw), or a caption
+   * would take the Largest Contentful Paint from it */
+  font-size: clamp(40px, 12vw, 190px);
   font-stretch: var(--stretch-display);
   font-weight: 700;
   line-height: 0.8;

@@ -19,7 +19,7 @@ import { findLogoDot, flipDelta, isOnScreen } from "./flip";
 import { INTRO_HEAD_SCRIPT, buildIntroHeadScript } from "./head-script";
 import { WORDMARK, glyphStack } from "./scramble";
 import { INTRO_SHOTS } from "./shots.generated";
-import { starLayers } from "./stars";
+import { starfield } from "./stars";
 
 describe("the contract with the shell", () => {
   it("uses the engine's event names and the REPLAY pill's storage key", () => {
@@ -215,14 +215,15 @@ describe("the generated shots", () => {
   });
 });
 
-describe("starLayers", () => {
-  it("draws three fixed layers, each one SVG image of tiny circles", () => {
-    const layers = starLayers(4);
-    expect(layers).toHaveLength(3);
-    for (const layer of layers) {
-      expect(layer.startsWith('url("data:image/svg+xml,')).toBe(true);
-      expect(decodeURIComponent(layer).match(/<circle /g)).toHaveLength(4);
+describe("starfield", () => {
+  it("places three fixed layers of tiny dots on screen", () => {
+    const stars = starfield(4);
+    expect(stars).toHaveLength(12);
+    for (const star of stars) {
+      expect(star.x).toBeGreaterThanOrEqual(0);
+      expect(star.x).toBeLessThanOrEqual(100);
+      expect(star.size).toBeLessThanOrEqual(3);
     }
-    expect(starLayers(4)).toEqual(layers);
+    expect(starfield(4)).toEqual(stars);
   });
 });
