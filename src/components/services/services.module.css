@@ -1,0 +1,317 @@
+/* The Studio scene: a light panel, the heading with its echo, then the rows. */
+.scene {
+  --idx-col: clamp(40px, 7vw, 112px);
+  /* 450 ms; the duration tokens are 0 under reduced motion and ?qa=freeze */
+  --acc-dur: calc(var(--dur-base) * 1.5);
+  /* the fixed scene rail (from 768px) sits in the right gutter: keep clear */
+  --rail-clear: 0px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--section-pad) var(--gutter);
+}
+
+@media (min-width: 768px) {
+  .scene {
+    --rail-clear: 56px;
+  }
+}
+
+.kicker {
+  margin: 0 0 var(--space-4);
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+/* --- heading and its mirrored echo --------------------------------------- */
+
+.head {
+  position: relative;
+  /* room for the echo, which hangs below the heading */
+  margin-bottom: calc(var(--text-section) * 0.45);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/*
+ * A faint reflection: the same words flipped upside down just under the
+ * heading, fading out. Decorative (aria-hidden), never selectable.
+ */
+.echo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  display: block;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--fg);
+  opacity: 0.14;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(to top, #000, transparent 62%);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (forced-colors: active) {
+  .echo {
+    display: none;
+  }
+}
+
+.lede {
+  max-width: 46ch;
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--fg-muted);
+}
+
+/* --- rows ------------------------------------------------------------------ */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row {
+  border-top: 1px solid var(--rule);
+  background-color: transparent;
+  color: var(--fg);
+  transition:
+    background-color var(--acc-dur) var(--ease-out),
+    color var(--acc-dur) var(--ease-out);
+}
+
+/* The open row fills with ink; everything inside reads the swapped tokens. */
+.rowOpen {
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --fg-muted: oklch(96.5% 0.004 260 / 0.58);
+  --rule: oklch(96.5% 0.004 260 / 0.14);
+  --focus: var(--coral);
+
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+@media (forced-colors: active) {
+  .rowOpen {
+    --bg: Canvas;
+    --fg: CanvasText;
+    --fg-muted: CanvasText;
+    --focus: Highlight;
+
+    border: 2px solid CanvasText;
+  }
+}
+
+.rowHeading {
+  margin: 0;
+  font: inherit;
+}
+
+.trigger {
+  display: grid;
+  grid-template-columns: var(--idx-col) minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--space-5) calc(var(--space-4) + var(--rail-clear))
+    var(--space-5) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* The ring sits inside the row so the next row cannot clip it. */
+.trigger:focus-visible {
+  outline-offset: -4px;
+}
+
+.index {
+  padding-left: var(--space-4);
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+}
+
+.name {
+  font-family: var(--family-display);
+  font-size: clamp(26px, 4.2vw, 64px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* A plus that turns into a cross when the row opens. */
+.icon {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin-left: var(--space-4);
+  transition: rotate var(--acc-dur) var(--ease-out);
+}
+
+.icon::before,
+.icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background-color: currentColor;
+}
+
+.icon::after {
+  rotate: 90deg;
+}
+
+.rowOpen .icon {
+  rotate: 45deg;
+}
+
+@media (hover: hover) {
+  .row:not(.rowOpen) .trigger:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.12em;
+  }
+}
+
+/* --- panel: rows grow from 0fr to 1fr -------------------------------------- */
+
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* shut: unreachable by keyboard and screen readers once the fold is done */
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--acc-dur) var(--ease-out),
+    visibility 0s linear var(--acc-dur);
+}
+
+.panel[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--acc-dur) var(--ease-out),
+    visibility 0s;
+}
+
+.panelClip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-2) calc(var(--space-4) + var(--rail-clear))
+    var(--space-8) var(--idx-col);
+}
+
+.description {
+  max-width: 40ch;
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3) var(--space-4);
+}
+
+.proofLabel {
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+/* 20px between wrapped rows keeps the pills' 44px targets from overlapping. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enquire {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .panelBody {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: var(--space-8);
+  }
+
+  .description {
+    grid-column: 1;
+  }
+
+  .proof {
+    grid-column: 1;
+  }
+
+  .enquire {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
+}
+
+.noscript {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
