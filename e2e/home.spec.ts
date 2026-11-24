@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { site } from "../content/site";
+import { HOME_SCENES } from "../src/components/shell/scenes";
 
 // The home shell: nav, skip link, in-page links, the scene rail, the footer,
 // native scrolling under reduced motion. Playwright serves out/ with the real
@@ -130,7 +131,20 @@ test.describe("home shell", () => {
       "tagName",
       "FOOTER"
     );
-    await expect(page.getByText("Coming in phase 4")).toHaveCount(6);
+    // every scene from scenes.ts is on the page; whichever scenes are still
+    // placeholders show the honest "coming" line (the count shrinks as each
+    // Phase 4 scene lands, so it is not asserted)
+    expect(scenes.map(([id]) => id)).toEqual(HOME_SCENES.map((s) => s.id));
+    const placeholderPanels = await page
+      .getByText("Coming in phase 4")
+      .evaluateAll((els) =>
+        els.map((el) => el.closest("[data-panel]")?.id ?? null)
+      );
+    for (const id of placeholderPanels) {
+      expect(HOME_SCENES.map((s) => s.id)).toContain(id);
+      expect(id).not.toBe("top");
+      expect(id).not.toBe("contact");
+    }
 
     // the hero h1 paints at full opacity from the start
     expect(
