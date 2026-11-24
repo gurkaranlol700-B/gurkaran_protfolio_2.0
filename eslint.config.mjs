@@ -16,6 +16,10 @@ const eslintConfig = defineConfig([
     ".superpowers/**",
     "qa/**",
     "public/**",
+    // Build/test artefacts: the Vercel staging copy of out/, Playwright output.
+    ".vercel-deploy/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
