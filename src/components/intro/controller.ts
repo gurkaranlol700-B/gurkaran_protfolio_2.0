@@ -49,13 +49,18 @@ const FALLBACK_MS = 8000;
  * Whether a key that skips the intro also loses its default action. Space,
  * PageDown, the arrows and the rest would otherwise go on to scroll the page
  * the moment the lock lifts. Tab keeps its default (focus moves on, past the
- * hidden SKIP pill), and so do browser shortcuts and function keys.
+ * hidden SKIP pill), and so do browser shortcuts and function keys. So does
+ * Enter: it never scrolls, and a focused link (the skip link) must follow.
  */
 export function swallowsKey(
   event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">
 ): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
-  return event.key !== "Tab" && !/^F\d{1,2}$/.test(event.key);
+  return (
+    event.key !== "Tab" &&
+    event.key !== "Enter" &&
+    !/^F\d{1,2}$/.test(event.key)
+  );
 }
 
 export function mountIntro(
