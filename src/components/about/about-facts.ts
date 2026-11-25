@@ -37,10 +37,17 @@ export function clientWork(
   );
 }
 
+/** Does any project count under a code besides its primary one? */
+export function anyMultiCoded(projects: readonly Countable[]): boolean {
+  return projects.some((p) => p.tags?.some((tag) => tag !== p.code) ?? false);
+}
+
 export type AboutFacts = {
   /** Public projects on the site. */
   total: number;
   counts: CodeCount[];
+  /** Some project counts twice, so the counts add up to more than `total`. */
+  multiCoded: boolean;
   clients: ClientWork[];
 };
 
@@ -50,6 +57,7 @@ export function aboutFacts(
   return {
     total: projects.length,
     counts: codeCounts(projects),
+    multiCoded: anyMultiCoded(projects),
     clients: clientWork(projects),
   };
 }

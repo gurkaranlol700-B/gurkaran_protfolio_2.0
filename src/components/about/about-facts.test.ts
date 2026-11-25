@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { Code } from "@/lib/codes";
 
-import { aboutFacts, clientWork, codeCounts } from "./about-facts";
+import {
+  aboutFacts,
+  anyMultiCoded,
+  clientWork,
+  codeCounts,
+} from "./about-facts";
 
 type P = {
   slug: string;
@@ -71,7 +76,18 @@ describe("aboutFacts", () => {
         { code: "ai", name: "AI & Agents", count: 1 },
         { code: "web", name: "Web & SaaS", count: 1 },
       ],
+      multiCoded: false,
       clients: [{ slug: "v", title: "v", summary: "v summary" }],
     });
+  });
+});
+
+describe("anyMultiCoded", () => {
+  it("is true only when a project counts under a second code", () => {
+    expect(anyMultiCoded([p("a", "ai"), p("b", "web")])).toBe(false);
+    expect(anyMultiCoded([p("a", "ai", { tags: ["ai"] })])).toBe(false);
+    expect(
+      anyMultiCoded([p("a", "ai"), p("b", "auto", { tags: ["ai"] })])
+    ).toBe(true);
   });
 });

@@ -18,11 +18,15 @@ import styles from "./About.module.css";
  * off to the sides, and the panel's two columns come in: me, and the studio.
  * The server renders the static full card; AboutStage adds the pin.
  *
- * Images (public/media/about/, made with scripts/media.ts's settings:
- * lanczos3, WebP q80 under 180 KB, AVIF q55, 1600/960/640 wide, 16:9):
- *   backdrop  blender-mcp/shot_cine1.png, a still from the robot film,
- *             in black and white (luminance, contrast x1.12)
- *   robot     blender-mcp/robot_hero.png, the film's hero frame
+ * Images (public/media/about/): the robot film's backdrop still
+ * (shot_cine1.png, in black and white) and its hero frame (robot_hero.png).
+ * The exact recipe is ABOUT_RECIPE in about-media.ts; make-about-media.ts
+ * makes them.
+ *
+ * Both pictures are drawn object-fit: cover over a box that can be taller
+ * than 16:9, so `sizes` asks for the cropped width: 178vh (16/9 of the
+ * height) on a portrait or 16:10 stage, 100vw on a wider one. On phones the
+ * card picture is a square about 100vw - 40px wide, drawn ~160vw wide.
  */
 export function AboutSection() {
   const facts = aboutFacts(getPublicProjects());
@@ -40,7 +44,7 @@ export function AboutSection() {
           <AboutPicture
             name="backdrop"
             alt=""
-            sizes="100vw"
+            sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
             className={styles.backdropPicture}
           />
           <div className={styles.shade} data-about-shade="" />
@@ -60,10 +64,14 @@ export function AboutSection() {
           <AboutPicture
             name="robot"
             alt="A still from my Blender robot film: a red robot with glowing white joints walking out of the dark"
-            sizes="(max-width: 767px) 100vw, 94vw"
+            sizes="(max-width: 767px) 160vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
             className={styles.cardPicture}
           />
-          <div className={styles.scrim} aria-hidden="true" />
+          <div
+            className={styles.scrim}
+            aria-hidden="true"
+            data-about-scrim=""
+          />
 
           <div className={styles.content} data-about-content="">
             <div className={cx(styles.column, styles.me)}>
@@ -100,9 +108,11 @@ export function AboutSection() {
                     </li>
                   ))}
                 </ul>
-                <p className={styles.note}>
-                  {"A project can sit under two disciplines."}
-                </p>
+                {facts.multiCoded ? (
+                  <p className={styles.note}>
+                    {"A project can count under more than one discipline."}
+                  </p>
+                ) : null}
               </Line>
             </div>
 
@@ -127,8 +137,13 @@ export function AboutSection() {
                   <h4 className={styles.label}>Client work</h4>
                   {facts.clients.map(({ slug, title, summary }) => (
                     <p key={slug} className={styles.client}>
-                      <strong className={styles.clientName}>{title}</strong>
-                      {` ${summary}`}
+                      <a
+                        className={styles.clientName}
+                        href={`/projects/${slug}/`}
+                      >
+                        {title}
+                      </a>
+                      <span className={styles.clientSummary}>{summary}</span>
                     </p>
                   ))}
                 </Line>

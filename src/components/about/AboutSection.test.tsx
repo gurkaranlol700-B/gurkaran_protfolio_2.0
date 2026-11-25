@@ -73,6 +73,12 @@ describe("AboutSection", () => {
         .map((li) => li.textContent)
     ).toEqual(expected);
     expect(expected).toHaveLength(6);
+    // the counts add up to more than the total, and the page says why
+    const sum = codeCounts(projects).reduce((n, c) => n + c.count, 0);
+    expect(sum).toBeGreaterThan(projects.length);
+    expect(me).toHaveTextContent(
+      "A project can count under more than one discipline."
+    );
   });
 
   it("the Studio column: Boost Channel, the services in order, Vaid as client work", () => {
@@ -91,7 +97,10 @@ describe("AboutSection", () => {
     expect(
       within(studio).getByRole("heading", { level: 4, name: "Client work" })
     ).toBeInTheDocument();
-    expect(studio).toHaveTextContent(/Vaid Jewellers Four website demos/);
+    const vaid = within(studio).getByRole("link", { name: "Vaid Jewellers" });
+    expect(vaid).toHaveAttribute("href", "/projects/vaid-jewellers/");
+    // the name stands on its own line, then the project's own summary
+    expect(vaid.nextElementSibling).toHaveTextContent(/^Four website demos/);
   });
 
   it("follows the copy rules", () => {
@@ -118,7 +127,11 @@ describe("AboutSection", () => {
     const robot = screen.getByRole("img", { name: /Blender robot film/ });
     expect(robot).toHaveAttribute("src", "/media/about/robot.webp");
     expect(robot.getAttribute("srcset")).toBe(
-      "/media/about/robot-640.webp 640w, /media/about/robot-960.webp 960w, /media/about/robot.webp 1600w"
+      "/media/about/robot-640.webp 640w, /media/about/robot-960.webp 960w, /media/about/robot.webp 1600w, /media/about/robot-1920.webp 1920w"
+    );
+    // drawn object-fit: cover, so it asks for the cropped width
+    expect(robot.getAttribute("sizes")).toBe(
+      "(max-width: 767px) 160vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
     );
     expect(robot).toHaveAttribute("width", "1600");
     expect(robot).toHaveAttribute("height", "900");
