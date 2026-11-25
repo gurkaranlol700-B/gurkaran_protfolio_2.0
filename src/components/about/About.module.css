@@ -1,0 +1,445 @@
+/*
+ * Scene 2, About / Studio. Two layouts:
+ *
+ *   static (the default)  phones, reduced motion, ?qa=freeze, no JavaScript,
+ *                         or a window too short to pin: the title, then the
+ *                         full card (the grow's end state), in normal flow.
+ *   pin                   .stage[data-mode="pin"], set by AboutStage from
+ *                         768px when the engine runs: a 100svh panel, the
+ *                         card clipped small between ABOUT and STUDIO, grown
+ *                         by the scrub (about-motion.ts).
+ *
+ * The stage is the pinned element: no transform, filter or contain on it or
+ * on anything above it. GSAP writes the card's clip-path, the words' x and
+ * the shade's opacity inline; the CSS below is each one's resting state.
+ * Nothing GSAP animates (card, picture, words, shade, scrim) may carry a CSS
+ * translate, rotate or scale, or its revert leaves an inline transform.
+ */
+
+.stage {
+  /* the scene rail's width (40px) and a 16px gap: what the words keep clear of */
+  --rail-clear: 56px;
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  gap: var(--space-10);
+  min-height: 100svh;
+  padding: var(--section-pad) var(--gutter);
+  overflow: hidden;
+  /* the panel's rounded top (PanelSlide), which the backdrop would square off */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* --- backdrop: a black-and-white still under a night shade ----------------- */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.backdropPicture,
+.backdropPicture img,
+.cardPicture img {
+  width: 100%;
+  height: 100%;
+}
+
+.backdropPicture img,
+.cardPicture img {
+  object-fit: cover;
+}
+
+/*
+ * brightness = 1 - opacity. The pin runs 0.5 -> 0.15 (opacity 0.5 -> 0.85):
+ * by its end the full card covers all but a 3% frame of the backdrop, so a
+ * dark frame reads as depth. The static card sits in normal flow with the
+ * title above it and margins round it, so more of the backdrop shows: at
+ * rest it stays at 0.25 (opacity 0.75), dark enough for the title and card,
+ * light enough that the grid still reads around them.
+ */
+.shade {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg);
+  opacity: 0.75;
+}
+
+/* --- the title: ABOUT / STUDIO -------------------------------------------- */
+
+.title {
+  display: grid;
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  text-transform: uppercase;
+}
+
+.word {
+  display: block;
+  white-space: nowrap;
+}
+
+/* static: the words already stand apart, STUDIO on the right */
+.word[data-about-word="right"] {
+  justify-self: end;
+}
+
+/* --- the card ------------------------------------------------------------- */
+
+.card {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg);
+}
+
+/* phones: the robot on top, the words below */
+.cardPicture {
+  display: block;
+  aspect-ratio: 1;
+}
+
+.cardPicture img {
+  object-position: 50% 45%;
+}
+
+.scrim {
+  display: none;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-6) var(--space-5) var(--space-8);
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+/* --- type ----------------------------------------------------------------- */
+
+.label,
+.total,
+.codes,
+.note,
+.services {
+  margin: 0;
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: 1.6;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.label,
+.note {
+  color: var(--fg-muted);
+}
+
+.lead {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: clamp(26px, 7vw, 36px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: 1.02;
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+}
+
+.meta {
+  color: var(--fg);
+}
+
+.counts,
+.clients {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.codes,
+.services {
+  padding: 0;
+  list-style: none;
+}
+
+.codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--fg-muted);
+}
+
+.code {
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0 var(--space-4);
+}
+
+.service::before {
+  content: counter(list-item, decimal-leading-zero) "\2002";
+  color: var(--fg-muted);
+}
+
+.client {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+/* the client's name on its own line, linking to its project page */
+.clientName {
+  display: block;
+  width: fit-content;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .clientName:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.clientSummary {
+  display: block;
+}
+
+/* 20px between rows keeps the pills' 44px targets apart */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- the lines' entrance ---------------------------------------------------- */
+
+.line {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* phones: a line below the fold waits until it scrolls in */
+.stage:not([data-mode="pin"]) .line[data-reveal="pending"] {
+  opacity: 0;
+  translate: 0 20px;
+}
+
+/* --- from 768px: the card is a panel, the words over the robot -------------- */
+
+@media (min-width: 768px) {
+  .card {
+    display: block;
+    min-height: max(560px, calc(100svh - 2 * var(--space-12)));
+  }
+
+  .cardPicture {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  .cardPicture img {
+    object-position: 50% 50%;
+  }
+
+  /* the robot stands in the top half; the columns sit on a fade below it */
+  .scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 28%,
+      color-mix(in oklch, var(--bg) 88%, transparent) 58%,
+      var(--bg) 100%
+    );
+  }
+
+  .content {
+    position: relative;
+    min-height: inherit;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto auto;
+    gap: var(--space-8);
+    /* the scene rail (fixed, 40px wide, a gutter in from the edge) sits
+     * over the card's right edge: keep the words clear of it */
+    padding: var(--space-8) calc(var(--rail-clear) + var(--space-2))
+      var(--space-8) var(--space-8);
+  }
+
+  .title {
+    padding-right: var(--rail-clear);
+  }
+
+  .column {
+    grid-row: 2;
+  }
+
+  .pills {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .lead {
+    font-size: clamp(24px, min(3.2vw, 4.4svh), 46px);
+  }
+}
+
+/* wide: the robot in the middle, a column either side of it */
+@media (min-width: 1100px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.7fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+
+  .column {
+    grid-row: 1;
+  }
+
+  .me {
+    grid-column: 1;
+  }
+
+  .studio {
+    grid-column: 3;
+  }
+
+  .pills {
+    grid-row: 2;
+  }
+
+  .scrim {
+    background-image: linear-gradient(
+      90deg,
+      var(--bg) 0%,
+      color-mix(in oklch, var(--bg) 82%, transparent) 24%,
+      transparent 40%,
+      transparent 60%,
+      color-mix(in oklch, var(--bg) 82%, transparent) 76%,
+      var(--bg) 100%
+    );
+  }
+
+  .lead {
+    font-size: clamp(26px, min(2.6vw, 4.4svh), 46px);
+  }
+}
+
+/* --- pinned ------------------------------------------------------------------ */
+
+.stage[data-mode="pin"] {
+  display: block;
+  height: 100svh;
+  min-height: 0;
+  padding: 0;
+}
+
+/* The words flank the small card, overlapping its edges, then slide away.
+ * At 6vw STUDIO (4.58em wide) ends short of the scene rail from 768px up. */
+.stage[data-mode="pin"] .title {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  font-size: clamp(40px, 6vw, 150px);
+  line-height: 0.9;
+  letter-spacing: var(--tracking-display);
+  pointer-events: none;
+}
+
+/* Centred on the stage's middle by a full-height flex box, not by a CSS
+ * translate: GSAP folds an element's translate/rotate/scale into its inline
+ * transform before it records the inline styles it will put back, so a
+ * revert left `transform: translate3d(0, -50%, 0)` on the words. */
+.stage[data-mode="pin"] .word {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* 1vw over the small card's edges (it spans 38%-62%); 40vw later each word
+ * is fully off the stage */
+.stage[data-mode="pin"] .word[data-about-word="left"] {
+  right: 61%;
+}
+
+.stage[data-mode="pin"] .word[data-about-word="right"] {
+  left: 61%;
+}
+
+/* the picture scales about the stage's centre (GSAP: about 0.45 -> 1) */
+.stage[data-mode="pin"] .cardPicture {
+  will-change: transform;
+}
+
+/* the card is the whole stage, clipped: its end state here, the start by GSAP */
+.stage[data-mode="pin"] .card {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  clip-path: inset(3% 3% round 24px);
+}
+
+/* the content fills the grown card; the sticky nav floats over its top */
+.stage[data-mode="pin"] .content {
+  position: absolute;
+  inset: 3%;
+  min-height: 0;
+  overflow: hidden;
+  padding: max(var(--space-6), calc(68px + var(--space-4) - 3svh))
+    max(var(--space-6), calc(var(--gutter) + var(--rail-clear) - 3vw))
+    clamp(var(--space-6), 4svh, var(--space-10))
+    clamp(var(--space-6), 3vw, var(--space-12));
+}
+
+.stage[data-mode="pin"] .title {
+  padding-right: 0;
+}
+
+/* the content's lines rise in once the card is 90% grown (row by row) */
+.stage[data-mode="pin"] .line {
+  transition-delay: calc(var(--line, 0) * 60ms);
+}
+
+.stage[data-mode="pin"][data-content="hidden"] .line {
+  opacity: 0;
+  translate: 0 20px;
+  transition-delay: 0ms;
+}
