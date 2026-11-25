@@ -1,20 +1,9 @@
-/** The About scene's images, as made into public/media/about/. */
-export const ABOUT_MEDIA = "/media/about";
-export const ABOUT_IMAGE = { w: 1600, h: 900 } as const;
-export const ABOUT_WIDTHS = [640, 960, 1600] as const;
-
-export type AboutImageName = "backdrop" | "robot";
-
-/** `robot` -> `/media/about/robot-640.webp 640w, …, /media/about/robot.webp 1600w`. */
-export function aboutSrcSet(
-  name: AboutImageName,
-  ext: "avif" | "webp"
-): string {
-  return ABOUT_WIDTHS.map((w) => {
-    const file = w === ABOUT_IMAGE.w ? name : `${name}-${w}`;
-    return `${ABOUT_MEDIA}/${file}.${ext} ${w}w`;
-  }).join(", ");
-}
+import {
+  ABOUT_IMAGE,
+  ABOUT_MEDIA,
+  aboutSrcSet,
+  type AboutImageName,
+} from "./about-media";
 
 /**
  * AVIF first, WebP as the fallback (the img). The scene is pinned, so both
