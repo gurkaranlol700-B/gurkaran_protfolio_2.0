@@ -71,6 +71,26 @@ function cardInset(page: Page) {
   });
 }
 
+/** The card picture's scale and the scrim's opacity, as drawn now. */
+function framing(page: Page) {
+  return page.evaluate(() => {
+    const picture = document.querySelector("[data-about-card] picture")!;
+    const scrim = document.querySelector("[data-about-scrim]")!;
+    const robot = picture.querySelector("img")!.getBoundingClientRect();
+    const card = document.querySelector("[data-about-card]")!;
+    const box = card.getBoundingClientRect();
+    return {
+      scale: new DOMMatrix(getComputedStyle(picture).transform).a,
+      scrim: Number(getComputedStyle(scrim).opacity),
+      // the drawn picture, as shares of the stage
+      picture: {
+        w: robot.width / box.width,
+        h: robot.height / box.height,
+      },
+    };
+  });
+}
+
 function lineOpacities(page: Page) {
   return page
     .locator("[data-about-line]")
@@ -115,6 +135,11 @@ test.describe("about: the pinned grow (desktop)", () => {
     expect(start.leftRight).toBeGreaterThan(start.vw * 0.35);
     expect(start.rightLeft).toBeLessThan(start.vw * 0.65);
     expect(Math.max(...(await lineOpacities(page)))).toBe(0);
+    // the whole robot in the small card: the picture drawn ~0.45x, no scrim
+    const startFrame = await framing(page);
+    expect(startFrame.scale).toBeGreaterThan(0.4);
+    expect(startFrame.scale).toBeLessThan(0.5);
+    expect(startFrame.scrim).toBe(0);
 
     // half-way through the grow: pinned, part grown, words on their way
     await scrollPin(page, 0.35);
@@ -140,6 +165,7 @@ test.describe("about: the pinned grow (desktop)", () => {
         .locator("[data-about-shade]")
         .evaluate((el) => Number(getComputedStyle(el).opacity))
     ).toBeCloseTo(0.85, 2);
+    expect(await framing(page)).toMatchObject({ scale: 1, scrim: 1 });
 
     // scrolling back below 90% grown hides the content again
     await scrollPin(page, 0.3);
@@ -269,6 +295,34 @@ test.describe("about: the pinned grow (desktop)", () => {
         .locator("[data-about-card]")
         .evaluate((el) => (el as HTMLElement).style.clipPath)
     ).toBe("");
+  });
+
+  test("a window too short for the content drops to the static card, and pins again when taller", async ({
+    page,
+  }) => {
+    await open(page, 1440, 900);
+    await waitForPin(page);
+
+    // the content cannot fit a 480px-tall panel: no clipped text, no pin
+    await page.setViewportSize({ width: 1440, height: 480 });
+    await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
+    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator(STAGE)).toHaveAttribute("data-mode", "pin");
+    await expect(page.locator(".pin-spacer")).toHaveCount(1);
+  });
+
+  test("a portrait tablet asks for the large card image (cover-cropped)", async ({
+    page,
+  }) => {
+    await open(page, 768, 1024);
+    await waitForPin(page);
+    await scrollPin(page, 0.95);
+    const robot = page.locator('img[src="/media/about/robot.webp"]');
+    await expect
+      .poll(() => robot.evaluate((el: HTMLImageElement) => el.currentSrc))
+      .toMatch(/robot(-1920)?\.(avif|webp)$/);
   });
 
   test("both images decode (AVIF where supported, else WebP)", async ({
