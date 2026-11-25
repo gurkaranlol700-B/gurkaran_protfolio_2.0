@@ -228,19 +228,53 @@ function fakeEngine() {
   };
 }
 
+/** The computed layouts sizeContent gave, by element. */
+const layouts = new Map<Element, { content: number; box: number }>();
+afterEach(() => {
+  layouts.clear();
+  vi.restoreAllMocks();
+});
+
 /**
- * Give the content box a layout: `content` px of content in a `box` px box.
- * Call again to change it (a font swap, a shorter window).
+ * Give the content box a layout: `content` px of content in a `box` px box,
+ * as the browser's computed style reports it (jsdom lays nothing out). Its
+ * one `1fr` row takes up any slack, as the real rows do, so it is the box's
+ * height while the content fits and the content's once it does not. Call
+ * again to change it (a font swap, a shorter window).
  */
 function sizeContent(stage: HTMLElement, content: number, box: number) {
   const el = stage.querySelector<HTMLElement>("[data-about-content]")!;
+  if (layouts.size === 0) {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (target, pseudo) => {
+        const layout = layouts.get(target);
+        if (!layout) return real(target, pseudo);
+        return {
+          gridTemplateRows: `${Math.max(layout.content, layout.box)}px`,
+          rowGap: "normal",
+          height: `${layout.box}px`,
+          boxSizing: "content-box",
+          paddingTop: "0px",
+          paddingBottom: "0px",
+          borderTopWidth: "0px",
+          borderBottomWidth: "0px",
+        } as CSSStyleDeclaration;
+      }
+    );
+  }
+  layouts.set(el, { content, box });
+}
+
+/**
+ * What scrollHeight reports: it counts transforms, so a hidden line's 20px
+ * drop (or a line on its way up) shows in it. The fit must never read it.
+ */
+function scrollHeightReads(stage: HTMLElement, height: number) {
+  const el = stage.querySelector<HTMLElement>("[data-about-content]")!;
   Object.defineProperty(el, "scrollHeight", {
     configurable: true,
-    get: () => content,
-  });
-  Object.defineProperty(el, "clientHeight", {
-    configurable: true,
-    get: () => box,
+    get: () => height,
   });
 }
 
@@ -406,6 +440,37 @@ describe("mountPin", () => {
     fake.refresh();
     expect(stage).toHaveAttribute("data-mode", "pin");
     expect(fake.order.filter((o) => o === "timeline")).toHaveLength(1);
+  });
+
+  it("gives the same window the same answer on every refresh, whatever the lines' transforms", () => {
+    // the 1366x657 case: the content fills its box at rest, and the hidden
+    // lines' 20px drop makes scrollHeight read 3px over it
+    const stage = makeStage();
+    sizeContent(stage, 618, 618);
+    scrollHeightReads(stage, 621);
+    const fake = fakeEngine();
+    mountPin(stage, fake.engine);
+    expect(stage).toHaveAttribute("data-mode", "pin");
+    for (const progress of [0, 1, 0.3, 1, 0]) {
+      fake.seek(progress); // the content in and out: its lines move
+      scrollHeightReads(stage, progress === 1 ? 618 : 621);
+      fake.refresh();
+      expect(stage).toHaveAttribute("data-mode", "pin");
+    }
+    expect(fake.reverts).not.toHaveBeenCalled();
+    expect(fake.order.filter((o) => o === "timeline")).toHaveLength(1);
+
+    // and a window 2px too short stays static on every refresh
+    const short = makeStage();
+    sizeContent(short, 620, 618);
+    scrollHeightReads(short, 600);
+    const other = fakeEngine();
+    mountPin(short, other.engine);
+    for (let i = 0; i < 4; i += 1) {
+      other.refresh();
+      expect(short).not.toHaveAttribute("data-mode");
+    }
+    expect(other.order).not.toContain("timeline");
   });
 
   it("keeps a pin that still fits through other refreshes", () => {

@@ -121,6 +121,67 @@ export function fitsIn(contentHeight: number, boxHeight: number): boolean {
   return contentHeight <= boxHeight + 1;
 }
 
+/**
+ * A resolved grid-template-rows value ("467.5px 27.5px", line names allowed)
+ * as px sizes. Empty when it is not resolved to px (not a grid, no layout).
+ */
+export function trackSizes(value: string): number[] {
+  const tokens = value
+    .replace(/\[[^\]]*\]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const sizes = tokens.map((token) =>
+    token.endsWith("px") ? Number(token.slice(0, -2)) : NaN
+  );
+  return sizes.length > 0 && sizes.every(Number.isFinite) ? sizes : [];
+}
+
+/** The computed style fitsAtRest reads (a CSSStyleDeclaration has it all). */
+export type FitStyle = Pick<
+  CSSStyleDeclaration,
+  | "gridTemplateRows"
+  | "rowGap"
+  | "height"
+  | "boxSizing"
+  | "paddingTop"
+  | "paddingBottom"
+  | "borderTopWidth"
+  | "borderBottomWidth"
+>;
+
+const px = (value: string) => Number.parseFloat(value) || 0;
+
+/**
+ * Does the pinned content fit its box at rest? Read from layout alone: the
+ * used sizes of its grid rows plus the gaps between them, against the box's
+ * content height. The rows are `1fr auto` (`1fr auto auto` below 1100px):
+ * while the content fits, the 1fr row takes up the slack and the rows add up
+ * to the box exactly; once it does not, that row stops at its content and
+ * the sum is larger. Layout never includes a transform, so the lines' 20px
+ * rise (set, in flight or done) cannot change the answer, and the same
+ * window always gets the same one. scrollHeight does include transforms,
+ * which is why it is not used. False when the rows are not resolved: what
+ * cannot be measured is not pinned (the static card is the safe layout).
+ */
+export function fitsAtRest(style: FitStyle): boolean {
+  const rows = trackSizes(style.gridTemplateRows);
+  const height = Number.parseFloat(style.height);
+  if (rows.length === 0 || !Number.isFinite(height)) return false;
+  const need =
+    rows.reduce((sum, row) => sum + row, 0) +
+    px(style.rowGap) * (rows.length - 1);
+  const box =
+    style.boxSizing === "border-box"
+      ? height -
+        px(style.paddingTop) -
+        px(style.paddingBottom) -
+        px(style.borderTopWidth) -
+        px(style.borderBottomWidth)
+      : height;
+  return fitsIn(need, box);
+}
+
 /** The scrim's opacity at this grow progress: 0 until SCRIM_FROM, then up to 1. */
 export function scrimAt(grow: number): number {
   return round(clamp01((grow - SCRIM_FROM) / (1 - SCRIM_FROM)));

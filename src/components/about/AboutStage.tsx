@@ -15,7 +15,7 @@ import {
   SCRUB,
   clipPathOf,
   contentShownAt,
-  fitsIn,
+  fitsAtRest,
   growAt,
   insetAt,
   pictureStartScale,
@@ -153,18 +153,25 @@ export function whilePinnable(stage: HTMLElement, engine: Engine): () => void {
   };
 }
 
-/** Does the content fit its box in the current layout? */
-function contentFits(stage: HTMLElement): boolean {
-  const content = stage.querySelector<HTMLElement>("[data-about-content]");
-  return !content || fitsIn(content.scrollHeight, content.clientHeight);
+/**
+ * Does the content fit the pinned panel at rest? Measured from its computed
+ * layout (fitsAtRest), never from scrollHeight: that counts transforms, and
+ * the lines sit 20px low while hidden (or are on their way up or down), so
+ * the same window measured differently from one refresh to the next and
+ * flipped between the pin and the static card.
+ */
+function contentFits(content: HTMLElement): boolean {
+  return fitsAtRest(getComputedStyle(content));
 }
 
 /**
  * Keep the pin while the content fits the pinned panel. The fit is checked
  * again after every ScrollTrigger refresh (a resize, the fonts arriving, the
  * intro ending), so a later font swap or a shorter window drops back to the
- * static card instead of clipping text, and a taller one pins again. Returns
- * its teardown.
+ * static card instead of clipping text, and a taller one pins again. The
+ * fit is read from layout (contentFits), so a refresh that changes nothing
+ * changes nothing: the lines' entrance, mid-scrub or not, never flips it.
+ * Returns its teardown.
  */
 export function mountPin(stage: HTMLElement, engine: Engine): () => void {
   // the engine's refreshAll(), on the engine this pin was built with
@@ -174,13 +181,14 @@ export function mountPin(stage: HTMLElement, engine: Engine): () => void {
   };
   let undo = buildPin(stage, engine);
   let busy = false;
+  const content = stage.querySelector<HTMLElement>("[data-about-content]");
 
   const recheck = () => {
     if (busy) return;
     busy = true;
     try {
       if (undo) {
-        if (contentFits(stage)) return;
+        if (!content || contentFits(content)) return;
         undo();
         undo = undefined;
         refresh();
@@ -225,8 +233,9 @@ export function buildPin(
   if (!card || !picture || !scrim || !content || !shade || !left || !right)
     return undefined;
 
+  // measured in the pin layout, by its rows (no transform counts)
   stage.dataset.mode = "pin";
-  if (!fitsIn(content.scrollHeight, content.clientHeight)) {
+  if (!contentFits(content)) {
     delete stage.dataset.mode;
     return undefined;
   }

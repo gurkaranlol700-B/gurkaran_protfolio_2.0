@@ -10,6 +10,7 @@ import {
   ROBOT_BOX,
   clipPathOf,
   contentShownAt,
+  fitsAtRest,
   fitsIn,
   growAt,
   insetAt,
@@ -17,6 +18,7 @@ import {
   pictureStartScale,
   scrimAt,
   shadeAt,
+  trackSizes,
   wordShiftAt,
 } from "./about-motion";
 
@@ -113,6 +115,71 @@ describe("fitsIn", () => {
     expect(fitsIn(500, 500)).toBe(true);
     expect(fitsIn(500.8, 500)).toBe(true);
     expect(fitsIn(502, 500)).toBe(false);
+  });
+});
+
+describe("trackSizes", () => {
+  it("reads a resolved grid-template-rows value as px sizes", () => {
+    expect(trackSizes("467.547px 27.5px")).toEqual([467.547, 27.5]);
+    expect(trackSizes("[top] 100px [mid] 20px [end]")).toEqual([100, 20]);
+    expect(trackSizes("0px")).toEqual([0]);
+  });
+
+  it("is empty when the rows are not resolved to px", () => {
+    expect(trackSizes("")).toEqual([]);
+    expect(trackSizes("none")).toEqual([]);
+    expect(trackSizes("1fr auto")).toEqual([]);
+    expect(trackSizes("100px auto")).toEqual([]);
+  });
+});
+
+describe("fitsAtRest", () => {
+  // the pinned content at 1366x657 in Chromium (border-box, rows 1fr auto)
+  const at1366x657 = {
+    gridTemplateRows: "467.547px 27.5px",
+    rowGap: "32px",
+    height: "617.58px",
+    boxSizing: "border-box",
+    paddingTop: "64.29px",
+    paddingBottom: "26.28px",
+    borderTopWidth: "0px",
+    borderBottomWidth: "0px",
+  };
+
+  it("fits while the 1fr row takes up the slack (the rows add up to the box)", () => {
+    expect(fitsAtRest(at1366x657)).toBe(true);
+  });
+
+  it("does not fit once the rows add up to more than the box", () => {
+    // the same content in a box 2px too short
+    expect(fitsAtRest({ ...at1366x657, height: "615.5px" })).toBe(false);
+    // 1px of rounding is allowed, as in fitsIn
+    expect(fitsAtRest({ ...at1366x657, height: "616.8px" })).toBe(true);
+  });
+
+  it("counts the gaps between rows, and the padding only for border-box", () => {
+    const rows = {
+      ...at1366x657,
+      gridTemplateRows: "100px 100px 100px",
+      rowGap: "10px",
+      paddingTop: "50px",
+      paddingBottom: "50px",
+    };
+    expect(fitsAtRest({ ...rows, height: "420px" })).toBe(true);
+    expect(fitsAtRest({ ...rows, height: "418px" })).toBe(false);
+    expect(
+      fitsAtRest({ ...rows, height: "320px", boxSizing: "content-box" })
+    ).toBe(true);
+    // "normal" is no gap
+    expect(fitsAtRest({ ...rows, rowGap: "normal", height: "400px" })).toBe(
+      true
+    );
+  });
+
+  it("does not pin what it cannot measure", () => {
+    expect(fitsAtRest({ ...at1366x657, gridTemplateRows: "none" })).toBe(false);
+    expect(fitsAtRest({ ...at1366x657, gridTemplateRows: "" })).toBe(false);
+    expect(fitsAtRest({ ...at1366x657, height: "auto" })).toBe(false);
   });
 });
 
