@@ -1,13 +1,21 @@
-import { getEngine } from "@/components/motion/engine";
+// The engine module only loads GSAP and Lenis on demand (startEngine), so
+// importing its names here pulls nothing heavy into this island.
+import {
+  INTRO_END,
+  INTRO_REPLAY,
+  INTRO_START,
+  getEngine,
+} from "@/components/motion/engine";
 import { REDUCED_MOTION_QUERY } from "@/components/motion/motion";
 import { getMotionAllowed } from "@/components/motion/use-motion-allowed";
-import { INTRO_EVENTS, INTRO_LIVE_TEXT } from "./constants";
+import { INTRO_LIVE_TEXT } from "./constants";
 import { findLogoDot, flipDelta, isOnScreen } from "./flip";
 
 /**
  * The JavaScript layer over the CSS-only intro. CSS plays the whole sequence
  * and dismisses itself; this adds what needs a script:
  *   - `intro:start` / `intro:end` window events (the engine stops scrolling);
+ *     `intro:end` carries `detail.reason`: "complete" | "skip";
  *   - skip on a key, pointer or touch (never scroll or wheel), and the SKIP pill;
  *   - `intro:replay` (the footer pill) replays it without a reload;
  *   - the coral dot flies to the nav logo's dot (FLIP) as the doors open;
@@ -107,7 +115,7 @@ export function mountIntro(
       img.decode?.().catch(() => {});
     });
     onLive(INTRO_LIVE_TEXT);
-    win.dispatchEvent(new CustomEvent(INTRO_EVENTS.start));
+    win.dispatchEvent(new CustomEvent(INTRO_START));
   }
 
   /** Stop listening for skips (no event). */
@@ -124,9 +132,7 @@ export function mountIntro(
     if (!playing) return;
     stopListening();
     onLive("");
-    win.dispatchEvent(
-      new CustomEvent(INTRO_EVENTS.end, { detail: { reason } })
-    );
+    win.dispatchEvent(new CustomEvent(INTRO_END, { detail: { reason } }));
   }
 
   /** Take the overlay down (html[data-intro] off: display none). */
@@ -241,7 +247,7 @@ export function mountIntro(
   root.addEventListener("animationstart", onAnimationStart);
   root.addEventListener("animationend", onAnimationEnd);
   root.addEventListener("animationcancel", onAnimationCancel);
-  win.addEventListener(INTRO_EVENTS.replay, onReplay);
+  win.addEventListener(INTRO_REPLAY, onReplay);
 
   if (html.getAttribute("data-intro") === "play") start();
 
@@ -256,7 +262,7 @@ export function mountIntro(
       root.removeEventListener("animationstart", onAnimationStart);
       root.removeEventListener("animationend", onAnimationEnd);
       root.removeEventListener("animationcancel", onAnimationCancel);
-      win.removeEventListener(INTRO_EVENTS.replay, onReplay);
+      win.removeEventListener(INTRO_REPLAY, onReplay);
       flight?.cancel();
     },
   };

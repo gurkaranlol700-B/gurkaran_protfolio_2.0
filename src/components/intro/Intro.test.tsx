@@ -1,7 +1,12 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installMatchMedia } from "@/components/motion/testing/match-media";
-import { INTRO_EVENTS, INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
+import {
+  INTRO_END,
+  INTRO_REPLAY,
+  INTRO_START,
+} from "@/components/motion/engine";
+import { INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
 import { mountIntro } from "./controller";
 import { Intro } from "./Intro";
 import { INTRO_SHOTS } from "./shots.generated";
@@ -25,16 +30,16 @@ beforeEach(() => {
   events = [];
   sessionStorage.clear();
   html.removeAttribute("data-intro");
-  window.addEventListener(INTRO_EVENTS.start, record);
-  window.addEventListener(INTRO_EVENTS.end, record);
+  window.addEventListener(INTRO_START, record);
+  window.addEventListener(INTRO_END, record);
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 });
 
 afterEach(() => {
   mounted.splice(0).forEach((c) => c.destroy());
   document.body.innerHTML = "";
-  window.removeEventListener(INTRO_EVENTS.start, record);
-  window.removeEventListener(INTRO_EVENTS.end, record);
+  window.removeEventListener(INTRO_START, record);
+  window.removeEventListener(INTRO_END, record);
   media.restore();
   vi.useRealTimers();
   html.removeAttribute("data-intro");
@@ -114,7 +119,7 @@ describe("mountIntro", () => {
     mount();
     vi.advanceTimersByTime(8000);
     sessionStorage.clear(); // the footer pill clears it first
-    window.dispatchEvent(new Event(INTRO_EVENTS.replay));
+    window.dispatchEvent(new Event(INTRO_REPLAY));
     expect(html.getAttribute("data-intro")).toBe("play");
     // the pill cleared it; the replay leaves it so
     expect(sessionStorage.getItem(INTRO_SEEN_KEY)).toBeNull();
@@ -129,7 +134,7 @@ describe("mountIntro", () => {
   it("does not replay when motion is reduced", () => {
     media.setMatches("(prefers-reduced-motion: reduce)", true);
     mount();
-    window.dispatchEvent(new Event(INTRO_EVENTS.replay));
+    window.dispatchEvent(new Event(INTRO_REPLAY));
     expect(html.hasAttribute("data-intro")).toBe(false);
     expect(events).toEqual([]);
   });

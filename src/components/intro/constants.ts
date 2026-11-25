@@ -1,22 +1,11 @@
 // Shared by the inline head script (server) and the Intro island (client).
-// Plain values, no "use client": safe to import anywhere. The shell keeps its
-// own copies (motion/engine.ts, shell/ReplayIntroPill.tsx, both client
-// modules a server file may not import); intro-pure.test.ts pins them equal.
+// Plain values, no "use client": safe to import anywhere. The window event
+// names live in motion/engine.ts (controller.ts imports them). The storage key
+// has a twin in shell/ReplayIntroPill.tsx, a client module the server-side
+// head script may not import; intro-pure.test.ts pins the two equal.
 
 /** sessionStorage key: set when the intro has played this session. */
 export const INTRO_SEEN_KEY = "intro-seen";
-
-/**
- * Window events. `start` and `end` are dispatched by the intro (the engine
- * stops and restarts scrolling on them); `replay` is dispatched by the
- * footer's REPLAY pill and replays the intro without a reload.
- * `end` carries `detail.reason`: "complete" | "skip".
- */
-export const INTRO_EVENTS = {
-  start: "intro:start",
-  end: "intro:end",
-  replay: "intro:replay",
-} as const;
 
 /** Paths whose first load in a session plays the intro: home only. */
 export const INTRO_PATHS: readonly string[] = ["/"];
