@@ -21,7 +21,8 @@ import { findLogoDot, flipDelta, isOnScreen } from "./flip";
  *   - the coral dot flies to the nav logo's dot (FLIP) as the doors open;
  *   - the live region text.
  * It follows the CSS clock through animation events, never its own timers
- * (except a fallback where Web Animations are missing).
+ * (except a fallback where Web Animations are missing). If it arrives after
+ * the CSS has already finished, it only takes the spent overlay down.
  */
 
 export type IntroEndReason = "complete" | "skip";
@@ -68,6 +69,23 @@ export function mountIntro(
   function elapsed(): number | null {
     const t = hasAnimations ? root.getAnimations()[0]?.currentTime : null;
     return typeof t === "number" ? t : null;
+  }
+
+  /**
+   * Whether the CSS sequence has already run to its end: the script arrived
+   * after the intro (a slow network). The root's own animation is finished,
+   * or its last keyframe has already hidden it.
+   */
+  function alreadyOver(): boolean {
+    const own = hasAnimations ? root.getAnimations()[0] : undefined;
+    if (own) {
+      if (own.playState === "finished") return true;
+      const now = own.currentTime;
+      const end = own.effect?.getComputedTiming().endTime;
+      if (typeof now === "number" && typeof end === "number" && now >= end)
+        return true;
+    }
+    return win.getComputedStyle(root).visibility === "hidden";
   }
 
   /** When the doors open, in ms from the start (their animation delay). */
@@ -249,7 +267,12 @@ export function mountIntro(
   root.addEventListener("animationcancel", onAnimationCancel);
   win.addEventListener(INTRO_REPLAY, onReplay);
 
-  if (html.getAttribute("data-intro") === "play") start();
+  if (html.getAttribute("data-intro") === "play") {
+    // Too late to be part of it: no intro:start (no scroll lock), no
+    // announcement; only take the spent overlay down (html[data-intro] off).
+    if (alreadyOver()) release();
+    else start();
+  }
 
   return {
     skip: () => skip(false),

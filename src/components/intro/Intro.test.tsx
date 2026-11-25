@@ -45,10 +45,11 @@ afterEach(() => {
   html.removeAttribute("data-intro");
 });
 
-function mount() {
+function mount(prepare?: (root: HTMLElement) => void) {
   const root = document.createElement("div");
   root.setAttribute("data-intro", "");
   document.body.append(root);
+  prepare?.(root);
   const live: string[] = [];
   const controller = mountIntro(root, { onLive: (t) => live.push(t) });
   mounted.push(controller);
@@ -83,6 +84,73 @@ describe("mountIntro", () => {
     expect(html.getAttribute("data-intro")).toBe("play");
     vi.advanceTimersByTime(0);
     expect(html.hasAttribute("data-intro")).toBe(false);
+  });
+
+  it.each([
+    [
+      "its animation has finished",
+      (root: HTMLElement) => {
+        root.getAnimations = () =>
+          [
+            { playState: "finished", currentTime: 6200 },
+          ] as unknown as Animation[];
+      },
+    ],
+    [
+      "its clock is past the end",
+      (root: HTMLElement) => {
+        root.getAnimations = () =>
+          [
+            {
+              playState: "running",
+              currentTime: 6400,
+              effect: { getComputedTiming: () => ({ endTime: 6200 }) },
+            },
+          ] as unknown as Animation[];
+      },
+    ],
+    [
+      "its last keyframe has hidden it",
+      (root: HTMLElement) => {
+        root.style.visibility = "hidden";
+      },
+    ],
+  ])(
+    "arriving after the CSS has ended (%s): no start, no lock, no announcement",
+    (_, arrange) => {
+      html.setAttribute("data-intro", "play");
+      const { root, live } = mount(arrange);
+      expect(events).toEqual([]);
+      expect(live).toEqual([]);
+      // the spent overlay is taken down at once
+      expect(html.hasAttribute("data-intro")).toBe(false);
+      expect(root.dataset.js).toBeUndefined();
+      // and nothing is listening for skips
+      const key = new KeyboardEvent("keydown", { key: " ", cancelable: true });
+      window.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(false);
+      vi.advanceTimersByTime(9000);
+      expect(events).toEqual([]);
+    }
+  );
+
+  it("still plays when it arrives in time (the clock is short of the end)", () => {
+    html.setAttribute("data-intro", "play");
+    mount((root) => {
+      root.getAnimations = () =>
+        [
+          {
+            playState: "running",
+            currentTime: 1200,
+            effect: {
+              getComputedTiming: () => ({ endTime: 6200 }),
+              getTiming: () => ({ delay: 5580 }),
+            },
+          },
+        ] as unknown as Animation[];
+    });
+    expect(events).toEqual([{ type: "intro:start", reason: undefined }]);
+    expect(html.getAttribute("data-intro")).toBe("play");
   });
 
   it("a press skips, and the overlay stays to catch the click that follows", () => {

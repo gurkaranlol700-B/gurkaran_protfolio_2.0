@@ -209,6 +209,35 @@ for (const [how, act] of [
   });
 }
 
+test("if the app hydrates after the intro has ended, it only tidies up", async ({
+  page,
+}) => {
+  // The head script plays it and CSS runs it to the end; the bundles arrive
+  // later still (a slow network). No intro:start then: no scroll lock, no
+  // "Intro playing" announcement, and the spent overlay is taken down.
+  await page.route("**/_next/static/chunks/**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 8000));
+    await route.continue();
+  });
+  await probe(page);
+  await page.setViewportSize(DESKTOP);
+  await page.goto("/", { waitUntil: "commit" });
+  const p = await waitForEnd(page, DESKTOP.total + SLACK + 2000);
+  expect(p.starts).toBe(0);
+  // only the controller removes the attribute: proof it has hydrated
+  await expect.poll(() => playing(page), { timeout: 15_000 }).toBe(false);
+  const after = await page.evaluate(() => window.__intro);
+  expect(after.starts).toBe(0);
+  expect(after.ends).toEqual([]);
+  await expect(page.locator(`${ROOT} + [role="status"]`)).toHaveText("");
+  // the wheel scrolls at once (no lock held for up to 9 s)
+  await page.mouse.move(700, 450);
+  await page.mouse.wheel(0, 900);
+  await expect
+    .poll(() => page.evaluate(() => scrollY), { timeout: 2000 })
+    .toBeGreaterThan(100);
+});
+
 test("the footer's REPLAY INTRO plays it again, from the top", async ({
   page,
 }) => {
