@@ -4,6 +4,7 @@ import {
   HOME_SCENES,
   RAIL_ITEMS,
   railIndexFor,
+  refreshPriorityFor,
   sceneOf,
   slidesOver,
 } from "./scenes";
@@ -66,5 +67,21 @@ describe("sceneOf / slidesOver", () => {
       (s) => s.id
     );
     expect(sliding).toEqual(["about", "work", "contact"]);
+  });
+});
+
+describe("refreshPriorityFor", () => {
+  it("follows page order: earlier scenes refresh first", () => {
+    const priorities = HOME_SCENES.map((s) => refreshPriorityFor(s.id));
+    expect(priorities).toEqual([...priorities].sort((a, b) => b - a));
+    expect(new Set(priorities).size).toBe(HOME_SCENES.length);
+    expect(refreshPriorityFor("about")).toBeGreaterThan(
+      refreshPriorityFor("timeline")
+    );
+    expect(Math.min(...priorities)).toBeGreaterThan(0);
+  });
+
+  it("rejects a typo", () => {
+    expect(() => refreshPriorityFor("abuot")).toThrow(/not a home scene/);
   });
 });

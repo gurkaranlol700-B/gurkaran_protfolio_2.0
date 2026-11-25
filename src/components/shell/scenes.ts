@@ -56,3 +56,15 @@ export function slidesOver(id: string): boolean {
   if (at < 0) throw new Error(`"${id}" is not a home scene`);
   return at > 0 && HOME_SCENES[at - 1].scene !== HOME_SCENES[at].scene;
 }
+
+/**
+ * A ScrollTrigger `refreshPriority` for the scene with this id, following
+ * page order: earlier scenes get higher numbers, so they are refreshed first
+ * and their pin spacing is in place before the scenes below them measure.
+ * Every pinned scene uses this one scale. Throws for an unknown id.
+ */
+export function refreshPriorityFor(id: string): number {
+  const at = HOME_SCENES.findIndex((s) => s.id === id);
+  if (at < 0) throw new Error(`"${id}" is not a home scene`);
+  return HOME_SCENES.length - at;
+}
