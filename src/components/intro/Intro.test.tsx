@@ -7,7 +7,7 @@ import {
   INTRO_START,
 } from "@/components/motion/engine";
 import { INTRO_LIVE_TEXT, INTRO_SEEN_KEY } from "./constants";
-import { mountIntro } from "./controller";
+import { mountIntro, swallowsKey } from "./controller";
 import { Intro } from "./Intro";
 import { INTRO_SHOTS } from "./shots.generated";
 
@@ -84,6 +84,54 @@ describe("mountIntro", () => {
     expect(html.getAttribute("data-intro")).toBe("play");
     vi.advanceTimersByTime(0);
     expect(html.hasAttribute("data-intro")).toBe(false);
+  });
+
+  it("the skipping key does not go on to scroll the page; Tab still moves focus", () => {
+    const key = (init: KeyboardEventInit) =>
+      new KeyboardEvent("keydown", { cancelable: true, ...init });
+    for (const name of [" ", "PageDown", "ArrowDown", "End", "Enter"]) {
+      html.setAttribute("data-intro", "play");
+      mount();
+      const event = key({ key: name });
+      window.dispatchEvent(event);
+      expect(events.at(-1), name).toEqual({
+        type: "intro:end",
+        reason: "skip",
+      });
+      expect(event.defaultPrevented, name).toBe(true);
+      vi.advanceTimersByTime(0);
+      mounted.splice(0).forEach((c) => c.destroy());
+    }
+
+    html.setAttribute("data-intro", "play");
+    mount();
+    const tab = key({ key: "Tab" });
+    window.dispatchEvent(tab);
+    expect(events.at(-1)).toEqual({ type: "intro:end", reason: "skip" });
+    expect(tab.defaultPrevented).toBe(false);
+
+    // once it has ended, keys are the page's again
+    vi.advanceTimersByTime(0);
+    const after = key({ key: " " });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it("leaves browser shortcuts and function keys alone", () => {
+    const swallows = (key: string, mods: Partial<KeyboardEvent> = {}) =>
+      swallowsKey({
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        ...mods,
+      });
+    expect(swallows(" ")).toBe(true);
+    expect(swallows("Tab")).toBe(false);
+    expect(swallows("r", { ctrlKey: true })).toBe(false);
+    expect(swallows("l", { metaKey: true })).toBe(false);
+    expect(swallows("ArrowLeft", { altKey: true })).toBe(false);
+    expect(swallows("F5")).toBe(false);
   });
 
   it.each([

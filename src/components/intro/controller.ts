@@ -45,6 +45,19 @@ const SHIELD_MS = 700;
 /** Only where Web Animations are missing: end anyway after this long. */
 const FALLBACK_MS = 8000;
 
+/**
+ * Whether a key that skips the intro also loses its default action. Space,
+ * PageDown, the arrows and the rest would otherwise go on to scroll the page
+ * the moment the lock lifts. Tab keeps its default (focus moves on, past the
+ * hidden SKIP pill), and so do browser shortcuts and function keys.
+ */
+export function swallowsKey(
+  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">
+): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return event.key !== "Tab" && !/^F\d{1,2}$/.test(event.key);
+}
+
 export function mountIntro(
   root: HTMLElement,
   options: IntroOptions = {}
@@ -185,7 +198,11 @@ export function mountIntro(
     releaseTimer = win.setTimeout(release, 0);
   }
 
-  const onKey = () => skip(false);
+  const onKey = (event: KeyboardEvent) => {
+    if (!playing) return;
+    if (swallowsKey(event)) event.preventDefault();
+    skip(false);
+  };
   const onPointer = () => skip(true);
   const reduced =
     typeof win.matchMedia === "function"

@@ -209,6 +209,49 @@ for (const [how, act] of [
   });
 }
 
+for (const key of ["Space", "PageDown"]) {
+  test(`${key} skips it without also scrolling past the hero`, async ({
+    page,
+  }) => {
+    await probe(page);
+    await page.setViewportSize(DESKTOP);
+    await page.goto("/");
+    await page.waitForFunction(() => window.__intro.starts === 1);
+    await page.waitForTimeout(300);
+    expect(await playing(page)).toBe(true);
+    await page.keyboard.press(key);
+    await expect(page.locator(STAGE)).toBeHidden();
+    expect(
+      (await page.evaluate(() => window.__intro.ends)).map((e) => e.reason)
+    ).toEqual(["skip"]);
+    // give a scroll every chance to happen (Lenis eases for ~1 s)
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // the key is the page's again once the intro is over
+    await page.keyboard.press(key);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  });
+}
+
+test("Tab skips it and still moves focus into the page", async ({ page }) => {
+  await probe(page);
+  await page.setViewportSize(DESKTOP);
+  await page.goto("/");
+  await page.waitForFunction(() => window.__intro.starts === 1);
+  await page.waitForTimeout(300);
+  expect(await playing(page)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(page.locator(STAGE)).toBeHidden();
+  const focus = await page.evaluate(() => {
+    const el = document.activeElement;
+    return {
+      body: el === document.body,
+      inIntro: Boolean(el?.closest("[data-intro-root]")),
+    };
+  });
+  expect(focus).toEqual({ body: false, inIntro: false });
+});
+
 test("if the app hydrates after the intro has ended, it only tidies up", async ({
   page,
 }) => {
