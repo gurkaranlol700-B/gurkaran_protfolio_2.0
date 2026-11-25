@@ -245,8 +245,9 @@ const SHOTS: readonly ShotSpec[] = [
     // The game's first corridor, straight down to its one ceiling light, in
     // black and white. A 3840x2160 HighResShot from a standalone -game run
     // (Lumen with ray tracing; no editor, no HUD), so nothing is enlarged.
-    // Wide: the corridor sits left of centre and the near right wall takes
-    // the caption. Tall: the full height, centred on the corridor.
+    // Wide: the corridor sits in the left third, so the caption (bottom-
+    // right) lies on the dark near wall, clear of the corridor's lit jamb.
+    // Tall: the full height, centred on the corridor.
     code: "game",
     title: "SEAWALL",
     verb: "Play",
@@ -254,7 +255,7 @@ const SHOTS: readonly ShotSpec[] = [
     wide: () =>
       crop(
         SEAWALL,
-        { left: 840, top: 120, width: 2880, height: 1620 },
+        { left: 1120, top: 160, width: 2688, height: 1512 },
         "mono",
         SEAWALL_TONE
       ),
@@ -293,41 +294,42 @@ const SHOTS: readonly ShotSpec[] = [
     verb: "Design",
     line: "covers for a real anthology",
     wide: () =>
-      // smaller and lifted: the lower third stays clear for the caption
+      // smaller and lifted: every cover ends above 58% of the frame, so the
+      // caption (bottom-right: tag, then verb from about 62%) stays clear
       fan(2560, 1440, [
         {
           file: `${CAMBRIAN}/06-voices-front.jpg`,
-          height: 700,
-          dx: -860,
-          dy: -170,
+          height: 620,
+          dx: -760,
+          dy: -235,
           angle: -12,
         },
         {
           file: `${CAMBRIAN}/07-imprint-front.jpg`,
-          height: 700,
-          dx: 860,
-          dy: -170,
+          height: 620,
+          dx: 760,
+          dy: -235,
           angle: 12,
         },
         {
           file: `${CAMBRIAN}/03-ridges-front.jpg`,
-          height: 780,
-          dx: -460,
-          dy: -210,
+          height: 690,
+          dx: -405,
+          dy: -255,
           angle: -6,
         },
         {
           file: `${CAMBRIAN}/09-core-front.jpg`,
-          height: 780,
-          dx: 460,
-          dy: -210,
+          height: 690,
+          dx: 405,
+          dy: -255,
           angle: 6,
         },
         {
           file: `${CAMBRIAN}/q08-the-monolith-front.jpg`,
-          height: 860,
+          height: 760,
           dx: 0,
-          dy: -230,
+          dy: -265,
           angle: 0,
         },
       ]),
