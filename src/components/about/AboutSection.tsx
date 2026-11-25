@@ -121,10 +121,10 @@ export function AboutSection() {
                 Studio
               </Line>
               <Line as="p" row={1} className={styles.lead}>
-                {`${studio.name} is our studio. This is what we take on.`}
+                {`${studio.name} is my studio. This is what I take on.`}
               </Line>
               <Line row={2}>
-                <ol className={styles.services} aria-label="What we take on">
+                <ol className={styles.services} aria-label="What I take on">
                   {services.map(({ id, title }) => (
                     <li key={id} className={styles.service}>
                       {title}

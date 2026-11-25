@@ -85,9 +85,11 @@ describe("AboutSection", () => {
     renderSection();
     const studio = screen.getByRole("heading", { level: 3, name: "Studio" })
       .parentElement as HTMLElement;
-    expect(studio).toHaveTextContent("Boost Channel is our studio.");
+    expect(studio).toHaveTextContent(
+      "Boost Channel is my studio. This is what I take on."
+    );
     const services = within(studio).getByRole("list", {
-      name: "What we take on",
+      name: "What I take on",
     });
     expect(
       within(services)
@@ -108,6 +110,8 @@ describe("AboutSection", () => {
     expect(text).not.toMatch(/\bINC\b/i);
     expect(text).not.toMatch(/by hand|handmade|hand-built/i);
     expect(text).not.toMatch(/\bClaude\b|with AI help|AI-assisted/i);
+    // the studio is his: first person singular, never "our", "we" or "us"
+    expect(text).not.toMatch(/\b(our|ours|we|us)\b/i);
     expect(site.studio.partner).toBeNull();
   });
 
