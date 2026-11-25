@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  FADE_POWER,
   FLICK_MIN,
   LARGE_WINDOW,
-  MIN_FACE_OPACITY,
+  MAX_CARRY,
   RING_TILT,
   clamp,
   composePose,
@@ -296,11 +297,19 @@ describe("facing, Safari hiding and the angle fade", () => {
     expect(normaliseAngle(720)).toBe(0);
   });
 
-  it("fades with the angle: 1 at the front, MIN at 90 deg, 0 behind", () => {
+  it("fades with the angle, cos^0.6: 1 at the front, 0 by 90 deg", () => {
     expect(faceOpacity(0)).toBe(1);
-    expect(faceOpacity(45)).toBeCloseTo(1 - (1 - MIN_FACE_OPACITY) / 2, 6);
-    expect(faceOpacity(-89.999)).toBeCloseTo(MIN_FACE_OPACITY, 3);
+    expect(faceOpacity(60)).toBeCloseTo(Math.pow(0.5, FADE_POWER), 6);
+    expect(faceOpacity(-60)).toBe(faceOpacity(60));
+    // continuous into the hide: nothing visible pops out at 90 deg
+    expect(faceOpacity(89.9)).toBeLessThan(0.05);
+    expect(faceOpacity(90)).toBe(0);
     expect(faceOpacity(120)).toBe(0);
+    expect(faceOpacity(180)).toBe(0);
+    // it only ever falls as a face turns away
+    for (let a = 0; a < 90; a += 5) {
+      expect(faceOpacity(a + 5)).toBeLessThanOrEqual(faceOpacity(a));
+    }
   });
 });
 
@@ -425,6 +434,11 @@ describe("drag, flick and snap", () => {
     expect(snapRotation(wrapping, 3, 2.9, -(FLICK_MIN + 0.1))).toBe(2);
     // a slow drift back is not a flick
     expect(snapRotation(wrapping, 3, 3.1, 0.5)).toBe(3);
+  });
+
+  it("caps how far a flick carries", () => {
+    expect(snapRotation(wrapping, 3, 3, 500)).toBe(3 + MAX_CARRY);
+    expect(snapRotation(wrapping, 3, 2.6, -500)).toBe(3 - MAX_CARRY);
   });
 
   it("never snaps past the ends of a clamped drum", () => {

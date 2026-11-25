@@ -1,0 +1,175 @@
+/*
+ * The drum's 3D parts, shared by the home ring -> drum and /work.
+ * The host sets the face size: --face-h (and optionally --face-w, which
+ * defaults to the covers' 16:10).
+ *
+ * Safari rules (master plan section 8): the assembly is the one
+ * preserve-3d parent and carries NO opacity, overflow, clip-path or filter
+ * (any of them flattens the 3D). Faces fade and hide themselves instead.
+ */
+
+.viewport {
+  position: relative;
+  /* perspective is set from the face size by drum-view.ts */
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewport[data-dragging] {
+  cursor: grabbing;
+}
+
+.assembly {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.face {
+  --w: var(--face-w, calc(var(--face-h, 240px) * 1.6));
+  --h: var(--face-h, 240px);
+  position: absolute;
+  top: calc(var(--h) / -2);
+  left: calc(var(--w) / -2);
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--radius-md);
+  background-color: var(--rule);
+  color: var(--fg);
+  text-decoration: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  /* the first frame, before drum-view.ts places it, stays out of sight */
+  visibility: hidden;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Placed faces: drum-view.ts writes visibility inline ("" = visible). */
+.assembly[data-placed] .face {
+  visibility: visible;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* A hairline frame over the image, so paper covers still read as cards. */
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.faceTag {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: 1;
+  letter-spacing: var(--tracking-hud);
+}
+
+/* Focus: the ring goes round the card. */
+.face:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+/* --- the index list ------------------------------------------------------- */
+
+.index {
+  position: relative;
+}
+
+.indexList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indexButton {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.indexButton[aria-current] {
+  color: var(--fg);
+}
+
+@media (hover: hover) {
+  .indexButton:hover {
+    color: var(--fg);
+  }
+}
+
+.indexTag {
+  flex: none;
+  min-width: 9ch;
+}
+
+.indexLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The underline under the active row slides to the next one. */
+.indexBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  background-color: var(--fg);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out);
+}

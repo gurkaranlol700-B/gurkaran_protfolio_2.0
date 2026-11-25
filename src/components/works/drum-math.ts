@@ -363,13 +363,18 @@ export function isFacing(angle: number): boolean {
   return Math.abs(normaliseAngle(angle)) < 90 - 1e-6;
 }
 
-/** Faces fade with their angle: 1 at the front, MIN at 90 deg. */
-export const MIN_FACE_OPACITY = 0.3;
+/** How steeply faces fade with their angle (cos^p). */
+export const FADE_POWER = 0.6;
 
+/**
+ * Faces fade with their angle, cos(a)^0.6: 1 at the front, about .66 at
+ * 60 deg, and 0 by 90 deg, where isFacing hides them. Reaching 0 exactly
+ * there means a face folding round the back never pops out of view.
+ */
 export function faceOpacity(angle: number): number {
-  const a = Math.abs(normaliseAngle(angle));
-  if (a >= 90) return 0;
-  return tidy(1 - (1 - MIN_FACE_OPACITY) * (a / 90));
+  const cos = Math.cos(normaliseAngle(angle) * DEG);
+  if (cos <= 1e-9) return 0;
+  return tidy(Math.pow(cos, FADE_POWER));
 }
 
 /* --- ring sizing ---------------------------------------------------------- */
@@ -422,11 +427,13 @@ export function dragRotation(
 export const FLICK_SECONDS = 0.18;
 /** A release faster than this (steps/s) always moves at least one card. */
 export const FLICK_MIN = 1.2;
+/** However hard the flick, it carries on at most this many cards. */
+export const MAX_CARRY = 3;
 
 /**
  * Where a released drag settles: the rotation carried on by its velocity
- * (steps per second) for FLICK_SECONDS, rounded to a card. A flick moves
- * at least one card from where the drag started.
+ * (steps per second) for FLICK_SECONDS (at most MAX_CARRY cards), rounded
+ * to a card. A flick moves at least one card from where the drag started.
  */
 export function snapRotation(
   layout: DrumLayout,
@@ -434,7 +441,9 @@ export function snapRotation(
   rotation: number,
   velocity: number
 ): number {
-  let target = Math.round(rotation + velocity * FLICK_SECONDS);
+  const carry = clamp(velocity * FLICK_SECONDS, -MAX_CARRY, MAX_CARRY);
+  // `|| 0`: Math.round(-0.4) is -0
+  let target = Math.round(rotation + carry) || 0;
   const start = Math.round(startRotation);
   if (target === start && Math.abs(velocity) >= FLICK_MIN) {
     target = start + Math.sign(velocity);
