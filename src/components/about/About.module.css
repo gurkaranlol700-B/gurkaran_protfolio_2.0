@@ -50,7 +50,14 @@
   object-fit: cover;
 }
 
-/* brightness = 1 - opacity: 0.25 at rest; the grow runs 0.5 -> 0.15 */
+/*
+ * brightness = 1 - opacity. The pin runs 0.5 -> 0.15 (opacity 0.5 -> 0.85):
+ * by its end the full card covers all but a 3% frame of the backdrop, so a
+ * dark frame reads as depth. The static card sits in normal flow with the
+ * title above it and margins round it, so more of the backdrop shows: at
+ * rest it stays at 0.25 (opacity 0.75), dark enough for the title and card,
+ * light enough that the grid still reads around them.
+ */
 .shade {
   position: absolute;
   inset: 0;
@@ -201,8 +208,25 @@
   line-height: var(--leading-body);
 }
 
+/* the client's name on its own line, linking to its project page */
 .clientName {
+  display: block;
+  width: fit-content;
+  color: inherit;
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .clientName:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.clientSummary {
+  display: block;
 }
 
 /* 20px between rows keeps the pills' 44px targets apart */
@@ -368,6 +392,11 @@
 
 .stage[data-mode="pin"] .word[data-about-word="right"] {
   left: 61%;
+}
+
+/* the picture scales about the stage's centre (GSAP: about 0.45 -> 1) */
+.stage[data-mode="pin"] .cardPicture {
+  will-change: transform;
 }
 
 /* the card is the whole stage, clipped: its end state here, the start by GSAP */

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { refreshAll, useEngine, type Engine } from "@/components/motion/engine";
+import { useEngine, type Engine } from "@/components/motion/engine";
 import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
+import { refreshPriorityFor } from "@/components/shell/scenes";
 
 import {
   CONTENT_SCROLL_AT,
@@ -17,7 +18,8 @@ import {
   fitsIn,
   growAt,
   insetAt,
-  refreshPriorityFor,
+  pictureStartScale,
+  SCRIM_FROM,
   shadeAt,
   wordShiftAt,
 } from "./about-motion";
@@ -62,9 +64,7 @@ export function AboutStage({ className, children }: AboutStageProps) {
   useEffect(() => {
     const stage = ref.current;
     if (!stage || !engine) return;
-    const media = engine.gsap.matchMedia();
-    media.add(PIN_QUERY, () => buildPin(stage, engine));
-    return () => media.revert();
+    return whilePinnable(stage, engine);
   }, [engine]);
 
   return (
@@ -125,11 +125,90 @@ export function armReveal(stage: HTMLElement): () => void {
 }
 
 /**
- * Switch the stage to its pinned layout and scrub the grow. Runs inside a
- * gsap.matchMedia context, which reverts the timeline, its ScrollTrigger
- * (and pin spacer) and every inline style when the query stops matching;
- * the returned function undoes the rest. If the content does not fit the
- * pinned panel (a very short window), the stage stays static instead.
+ * Mount the pin while PIN_QUERY matches and take it down when it stops (or on
+ * teardown). A plain media query listener rather than gsap.matchMedia: the
+ * pin's own gsap.context must be the only thing that reverts it (a context
+ * created inside matchMedia's is reverted a second time by it, which left the
+ * card's starting clip-path behind on a mid-pin resize).
+ */
+export function whilePinnable(stage: HTMLElement, engine: Engine): () => void {
+  const query = window.matchMedia(PIN_QUERY);
+  let unmount: (() => void) | undefined;
+  const sync = () => {
+    if (query.matches && !unmount) {
+      unmount = mountPin(stage, engine);
+    } else if (!query.matches && unmount) {
+      unmount();
+      unmount = undefined;
+      engine.ScrollTrigger.sort();
+      engine.ScrollTrigger.refresh();
+    }
+  };
+  sync();
+  query.addEventListener("change", sync);
+  return () => {
+    query.removeEventListener("change", sync);
+    unmount?.();
+    unmount = undefined;
+  };
+}
+
+/** Does the content fit its box in the current layout? */
+function contentFits(stage: HTMLElement): boolean {
+  const content = stage.querySelector<HTMLElement>("[data-about-content]");
+  return !content || fitsIn(content.scrollHeight, content.clientHeight);
+}
+
+/**
+ * Keep the pin while the content fits the pinned panel. The fit is checked
+ * again after every ScrollTrigger refresh (a resize, the fonts arriving, the
+ * intro ending), so a later font swap or a shorter window drops back to the
+ * static card instead of clipping text, and a taller one pins again. Returns
+ * its teardown.
+ */
+export function mountPin(stage: HTMLElement, engine: Engine): () => void {
+  // the engine's refreshAll(), on the engine this pin was built with
+  const refresh = () => {
+    engine.ScrollTrigger.sort();
+    engine.ScrollTrigger.refresh();
+  };
+  let undo = buildPin(stage, engine);
+  let busy = false;
+
+  const recheck = () => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (undo) {
+        if (contentFits(stage)) return;
+        undo();
+        undo = undefined;
+        refresh();
+      } else {
+        undo = buildPin(stage, engine);
+        if (undo) refresh();
+      }
+    } finally {
+      busy = false;
+    }
+  };
+
+  if (undo) refresh();
+  engine.ScrollTrigger.addEventListener("refresh", recheck);
+
+  return () => {
+    engine.ScrollTrigger.removeEventListener("refresh", recheck);
+    undo?.();
+    undo = undefined;
+  };
+}
+
+/**
+ * Switch the stage to its pinned layout and scrub the grow. Returns the
+ * function that takes it all back (its gsap.context: the timeline, its
+ * ScrollTrigger and pin spacer, every inline style; then the attributes), or
+ * undefined, leaving the stage static, when the content does not fit the
+ * pinned panel.
  */
 export function buildPin(
   stage: HTMLElement,
@@ -137,11 +216,14 @@ export function buildPin(
 ): (() => void) | undefined {
   const find = (selector: string) => stage.querySelector<HTMLElement>(selector);
   const card = find("[data-about-card]");
+  const picture = find("[data-about-card] picture");
+  const scrim = find("[data-about-scrim]");
   const content = find("[data-about-content]");
   const shade = find("[data-about-shade]");
   const left = find('[data-about-word="left"]');
   const right = find('[data-about-word="right"]');
-  if (!card || !content || !shade || !left || !right) return undefined;
+  if (!card || !picture || !scrim || !content || !shade || !left || !right)
+    return undefined;
 
   stage.dataset.mode = "pin";
   if (!fitsIn(content.scrollHeight, content.clientHeight)) {
@@ -151,48 +233,68 @@ export function buildPin(
   stage.dataset.content = "hidden";
 
   let shown = false;
+  let trigger: { start: number; end: number } | undefined;
   const shift = () => wordShiftAt(1, window.innerWidth);
-  const timeline = gsap.timeline({
-    defaults: { ease: "none" },
-    onUpdate: () => {
-      const next = contentShownAt(growAt(timeline.progress()));
-      if (next === shown) return;
-      shown = next;
-      stage.dataset.content = next ? "shown" : "hidden";
-    },
-    scrollTrigger: {
-      trigger: stage,
-      pin: true,
-      start: "top top",
-      // the stage is 100svh tall, so this is 150svh
-      end: () => `+=${stage.offsetHeight * PIN_LENGTH}`,
-      scrub: SCRUB,
-      invalidateOnRefresh: true,
-      refreshPriority: refreshPriorityFor("about"),
-    },
+  const startScale = () =>
+    pictureStartScale(stage.offsetWidth, stage.offsetHeight);
+
+  const context = gsap.context(() => {
+    const timeline = gsap.timeline({
+      defaults: { ease: "none" },
+      onUpdate: () => {
+        const next = contentShownAt(growAt(timeline.progress()));
+        if (next === shown) return;
+        shown = next;
+        stage.dataset.content = next ? "shown" : "hidden";
+      },
+      scrollTrigger: {
+        trigger: stage,
+        pin: true,
+        start: "top top",
+        // the stage is 100svh tall, so this is 150svh
+        end: () => `+=${stage.offsetHeight * PIN_LENGTH}`,
+        scrub: SCRUB,
+        invalidateOnRefresh: true,
+        refreshPriority: refreshPriorityFor("about"),
+      },
+    });
+    timeline
+      .fromTo(
+        card,
+        { clipPath: clipPathOf(insetAt(0)) },
+        { clipPath: clipPathOf(insetAt(1)), duration: GROW_END },
+        0
+      )
+      // the whole robot in the small card, growing with it
+      .fromTo(
+        picture,
+        { scale: () => startScale() },
+        { scale: 1, duration: GROW_END },
+        0
+      )
+      .fromTo(left, { x: 0 }, { x: () => -shift(), duration: GROW_END }, 0)
+      .fromTo(right, { x: 0 }, { x: () => shift(), duration: GROW_END }, 0)
+      .fromTo(
+        shade,
+        { opacity: shadeAt(0) },
+        { opacity: shadeAt(1), duration: GROW_END },
+        0
+      )
+      // the scrim stays off the small card and comes in for the columns
+      .fromTo(
+        scrim,
+        { opacity: 0 },
+        { opacity: 1, duration: GROW_END * (1 - SCRIM_FROM) },
+        GROW_END * SCRIM_FROM
+      )
+      // hold the full panel for the rest of the pin
+      .to({}, { duration: 1 - GROW_END }, GROW_END);
+    trigger = timeline.scrollTrigger;
   });
-  timeline
-    .fromTo(
-      card,
-      { clipPath: clipPathOf(insetAt(0)) },
-      { clipPath: clipPathOf(insetAt(1)), duration: GROW_END },
-      0
-    )
-    .fromTo(left, { x: 0 }, { x: () => -shift(), duration: GROW_END }, 0)
-    .fromTo(right, { x: 0 }, { x: () => shift(), duration: GROW_END }, 0)
-    .fromTo(
-      shade,
-      { opacity: shadeAt(0) },
-      { opacity: shadeAt(1), duration: GROW_END },
-      0
-    )
-    // hold the full panel for the rest of the pin
-    .to({}, { duration: 1 - GROW_END }, GROW_END);
 
   // Keyboard focus landing in content that is still hidden (a link inside
   // the small card) jumps to where the card is full and the content in.
   const onFocusIn = (event: FocusEvent) => {
-    const trigger = timeline.scrollTrigger;
     if (shown || !trigger || !content.contains(event.target as Node)) return;
     lenis.scrollTo(
       trigger.start + (trigger.end - trigger.start) * CONTENT_SCROLL_AT,
@@ -201,10 +303,9 @@ export function buildPin(
   };
   stage.addEventListener("focusin", onFocusIn);
 
-  refreshAll();
-
   return () => {
     stage.removeEventListener("focusin", onFocusIn);
+    context.revert();
     delete stage.dataset.mode;
     delete stage.dataset.content;
   };

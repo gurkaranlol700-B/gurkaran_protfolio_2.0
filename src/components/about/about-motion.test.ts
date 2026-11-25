@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_SCENES } from "@/components/shell/scenes";
-
 import {
   CARD_FROM,
   CARD_TO,
   CONTENT_AT,
   GROW_END,
+  IMAGE_ASPECT,
   PIN_LENGTH,
+  ROBOT_BOX,
   clipPathOf,
   contentShownAt,
   fitsIn,
   growAt,
   insetAt,
-  refreshPriorityFor,
+  pictureScaleAt,
+  pictureStartScale,
+  scrimAt,
   shadeAt,
   wordShiftAt,
 } from "./about-motion";
@@ -106,27 +108,86 @@ describe("contentShownAt", () => {
   });
 });
 
-describe("refreshPriorityFor", () => {
-  it("follows the home page order: earlier scenes refresh first", () => {
-    const priorities = HOME_SCENES.map((s) => refreshPriorityFor(s.id));
-    const sorted = [...priorities].sort((a, b) => b - a);
-    expect(priorities).toEqual(sorted);
-    expect(new Set(priorities).size).toBe(HOME_SCENES.length);
-    expect(refreshPriorityFor("about")).toBeGreaterThan(
-      refreshPriorityFor("timeline")
-    );
-    expect(Math.min(...priorities)).toBeGreaterThan(0);
-  });
-
-  it("throws for an id that is not a home scene", () => {
-    expect(() => refreshPriorityFor("nope")).toThrow(/not a home scene/);
-  });
-});
-
 describe("fitsIn", () => {
   it("allows a pixel of rounding, no more", () => {
     expect(fitsIn(500, 500)).toBe(true);
     expect(fitsIn(500.8, 500)).toBe(true);
     expect(fitsIn(502, 500)).toBe(false);
+  });
+});
+
+describe("scrimAt", () => {
+  it("keeps the small card clear, then fades the scrim in over the second half", () => {
+    expect(scrimAt(0)).toBe(0);
+    expect(scrimAt(0.5)).toBe(0);
+    expect(scrimAt(0.75)).toBe(0.5);
+    expect(scrimAt(1)).toBe(1);
+    expect(scrimAt(2)).toBe(1);
+  });
+});
+
+describe("pictureStartScale", () => {
+  const VIEWPORTS: Array<[number, number]> = [
+    [1440, 900],
+    [768, 1024],
+    [1024, 768],
+    [1366, 657],
+    [1920, 1080],
+    [2560, 1080],
+    [834, 1194],
+  ];
+
+  /** The picture's drawn size (object-fit: cover) and the small card's half-size. */
+  function layout(vw: number, vh: number) {
+    const wide = vw / vh > IMAGE_ASPECT;
+    const w = wide ? vw : vh * IMAGE_ASPECT;
+    const h = wide ? vw / IMAGE_ASPECT : vh;
+    return { w, h, halfX: 0.12 * vw, halfY: 0.18 * vh };
+  }
+
+  it("frames the whole robot, head to feet, inside the small card", () => {
+    for (const [vw, vh] of VIEWPORTS) {
+      const s = pictureStartScale(vw, vh);
+      const { w, h, halfX, halfY } = layout(vw, vh);
+      const top = (0.5 - ROBOT_BOX.y0) * h * s;
+      const bottom = (ROBOT_BOX.y1 - 0.5) * h * s;
+      const left = (0.5 - ROBOT_BOX.x0) * w * s;
+      const right = (ROBOT_BOX.x1 - 0.5) * w * s;
+      expect(Math.max(top, bottom), `${vw}x${vh}`).toBeLessThanOrEqual(
+        halfY + 0.5
+      );
+      expect(Math.max(left, right), `${vw}x${vh}`).toBeLessThanOrEqual(
+        halfX + 0.5
+      );
+    }
+  });
+
+  it("still covers the small card, and never scales up", () => {
+    for (const [vw, vh] of VIEWPORTS) {
+      const s = pictureStartScale(vw, vh);
+      const { w, h, halfX, halfY } = layout(vw, vh);
+      expect(s * w).toBeGreaterThanOrEqual(2 * halfX - 0.5);
+      expect(s * h).toBeGreaterThanOrEqual(2 * halfY - 0.5);
+      expect(s).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("is about 0.45 at 1440x900 and 768x1024", () => {
+    expect(pictureStartScale(1440, 900)).toBeCloseTo(0.45, 2);
+    expect(pictureStartScale(768, 1024)).toBeCloseTo(0.442, 2);
+  });
+
+  it("is 1 for a stage with no size", () => {
+    expect(pictureStartScale(0, 900)).toBe(1);
+    expect(pictureStartScale(1440, Number.NaN)).toBe(1);
+  });
+});
+
+describe("pictureScaleAt", () => {
+  it("runs from the start scale to 1 with the grow", () => {
+    const start = pictureStartScale(1440, 900);
+    expect(pictureScaleAt(0, 1440, 900)).toBe(start);
+    expect(pictureScaleAt(1, 1440, 900)).toBe(1);
+    expect(pictureScaleAt(0.5, 1440, 900)).toBeCloseTo((start + 1) / 2, 3);
   });
 });
