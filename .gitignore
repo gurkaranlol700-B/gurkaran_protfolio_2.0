@@ -16,3 +16,6 @@ serve.json
 # written by `next dev` (agent notes); not part of the project
 /AGENTS.md
 /.vercel-deploy/
+
+# per-session handoff (local only)
+/SESSION-START.md
