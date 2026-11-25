@@ -483,19 +483,23 @@ test("captures mid-sequence frames for review", async ({
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "frames are captured once");
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const dir = path.join(process.cwd(), "qa", "phase-2", "task-6");
   mkdirSync(dir, { recursive: true });
+  // Reel shot N (0-based i) opens at 980 + i * 720 ms (phones: i * 500);
+  // each frame is taken once its caption has landed.
   const beats: Record<string, [number, number]> = {
     // name: [desktop ms, phone ms]
-    "1-boot": [380, 380],
-    "2-singularity": [640, 640],
-    "3-burst": [900, 900],
-    "4-reel-build": [1380, 1260],
-    "5-reel-direct": [2780, 2260],
-    "6-reel-ship": [4200, 3260],
-    "7-lockup": [5420, 4230],
-    "8-doors": [5880, 4580],
+    "01-boot": [380, 380],
+    "02-singularity": [640, 640],
+    "03-burst": [1100, 1100], // just after the flash peaks
+    "04-reel-build": [1400, 1360],
+    "05-reel-play": [2120, 1860],
+    "06-reel-direct": [2840, 2360],
+    "07-reel-design": [3560, 2860],
+    "08-reel-ship": [4280, 3360],
+    "09-lockup": [5420, 4230],
+    "10-doors": [5880, 4580],
   };
   for (const [width, height] of [
     [1440, 900],
