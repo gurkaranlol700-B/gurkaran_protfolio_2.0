@@ -8,6 +8,7 @@ import { PanelSlide } from "@/components/shell/PanelSlide";
 import { SceneRail } from "@/components/shell/SceneRail";
 import { SmoothScroll } from "@/components/shell/SmoothScroll";
 import { sceneOf, slidesOver } from "@/components/shell/scenes";
+import { WorksScene } from "@/components/works/WorksScene";
 
 import styles from "./page.module.css";
 
@@ -15,7 +16,6 @@ import styles from "./page.module.css";
 const PLACEHOLDERS = [
   { id: "timeline", title: "Where I’ve been", phase: 4 },
   { id: "work", title: "Selected work", phase: 4 },
-  { id: "works", title: "Works ’26", phase: 4 },
 ] as const;
 
 export default function Home() {
@@ -49,6 +49,7 @@ export default function Home() {
           </PanelSlide>
         ))}
 
+        <WorksScene />
         <Services />
         <ShippedTicker />
       </main>
