@@ -31,6 +31,7 @@ declare global {
       size: number;
       tag: string;
       inH1: boolean;
+      poster: boolean;
       img: string | null;
     }[];
     __cls: number;
@@ -443,6 +444,9 @@ for (const view of [DESKTOP, PHONE]) {
             size: e.size,
             tag: e.element?.tagName ?? "?",
             inH1: Boolean(e.element?.closest("h1")),
+            // the hero robot's poster (Task 7): where it covers more of the
+            // screen than a headline line, it is the page's own LCP
+            poster: Boolean(e.element?.matches("[data-robot-stage] img")),
             img: e.element?.closest("[data-intro-root]") ? e.url : null,
           });
         }
@@ -471,9 +475,15 @@ for (const view of [DESKTOP, PHONE]) {
       description: JSON.stringify({ last, cls, candidates: lcp.length }),
     });
     expect(last.at).toBeLessThan(2500);
-    // the hero h1, or shot 1 (it waits under the doors so no later shot can
-    // be larger: allowed since the owner's re-scope)
-    expect(last.inH1 || (last.img ?? "").includes("/shot-1-")).toBe(true);
+    // The intro never takes the LCP: every candidate is the hero's own (the
+    // h1 or the robot poster), or shot 1 (it waits under the doors so no
+    // later shot can be larger: allowed since the owner's re-scope).
+    for (const entry of lcp) {
+      expect(
+        entry.inH1 || entry.poster || (entry.img ?? "").includes("/shot-1-"),
+        JSON.stringify(entry)
+      ).toBe(true);
+    }
     expect(cls).toBeLessThan(0.05);
   });
 }
