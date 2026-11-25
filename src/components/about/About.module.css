@@ -12,6 +12,8 @@
  * The stage is the pinned element: no transform, filter or contain on it or
  * on anything above it. GSAP writes the card's clip-path, the words' x and
  * the shade's opacity inline; the CSS below is each one's resting state.
+ * Nothing GSAP animates (card, picture, words, shade, scrim) may carry a CSS
+ * translate, rotate or scale, or its revert leaves an inline transform.
  */
 
 .stage {
@@ -378,10 +380,16 @@
   pointer-events: none;
 }
 
+/* Centred on the stage's middle by a full-height flex box, not by a CSS
+ * translate: GSAP folds an element's translate/rotate/scale into its inline
+ * transform before it records the inline styles it will put back, so a
+ * revert left `transform: translate3d(0, -50%, 0)` on the words. */
 .stage[data-mode="pin"] .word {
   position: absolute;
-  top: 50%;
-  translate: 0 -50%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
 }
 
 /* 1vw over the small card's edges (it spans 38%-62%); 40vw later each word
