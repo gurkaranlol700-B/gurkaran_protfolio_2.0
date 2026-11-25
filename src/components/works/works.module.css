@@ -189,9 +189,9 @@
   --side: minmax(0, 1fr);
   position: relative;
   display: grid;
-  grid-template-columns: var(--side) calc(
-      var(--face-h) * 1.6 + var(--space-16)
-    ) var(--side);
+  grid-template-columns:
+    var(--side) calc(var(--face-h) * 1.6 + var(--space-16))
+    var(--side);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100svh;
   min-height: 520px;
@@ -313,6 +313,20 @@
   width: min(100%, 270px);
   /* the fixed scene rail sits in the right gutter: keep clear of it */
   margin-right: 56px;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+/* The ring has no index (its faces would run under it, and its buttons
+ * would be a second tab stop for the same cards): it arrives with the drum. */
+.stage[data-state="ring"] .index {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stage[data-state="drum"] .index {
+  transition-delay: 0s;
 }
 
 .foot {

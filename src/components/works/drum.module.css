@@ -110,6 +110,8 @@
 
 .indexList {
   display: grid;
+  /* a fixed track: a long title ellipsises instead of widening the list */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
