@@ -976,7 +976,9 @@
   width: 3px;
   height: 14px;
   background-color: var(--paper);
-  skew: -20deg;
+  /* there is no individual `skew` property; the bar grows with `scale`,
+   * which composes with this transform */
+  transform: skewX(-20deg);
   transform-origin: 50% 100%;
   animation: bar 380ms var(--ease-back-out)
     calc(var(--t-lock) + var(--lock) * 0.2) both;
