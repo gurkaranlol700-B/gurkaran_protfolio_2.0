@@ -52,6 +52,17 @@ async function open(page: Page, route: string, width = 1440, height = 900) {
 const list = (page: Page) => page.locator("main ol").first();
 const rows = (page: Page) => list(page).locator("article");
 
+/**
+ * With motion allowed the drum (Phase 4) is the default view and the list
+ * is hidden behind its "List" toggle: switch to it before using the rows.
+ */
+async function showList(page: Page) {
+  const toggle = page.getByRole("button", { name: "List", exact: true });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(list(page)).toBeVisible();
+}
+
 /** [tag, title, href] for every row, in order. */
 function readRows(page: Page) {
   return rows(page).evaluateAll((articles) =>
@@ -122,6 +133,7 @@ test.describe("/work", () => {
     ).toBeVisible();
     await expect(page.getByRole("contentinfo")).toContainText("Let’s build");
 
+    await showList(page);
     await expectThumbnailsDecode(page);
     expect(errors).toEqual([]);
   });
@@ -208,6 +220,7 @@ test.describe("/work", () => {
   test("a row opens its project page", async ({ page }) => {
     const errors = collectErrors(page);
     await open(page, "/work/");
+    await showList(page);
     const target = projects[2];
     await rows(page)
       .nth(2)
