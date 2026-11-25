@@ -705,8 +705,9 @@
   display: block;
   margin-left: -0.05em;
   font-family: var(--family-display);
-  /* never larger than a line of the hero headline (10.4vw), or a caption
-   * would take the Largest Contentful Paint from it */
+  /* 12vw: a little taller than a line of the hero headline (10.4vw), but one
+   * short word, so its box stays smaller than a headline line's and never
+   * takes the Largest Contentful Paint from it (the e2e LCP test guards it) */
   font-size: clamp(40px, 12vw, 190px);
   font-stretch: var(--stretch-display);
   font-weight: 700;
@@ -749,6 +750,14 @@
   font-size: clamp(11px, 1vw, 14px);
   font-style: normal;
   letter-spacing: 0.12em;
+}
+
+/* A phone holds each shot for half a second: time to take in a picture and
+ * one word, not a sentence of small mono. The verb carries the beat. */
+@media (max-width: 767.98px) {
+  .line {
+    display: none;
+  }
 }
 
 /* --- lockup --------------------------------------------------------------- */
