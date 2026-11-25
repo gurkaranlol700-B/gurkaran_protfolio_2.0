@@ -39,6 +39,10 @@ const GENERATED = path.join(
 
 const CLAUDE = "C:/Users/Intel/Desktop/claude";
 const CAMBRIAN = `${CLAUDE}/traverse-site/img`;
+/** SEAWALL's corridor, captured from the game (see the shot). */
+const SEAWALL = `${CLAUDE}/portfolio-media-src/captures/seawall/corridor-3840.png`;
+/** The corridor is a dark frame: lift it, and let the light clip. */
+const SEAWALL_TONE = { a: 1.9, b: -6 };
 
 /** Night, oklch(12% 0.012 265), as sRGB: the intro's background. */
 const NIGHT_HEX = "#04060a";
@@ -228,56 +232,57 @@ async function still(file: string, width: number): Promise<Master> {
 const SHOTS: readonly ShotSpec[] = [
   {
     // The V4 3D ring (its own poster render: no shop UI, no prices), lit on
-    // night. White gold, so nothing reads as yellow.
+    // night. White gold, so nothing reads as yellow. Wide: the ring sits
+    // right of centre and a little high, clear of the verb (bottom-left).
     code: "web",
     title: "Vaid Jewellers V4",
     verb: "Build",
     line: "a store you can hold",
-    wide: () => ring(2560, 1440, 1380, 1590, 690),
+    wide: () => ring(2560, 1440, 1380, 1760, 640),
     tall: () => ring(1080, 1920, 1060, 540, 820),
   },
   {
-    // The doorway-in-doorway room, in black and white. The crop drops the
-    // editor's axis gizmo (bottom-left). The source is 1503x862, so it may be
-    // enlarged a little more than the others: it is grain and shadow.
+    // The game's first corridor, straight down to its one ceiling light, in
+    // black and white. A 3840x2160 HighResShot from a standalone -game run
+    // (Lumen with ray tracing; no editor, no HUD), so nothing is enlarged.
+    // Wide: the corridor sits left of centre and the near right wall takes
+    // the caption. Tall: the full height, centred on the corridor.
     code: "game",
     title: "SEAWALL",
     verb: "Play",
     line: "an island that fights back",
     wide: () =>
       crop(
-        "D:/UnrealProjects/Seawall/Art/Preview/ue_room3.png",
-        { left: 95, top: 0, width: 1408, height: 792 },
+        SEAWALL,
+        { left: 840, top: 120, width: 2880, height: 1620 },
         "mono",
-        { a: 1.45, b: 4 },
-        1.4
+        SEAWALL_TONE
       ),
     tall: () =>
       crop(
-        "D:/UnrealProjects/Seawall/Art/Preview/ue_room3.png",
-        { left: 518, top: 0, width: 485, height: 862 },
+        SEAWALL,
+        { left: 1342, top: 0, width: 1215, height: 2160 },
         "mono",
-        { a: 1.45, b: 4 },
-        1.5
+        SEAWALL_TONE
       ),
   },
   {
-    // A frame of the robot film made through the Blender MCP server.
+    // The robot built through the Blender MCP server, re-rendered from its
+    // own .blend as a hero shot (Cycles; portfolio-media-src/_tools/intro/
+    // render_robot_direct.py): low camera, hard rims, coral glow, night.
     code: "auto",
-    title: "Blender MCP robot film",
+    title: "Blender MCP robot",
     verb: "Direct",
     line: "a robot made by talking to Blender",
     wide: () =>
-      crop(
-        `${CLAUDE}/blender-mcp/shot_cine1.png`,
-        { left: 0, top: 0, width: 1920, height: 1080 },
-        "color"
+      still(
+        `${CLAUDE}/portfolio-media-src/renders/robot-direct-wide.png`,
+        2560
       ),
     tall: () =>
-      crop(
-        `${CLAUDE}/blender-mcp/shot_cine1.png`,
-        { left: 492, top: 0, width: 607, height: 1080 },
-        "color"
+      still(
+        `${CLAUDE}/portfolio-media-src/renders/robot-direct-tall.png`,
+        1080
       ),
   },
   {
@@ -298,7 +303,7 @@ const SHOTS: readonly ShotSpec[] = [
           angle: -12,
         },
         {
-          file: `${CAMBRIAN}/q07-the-ice-front.jpg`,
+          file: `${CAMBRIAN}/07-imprint-front.jpg`,
           height: 700,
           dx: 860,
           dy: -170,
@@ -358,7 +363,7 @@ const SHOTS: readonly ShotSpec[] = [
     code: "ai",
     title: "AI01 sentinel",
     verb: "Ship",
-    line: "code, games, agents, 3D",
+    line: "the robot that guards this site",
     wide: () =>
       still(`${CLAUDE}/portfolio-media-src/renders/ai01-wide.png`, 2560),
     tall: () =>
