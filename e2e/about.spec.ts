@@ -91,6 +91,137 @@ function framing(page: Page) {
   });
 }
 
+/** The parts the pin animates, by name. */
+const ANIMATED = {
+  card: "[data-about-card]",
+  picture: "[data-about-card] picture",
+  left: '[data-about-word="left"]',
+  right: '[data-about-word="right"]',
+  shade: "[data-about-shade]",
+  scrim: "[data-about-scrim]",
+};
+
+/**
+ * Each animated part's inline transform, clip-path and opacity, as
+ * "property: value" strings (none left: an empty list).
+ */
+function animatedInline(page: Page) {
+  return page.evaluate((parts) => {
+    const props = [
+      "transform",
+      "translate",
+      "rotate",
+      "scale",
+      "clip-path",
+      "opacity",
+    ];
+    return Object.fromEntries(
+      Object.entries(parts).map(([name, selector]) => {
+        const style = document.querySelector<HTMLElement>(selector)!.style;
+        return [
+          name,
+          props
+            .filter((p) => style.getPropertyValue(p) !== "")
+            .map((p) => `${p}: ${style.getPropertyValue(p)}`),
+        ];
+      })
+    );
+  }, ANIMATED);
+}
+
+const NOTHING_INLINE = Object.fromEntries(
+  Object.keys(ANIMATED).map((name) => [name, []])
+);
+
+/** After a revert: no inline styles left, and the words drawn untransformed. */
+async function expectReverted(page: Page) {
+  expect(await animatedInline(page)).toEqual(NOTHING_INLINE);
+  for (const side of ["left", "right"]) {
+    const drawn = await page
+      .locator(`[data-about-word="${side}"]`)
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { transform: s.transform, translate: s.translate };
+      });
+    expect(drawn).toEqual({ transform: "none", translate: "none" });
+  }
+}
+
+/** Log every data-mode the stage takes from the first paint ("static" for none). */
+async function recordModes(page: Page) {
+  await page.addInitScript((selector) => {
+    const log: string[] = [];
+    (window as unknown as { __aboutModes: string[] }).__aboutModes = log;
+    const note = () => {
+      const stage = document.querySelector(selector);
+      if (!stage) return;
+      const mode = stage.getAttribute("data-mode") ?? "static";
+      if (log.at(-1) !== mode) log.push(mode);
+    };
+    new MutationObserver(note).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-mode"],
+    });
+  }, STAGE);
+}
+
+function modesSoFar(page: Page) {
+  return page.evaluate(
+    () => (window as unknown as { __aboutModes: string[] }).__aboutModes
+  );
+}
+
+function modeNow(page: Page) {
+  return page
+    .locator(STAGE)
+    .evaluate((el) => el.getAttribute("data-mode") ?? "static");
+}
+
+/**
+ * Make ScrollTrigger refresh, as the intro ending and a resize do: the fit
+ * guard re-checks after each.
+ */
+async function forceRefresh(page: Page, n: number) {
+  await page.evaluate(
+    (i) =>
+      window.dispatchEvent(new Event(i % 2 === 0 ? "intro:end" : "resize")),
+    n
+  );
+}
+
+/**
+ * How far the content overflows its pinned box at rest, in px, from the
+ * drawn boxes of its rows (it fits at <= 1). Read with every line at rest
+ * (no transform), so it is an independent check of the fit guard's answer.
+ * A static stage is switched to the pin layout just for the reading.
+ */
+function restingOverflow(page: Page) {
+  return page.locator(STAGE).evaluate((stage) => {
+    const wasStatic = !stage.hasAttribute("data-mode");
+    if (wasStatic) stage.setAttribute("data-mode", "pin");
+    try {
+      const content = stage.querySelector<HTMLElement>("[data-about-content]")!;
+      const lines = Array.from(content.querySelectorAll("[data-about-line]"));
+      const moved = lines.filter(
+        (line) => getComputedStyle(line).translate !== "none"
+      );
+      if (moved.length > 0) return { overflow: NaN, moved: moved.length };
+      const box = content.getBoundingClientRect();
+      const bottom = Math.max(
+        ...Array.from(content.children).map(
+          (child) => child.getBoundingClientRect().bottom
+        )
+      );
+      const padding = parseFloat(getComputedStyle(content).paddingBottom);
+      return { overflow: bottom + padding - box.bottom, moved: 0 };
+    } finally {
+      if (wasStatic) stage.removeAttribute("data-mode");
+    }
+  });
+}
+
 function lineOpacities(page: Page) {
   return page
     .locator("[data-about-line]")
@@ -274,27 +405,25 @@ test.describe("about: the pinned grow (desktop)", () => {
     await open(page, 1440, 900);
     await waitForPin(page);
     await scrollPin(page, 0.35);
+    // mid-grow, every part carries its inline styles, the words included
+    const during = await animatedInline(page);
+    expect(during.left.join()).toMatch(/transform/);
+    expect(during.right.join()).toMatch(/transform/);
+    expect(during.card.join()).toMatch(/clip-path/);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    expect(
-      await page
-        .locator("[data-about-card]")
-        .evaluate((el) => (el as HTMLElement).style.clipPath)
-    ).toBe("");
+    await expectReverted(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.locator(STAGE)).toHaveAttribute("data-mode", "pin");
+    await scrollPin(page, 0.35);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    expect(
-      await page
-        .locator("[data-about-card]")
-        .evaluate((el) => (el as HTMLElement).style.clipPath)
-    ).toBe("");
+    await expectReverted(page);
   });
 
   test("a window too short for the content drops to the static card, and pins again when taller", async ({
@@ -302,16 +431,120 @@ test.describe("about: the pinned grow (desktop)", () => {
   }) => {
     await open(page, 1440, 900);
     await waitForPin(page);
+    await scrollPin(page, 0.35);
 
-    // the content cannot fit a 480px-tall panel: no clipped text, no pin
+    // the content cannot fit a 480px-tall panel: no clipped text, no pin,
+    // and nothing the pin animated keeps an inline style
     await page.setViewportSize({ width: 1440, height: 480 });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expectReverted(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.locator(STAGE)).toHaveAttribute("data-mode", "pin");
     await expect(page.locator(".pin-spacer")).toHaveCount(1);
   });
+
+  for (const [width, height] of [
+    [1366, 657],
+    [1280, 650],
+  ] as const) {
+    test(`${width}x${height}: one answer from the fit guard, however often it re-checks`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await recordModes(page);
+      await open(page, width, height);
+      await waitForPin(page);
+      await page.waitForTimeout(1500); // past the fonts' and the load's refreshes
+
+      // refreshes at the start, mid-grow, with the content in, on the way
+      // back, and before the pin: the lines rise and drop between them
+      let n = 0;
+      for (const share of [0, 0.35, 0.95, 0.3, -0.3]) {
+        await scrollPin(page, share);
+        for (let i = 0; i < 3; i += 1) {
+          await forceRefresh(page, n++);
+          await page.waitForTimeout(i === 2 ? 700 : 80);
+          expect(await modeNow(page)).toBe("pin");
+        }
+      }
+      // since the first paint: the server's static card, then the pin, once
+      expect(await modesSoFar(page)).toEqual(["static", "pin"]);
+
+      // a fresh load of the same window gives the same answer
+      for (let load = 0; load < 2; load += 1) {
+        await page.reload();
+        await page.evaluate(() => document.fonts.ready);
+        await waitForPin(page);
+        await page.waitForTimeout(800);
+        await forceRefresh(page, 0);
+        await page.waitForTimeout(300);
+        expect(await modesSoFar(page)).toEqual(["static", "pin"]);
+      }
+    });
+
+    test(`${width}px wide: the fit guard's threshold, from both sides`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      const modeAt = async (h: number) => {
+        await page.setViewportSize({ width, height: h });
+        await page.waitForTimeout(800); // ScrollTrigger's resize refresh
+        return modeNow(page);
+      };
+
+      // find the shortest window that pins (480 is known static)
+      await recordModes(page);
+      await open(page, width, height);
+      await waitForPin(page);
+      let fits: number = height;
+      let short = 480;
+      expect(await modeAt(short)).toBe("static");
+      while (fits - short > 1) {
+        const mid = Math.floor((fits + short) / 2);
+        if ((await modeAt(mid)) === "pin") fits = mid;
+        else short = mid;
+      }
+
+      // each side on a fresh load, re-checked: the same answer every time
+      for (const [h, mode] of [
+        [fits, "pin"],
+        [short, "static"],
+      ] as const) {
+        await open(page, width, h);
+        await page.waitForFunction(() =>
+          document.documentElement.classList.contains("lenis")
+        );
+        await page.waitForTimeout(1200);
+        for (let i = 0; i < 4; i += 1) {
+          await forceRefresh(page, i);
+          await page.waitForTimeout(i % 2 ? 700 : 80);
+          expect(await modeNow(page), `${width}x${h}`).toBe(mode);
+        }
+        expect(await modesSoFar(page)).toEqual(
+          mode === "pin" ? ["static", "pin"] : ["static"]
+        );
+
+        // and the answer is right: at rest, the pinned content fits its box
+        // at `fits` and would overflow it a pixel shorter
+        if (mode === "pin") {
+          await scrollPin(page, 0.95);
+          await expect
+            .poll(async () => Math.min(...(await lineOpacities(page))))
+            .toBe(1);
+          await expect
+            .poll(async () => (await restingOverflow(page)).moved)
+            .toBe(0);
+          expect((await restingOverflow(page)).overflow).toBeLessThanOrEqual(1);
+        } else {
+          const rest = await restingOverflow(page);
+          expect(rest.moved).toBe(0);
+          expect(rest.overflow).toBeGreaterThan(1);
+        }
+      }
+    });
+  }
 
   test("a portrait tablet asks for the large card image (cover-cropped)", async ({
     page,
@@ -415,17 +648,19 @@ for (const [label, url, reduce] of [
 }
 
 test.describe("screenshots (qa/phase-4/task-13)", () => {
-  test("captures the grow at 1440, 768 and 390 (chromium)", async ({
+  test("captures the grow at 1440, 1366x657, 1280x650, 768 and 390 (chromium)", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "screenshots are chromium-only");
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     const dir = "qa/phase-4/task-13";
-    for (const [width, height] of [
-      [1440, 900],
-      [768, 1024],
-      [390, 844],
+    for (const [width, height, label] of [
+      [1440, 900, "1440"],
+      [1366, 657, "1366x657"],
+      [1280, 650, "1280x650"],
+      [768, 1024, "768"],
+      [390, 844, "390"],
     ] as const) {
       await open(page, width, height);
       await page.waitForFunction(() =>
@@ -443,7 +678,7 @@ test.describe("screenshots (qa/phase-4/task-13)", () => {
         ] as const) {
           await scrollPin(page, share);
           await page.screenshot({
-            path: `${dir}/${width}-${n}-pin-${share}.png`,
+            path: `${dir}/${label}-${n}-pin-${share}.png`,
           });
         }
       } else {
@@ -452,7 +687,7 @@ test.describe("screenshots (qa/phase-4/task-13)", () => {
         for (let y = start - 300; y < start + section; y += height * 0.6) {
           await page.evaluate((top) => window.scrollTo(0, top), y);
           await page.waitForTimeout(900);
-          await page.screenshot({ path: `${dir}/${width}-${n}-static.png` });
+          await page.screenshot({ path: `${dir}/${label}-${n}-static.png` });
           n += 1;
         }
       }
