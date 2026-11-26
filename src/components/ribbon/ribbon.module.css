@@ -1,0 +1,387 @@
+/*
+ * Scene 4, Selected work. Two layouts:
+ *
+ *   static (the default)  phones, reduced motion, ?qa=freeze, no JavaScript:
+ *                         the heading, then a CSS scroll-snap row of cards,
+ *                         each with its own caption. On phones (motion
+ *                         allowed) each card turns rotateY +-18deg as it
+ *                         crosses the row: a CSS scroll-driven animation.
+ *   pin                   .stage[data-mode="pin"], set by RibbonStage from
+ *                         768px when the engine runs: a 100svh panel; the
+ *                         cards sit on a cylinder (an inline transform on
+ *                         each item, under the track's perspective), one
+ *                         shared caption under the centre card. Once the
+ *                         textures are on the GPU ([data-gl="ready"]) the
+ *                         WebGL canvas draws the cards and the DOM cards
+ *                         stay as transparent links over it.
+ *
+ * The stage is the pinned element: no transform, filter or contain on it or
+ * above it. The only inline styles RibbonStage writes are each item's
+ * transform and the track's perspective; nothing here gives either of them
+ * a CSS translate, rotate or scale (a revert would fold it into an inline
+ * transform).
+ */
+
+.scene {
+  padding-block: var(--section-pad);
+}
+
+.stage {
+  /* the scene rail (40px wide, from 768px) and a 16px gap */
+  --rail-clear: 0px;
+  --row-card: 80vw;
+
+  position: relative;
+  display: grid;
+  gap: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  .stage {
+    --rail-clear: 56px;
+    --row-card: 46vw;
+  }
+}
+
+@media (min-width: 1280px) {
+  .stage {
+    --row-card: 34vw;
+  }
+}
+
+/* --- heading -------------------------------------------------------------- */
+
+.head {
+  display: grid;
+  gap: var(--space-4);
+  padding-inline: var(--gutter) calc(var(--gutter) + var(--rail-clear));
+}
+
+.kicker {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* --- the row (static) ------------------------------------------------------ */
+
+.area {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.band {
+  position: relative;
+  min-width: 0;
+}
+
+/* The canvas layer: only ever mounted on the pinned ribbon. */
+.gl {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.track {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-2) var(--gutter) var(--space-4);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.item {
+  flex: 0 0 var(--row-card);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.media {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-md);
+  /* the box before the image arrives */
+  background-color: var(--rule);
+}
+
+.media picture,
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.media img {
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* A hairline frame over the image, so paper-coloured covers still read as
+ * objects on the paper page. */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  pointer-events: none;
+}
+
+/* title · summary · 03 / 08 */
+.caption {
+  display: block;
+  max-width: 52ch;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+
+.name {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.sep {
+  color: var(--fg-muted);
+}
+
+.count {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.14em;
+  }
+}
+
+/* Phones: each card turns as it crosses the row (rotateY +18deg entering
+ * from the right, 0 in the middle, -18deg leaving on the left), driven by
+ * the row's own scroll. CSS only; off under reduced motion and ?qa=freeze. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .media {
+      animation: ribbon-turn linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+:root[data-qa="freeze"] .media {
+  animation: none;
+}
+
+@keyframes ribbon-turn {
+  from {
+    transform: perspective(900px) rotateY(18deg);
+  }
+
+  50% {
+    transform: perspective(900px) rotateY(0deg);
+  }
+
+  to {
+    transform: perspective(900px) rotateY(-18deg);
+  }
+}
+
+/* --- the pinned ribbon ------------------------------------------------------ */
+
+/*
+ * The card's size: a third of the width on a desktop, about half on a
+ * tablet, never taller than the screen leaves (the heading and the caption
+ * take ~400px). 16:10, the covers' own shape. The JS reads the laid-out
+ * size back (offsetWidth), so this is the one place it is set.
+ */
+.stage[data-mode="pin"] {
+  --card-w: min(46vw, 640px, calc((100svh - 400px) * 1.6));
+  --card-h: calc(var(--card-w) / 1.6);
+  --band-pad: var(--space-6);
+
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  height: 100svh;
+  padding: clamp(84px, 11svh, 128px) 0 clamp(20px, 4svh, 48px);
+  overflow: clip;
+  background-color: var(--bg);
+}
+
+@media (min-width: 1280px) {
+  .stage[data-mode="pin"] {
+    --card-w: min(34vw, 640px, calc((100svh - 400px) * 1.6));
+  }
+}
+
+.stage[data-mode="pin"] .area {
+  align-self: center;
+  justify-items: center;
+}
+
+.stage[data-mode="pin"] .band {
+  width: 100%;
+  height: calc(var(--card-h) + 2 * var(--band-pad));
+  overflow: clip;
+  /* a finger still scrolls the page; a sideways one drags the ribbon */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage[data-mode="pin"] .track {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+/* Every card centred on the band; its inline transform puts it on the
+ * cylinder (centre, then translate3d(x, 0, z) rotateY(a)). */
+.stage[data-mode="pin"] .item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
+  backface-visibility: hidden;
+}
+
+.stage[data-mode="pin"] .card {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage[data-mode="pin"] .media {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+/* the caption moves to the shared line; here it stays for screen readers */
+.stage[data-mode="pin"] .caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The WebGL ribbon is drawn: the DOM cards stay, as links, transparent. */
+.stage[data-gl="ready"] .media {
+  opacity: 0;
+}
+
+/* One caption under the centre card (aria-hidden: each link says it). */
+.shared {
+  width: min(
+    calc(var(--card-w) * 1.4),
+    calc(100% - 2 * var(--gutter) - 2 * var(--rail-clear))
+  );
+  min-height: calc(3 * 1.45em);
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--fg-muted);
+}
+
+.sharedLine {
+  display: block;
+  animation: caption-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage[data-mode="pin"] .band {
+    cursor: grab;
+  }
+
+  .stage[data-mode="pin"] .band[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .stage[data-mode="pin"] .card {
+    cursor: inherit;
+  }
+
+  .stage[data-mode="pin"] .card[data-active] {
+    cursor: pointer;
+  }
+}
