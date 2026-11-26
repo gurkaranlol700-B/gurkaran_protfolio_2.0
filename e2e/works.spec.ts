@@ -228,6 +228,13 @@ async function openHomeStage(page: Page, width = 1440, height = 900) {
   await open(page, "/", width, height);
   await waitForEngine(page);
   await expect(stage(page)).toBeAttached();
+  // The pin has measured and added its spacing (the section grows from one
+  // screen to 4.5): until then a jump to "segment s" lands in the wrong place.
+  await page.waitForFunction(
+    () =>
+      document.getElementById("works")!.offsetHeight >=
+      window.innerHeight * 4.5 - 2
+  );
 }
 
 test.describe("home: WORKS '26 ring -> drum", () => {
@@ -358,6 +365,67 @@ test.describe("home: WORKS '26 ring -> drum", () => {
       .toBeLessThan(top + 3 * segment);
   });
 
+  test("keys within one frame: the scroll and the drum both end where the LAST key said", async ({
+    page,
+  }) => {
+    // Lenis ignores a scrollTo whose target equals its (not yet advanced)
+    // target and leaves the previous animation running, so a reversal inside
+    // one frame (a slow or loaded browser, a key repeat) used to leave the
+    // page scrolled to the first key's card with the drum on the second's.
+    await openHomeStage(page);
+    const scene = works(page);
+    await toSegment(page, 1);
+    await expect(status(scene)).toHaveText(/^Project 1 of 6/);
+    const { top, segment } = await pinGeometry(page);
+    await face(scene, 0).evaluate((el: HTMLElement) => {
+      el.focus();
+      for (const key of ["ArrowDown", "ArrowUp"]) {
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+        );
+      }
+    });
+    // net: 1 -> 2 -> back to 1: card 1, segment 1
+    await page.waitForTimeout(1600);
+    await expect(status(scene)).toHaveText(/^Project 1 of 6/);
+    await expect(face(scene, 0)).toHaveAttribute("data-front", "");
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeGreaterThan(top + segment);
+    expect(y).toBeLessThan(top + 2 * segment);
+    // and it stays there: nothing is still in flight
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+    await expect(status(scene)).toHaveText(/^Project 1 of 6/);
+  });
+
+  test("leaving mid-scroll: a scroll still in flight touches nothing after the scene is gone", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await openHomeStage(page);
+    const scene = works(page);
+    await toSegment(page, 1);
+    await expect(status(scene)).toHaveText(/^Project 1 of 6/);
+    // start a scroll, then leave for /work before it completes
+    await face(scene, 0).evaluate((el: HTMLElement) => {
+      el.focus();
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+    await scene.getByRole("link", { name: "Open archive" }).click();
+    await expect(page).toHaveURL(/\/work\/$/);
+    await expect(archive(page)).toBeVisible();
+    // past the old scroll's end and the 1.5 s settle timer
+    await page.waitForTimeout(1800);
+    expect(await page.locator("[data-works-stage]").count()).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test("drag: turns under the pointer and snaps; a pull folds the ring", async ({
     page,
   }) => {
@@ -469,6 +537,128 @@ test.describe("home: WORKS '26 ring -> drum", () => {
       )
     ).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
+  });
+
+  test.describe("touch tablet (820 x 1180)", () => {
+    test.use({ hasTouch: true });
+
+    test("the drum leaves a finger to the page: pan-y, and touch pointers never drag it", async ({
+      page,
+    }) => {
+      await openHomeStage(page, 820, 1180);
+      const scene = works(page);
+      await toSegment(page, 0);
+      await expect(stage(page)).toHaveAttribute("data-state", "ring");
+      const viewport = scene.locator("[data-drum-viewport]");
+      // a finger may scroll vertically over the whole stage: no touch-action: none
+      expect(
+        await viewport.evaluate((el) => getComputedStyle(el).touchAction)
+      ).toBe("pan-y");
+
+      // touch pointers (a swipe that the page scrolls) do nothing to the
+      // drum: a pull down used to fold the ring, a pull up used to be eaten
+      const moved = await viewport.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height * 0.4;
+        const fire = (type: string, clientY: number) => {
+          const event = new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 7,
+            pointerType: "touch",
+            isPrimary: true,
+            clientX: x,
+            clientY,
+          });
+          el.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        fire("pointerdown", y);
+        const prevented = [
+          fire("pointermove", y + 60),
+          fire("pointermove", y + 120),
+        ];
+        fire("pointerup", y + 120);
+        return prevented;
+      });
+      expect(moved).toEqual([false, false]);
+      await page.waitForTimeout(300);
+      await expect(stage(page)).toHaveAttribute("data-state", "ring");
+    });
+
+    test("a finger scrolls into, through and out of the pin, in both directions", async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "needs CDP touch input (Chromium only)"
+      );
+      test.setTimeout(120_000);
+      await openHomeStage(page, 820, 1180);
+      const scene = works(page);
+      const cdp = await page.context().newCDPSession(page);
+      /**
+       * One finger swipe through Chromium's real input pipeline (so
+       * touch-action is honoured): a negative distance scrolls down.
+       */
+      const swipe = async (dy: number) => {
+        const x = 410;
+        const from = dy < 0 ? 1000 : 200;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y: from }],
+        });
+        for (let i = 1; i <= 12; i++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y: from + (dy * i) / 12 }],
+          });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(150);
+      };
+      const scrollY = () => page.evaluate(() => window.scrollY);
+      const { top } = await pinGeometry(page);
+      const pinEnd = top + 3.5 * 1180;
+
+      // down: from the top of the page, through the pin, out the other side
+      await page.evaluate((y) => window.scrollTo(0, y), top - 600);
+      const seen = new Set<string>();
+      let last = await scrollY();
+      for (let i = 0; i < 60 && last < pinEnd + 300; i++) {
+        await swipe(-600);
+        const now = await scrollY();
+        // every swipe moves the page: a finger is never stuck in the pin
+        expect(now, `swipe ${i} at ${last}`).toBeGreaterThan(last + 50);
+        last = now;
+        const text = await status(scene).textContent();
+        if (text) seen.add(text.slice(0, 9));
+        if (now > top + 1180 && now < pinEnd) {
+          // inside the pin the stage is held on screen
+          const box = (await stage(page).boundingBox())!;
+          expect(Math.abs(box.y)).toBeLessThan(2);
+        }
+      }
+      expect(last).toBeGreaterThanOrEqual(pinEnd);
+      // the thresholds turned the drum on the way through
+      expect(seen.size).toBeGreaterThan(2);
+
+      // and back up, out of the top of the pin
+      for (let i = 0; i < 60 && last > top - 300; i++) {
+        await swipe(600);
+        const now = await scrollY();
+        expect(now, `swipe up ${i} at ${last}`).toBeLessThan(last - 50);
+        last = now;
+      }
+      expect(last).toBeLessThanOrEqual(top);
+      await expect(stage(page)).toHaveAttribute("data-state", "ring");
+    });
   });
 
   test.describe("reduced motion", () => {
@@ -803,14 +993,19 @@ test.describe("/work: the archive drum", () => {
     expect(errors).toEqual([]);
   });
 
-  test("?qa=freeze: list only, scrolls natively", async ({ page }) => {
+  test("?qa=freeze: the list is the default, the toggle is offered, the page scrolls natively", async ({
+    page,
+  }) => {
     await open(page, "/work/?qa=freeze");
     await page.waitForTimeout(1200);
     await expect(archive(page)).toHaveCount(0);
     await expect(page.locator("[data-archive-list]")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "List", exact: true })
-    ).toHaveCount(0);
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: "Drum", exact: true })
+    ).toBeVisible();
     await expect(
       page.locator("main ol").first().locator("article")
     ).toHaveCount(N);
@@ -847,14 +1042,77 @@ test.describe("/work: the archive drum", () => {
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
-    test("list only: no drum, no toggle", async ({ page }) => {
+    test("the list is the default; the Drum toggle is offered and steps instantly", async ({
+      page,
+    }) => {
       await open(page, "/work/");
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(1200); // past the engine's load window
       await expect(archive(page)).toHaveCount(0);
       await expect(page.locator("[data-archive-list]")).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "List", exact: true })
-      ).toHaveCount(0);
+      const toggleList = page.getByRole("button", {
+        name: "List",
+        exact: true,
+      });
+      await expect(toggleList).toHaveAttribute("aria-pressed", "true");
+
+      await page.getByRole("button", { name: "Drum", exact: true }).click();
+      const drum = archive(page);
+      await expect(drum).toBeVisible();
+      await expect(drum).toHaveAttribute("data-still", "");
+      await expect(page.locator("[data-archive-list]")).toBeHidden();
+      // no engine: nothing holds the page's scroll
+      await expect(page.locator("html")).not.toHaveClass(/lenis/);
+      await expectSafariSafeAssembly(drum);
+      await expectFacingRules(drum);
+
+      // no animation: the CSS roll is instant, and a key press has the new
+      // front card in place within the same task (a tween would take
+      // 0.55 s to settle it)
+      expect(
+        await drum
+          .locator('[class*="roll"]')
+          .first()
+          .evaluate((el) => getComputedStyle(el).animationDuration)
+      ).toBe("0s");
+      const frontNow = await face(drum, 0).evaluate((el: HTMLElement) => {
+        el.focus();
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "ArrowDown",
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+        return document
+          .querySelector("[data-face-index='1']")!
+          .hasAttribute("data-front");
+      });
+      expect(frontNow).toBe(true);
+      await expect.poll(() => indexParam(page)).toBe("2");
+      await expect(status(drum)).toHaveText(
+        `Project 2 of ${N}: ${projects[1].title}`
+      );
+
+      // clicking an index row turns it too; End goes to the last card
+      await drum
+        .getByRole("button", { name: new RegExp(projects[4].title) })
+        .click();
+      await expect.poll(() => indexParam(page)).toBe("5");
+      await face(drum, 4).focus();
+      await page.keyboard.press("End");
+      await expect.poll(() => indexParam(page)).toBe(String(N));
+
+      // the wheel is the page's, not the drum's
+      await page.mouse.move(720, 500);
+      await page.mouse.wheel(0, 600);
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(100);
+      expect(indexParam(page)).toBe(String(N));
+
+      await toggleList.click();
+      await expect(archive(page)).toHaveCount(0);
+      await expect(page.locator("[data-archive-list]")).toBeVisible();
     });
   });
 });
