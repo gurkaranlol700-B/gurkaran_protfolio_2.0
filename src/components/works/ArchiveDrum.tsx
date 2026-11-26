@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -17,6 +18,7 @@ import {
   type Engine,
 } from "@/components/motion/engine";
 import { isCoarsePointer } from "@/components/motion/motion";
+import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
 import { EASE_OUT } from "@/components/three/easing";
 
 import { DrumFaces } from "./DrumFaces";
@@ -69,24 +71,38 @@ const PAGE_STEPS = 3;
 /**
  * /work and /work/[code]: the archive drum over the server-rendered list.
  *
- * The list is the baseline (no JS, reduced motion, `?qa=freeze`: the
- * engine is null there, so this stays a list with no toggle). With the
+ * The list is the baseline (no JS: the list alone, no toggle). With the
  * motion engine the drum is the default view and IS the page: Lenis is
  * stopped and the drum owns the wheel (60 px a step, re-armed after
  * 150 ms of quiet), drag (snaps with its velocity), the keys (up/down,
  * PgUp/PgDn, Home/End), the index list and clicks (a neighbour turns to
  * the front; the front card opens). The card is kept in `?i=` (1-based)
  * with replaceState and announced through aria-live. "List" swaps back.
+ *
+ * With motion off (reduced motion, `?qa=freeze`: there is no engine) the
+ * List stays the default but the toggle is offered: the drum then steps
+ * instantly (no tween, no Lenis) and leaves the page's scroll alone, so
+ * the wheel and the page keys scroll the page as usual; the keys turn the
+ * drum only while focus is inside it.
  */
 export function ArchiveDrum({ cards, label, children }: ArchiveDrumProps) {
   const engine = useEngine();
-  const [view, setView] = useState<View>("drum");
-  const canDrum = engine !== null && cards.length > 0;
+  const motion = useMotionAllowed();
+  // false on the server and while hydrating: no toggle without JS
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false
+  );
+  const still = hydrated && !motion;
+  const [chosen, setChosen] = useState<View | null>(null);
+  const canDrum = cards.length > 0 && (engine !== null || still);
+  const view = chosen ?? (still ? "list" : "drum");
   const drum = canDrum && view === "drum";
 
   return (
     <div className={styles.views} data-archive-view={drum ? "drum" : "list"}>
-      {canDrum ? <ViewToggle view={view} onChange={setView} /> : null}
+      {canDrum ? <ViewToggle view={view} onChange={setChosen} /> : null}
       {/* First in the DOM: the page's list stays the first <ol> in main. */}
       <div className={styles.list} hidden={drum} data-archive-list="">
         {children}
@@ -97,6 +113,8 @@ export function ArchiveDrum({ cards, label, children }: ArchiveDrumProps) {
     </div>
   );
 }
+
+const subscribeNever = () => () => {};
 
 function ViewToggle({
   view,
@@ -137,7 +155,8 @@ function ArchiveStage({
 }: {
   cards: readonly ProjectCardData[];
   label: string;
-  engine: Engine;
+  /** Null with motion off: the drum then steps instantly. */
+  engine: Engine | null;
 }) {
   const n = cards.length;
   // Which cards are rendered only depends on N (the +-3 window above 12).
@@ -170,7 +189,6 @@ function ArchiveStage({
     const viewport = viewportRef.current;
     const assembly = assemblyRef.current;
     if (!stage || !viewport || !assembly) return;
-    const { gsap, lenis } = engine;
     const state = stateRef.current;
 
     const view = new DrumView(viewport, assembly, { count: n, ring: false });
@@ -178,7 +196,7 @@ function ArchiveStage({
     view.measure();
 
     let target = state.rotation;
-    let tween: ReturnType<typeof gsap.to> | null = null;
+    let tween: { kill(): unknown } | null = null;
     let centreNow = Math.round(state.rotation);
 
     const frame = () => {
@@ -207,7 +225,14 @@ function ArchiveStage({
       target = limitRotation(view.layout, Math.round(to));
       select(indexAt(view.layout, target));
       tween?.kill();
-      tween = gsap.to(state, {
+      tween = null;
+      if (!engine) {
+        // motion off: no tween, the drum is simply there
+        state.rotation = target;
+        frame();
+        return;
+      }
+      tween = engine.gsap.to(state, {
         rotation: target,
         duration: phaseSeconds(target - state.rotation),
         ease: EASE_OUT,
@@ -217,9 +242,12 @@ function ArchiveStage({
     };
     api.current = { goTo, target: () => target };
 
-    // The drum is the page: back to the top, then hold the scroll.
-    lenis.scrollTo(0, { immediate: true, force: true });
-    stopScroll(LOCK);
+    // The drum is the page: back to the top, then hold the scroll (with
+    // motion off the page keeps scrolling natively and nothing is held).
+    if (engine) {
+      engine.lenis.scrollTo(0, { immediate: true, force: true });
+      stopScroll(LOCK);
+    }
 
     const wheel = createWheelStepper();
     const onWheel = (event: WheelEvent) => {
@@ -245,10 +273,14 @@ function ArchiveStage({
       )
         return;
       const where = event.target instanceof Element ? event.target : null;
-      const onPage =
-        where === document.body ||
-        where?.id === "main" ||
-        where?.closest("#archive") != null;
+      const inStage = where?.closest("[data-archive-stage]") != null;
+      // with the page scrolling natively the keys are the page's, unless
+      // focus is inside the drum
+      const onPage = engine
+        ? where === document.body ||
+          where?.id === "main" ||
+          where?.closest("#archive") != null
+        : inStage;
       if (!onPage || where?.closest("input, textarea, select, dialog")) return;
       const last = n - 1;
       let to: number | null = null;
@@ -307,7 +339,7 @@ function ArchiveStage({
         : null;
     resize?.observe(viewport);
 
-    window.addEventListener("wheel", onWheel, { passive: false });
+    if (engine) window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     view.render(state);
 
@@ -319,7 +351,7 @@ function ArchiveStage({
       detachDrag();
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
-      startScroll(LOCK);
+      if (engine) startScroll(LOCK);
       // settle where it was heading, for the next mount (List -> Drum)
       state.rotation = target;
     };
@@ -354,6 +386,7 @@ function ArchiveStage({
       ref={stageRef}
       className={styles.stage}
       data-archive-stage=""
+      data-still={engine ? undefined : ""}
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
