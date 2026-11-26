@@ -33,6 +33,13 @@ test.use({
   ],
 });
 
+// A returning visitor: on a first home visit the trailer intro
+// (e2e/intro.spec.ts) covers the page for six seconds, locks the scroll and
+// takes the pointer, and the 3D waits for it to end.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
+});
+
 const SIZES = [
   [1440, 900],
   [768, 1024],
