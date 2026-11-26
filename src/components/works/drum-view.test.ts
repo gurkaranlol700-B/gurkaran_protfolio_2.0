@@ -146,7 +146,12 @@ describe("focusFace", () => {
 });
 
 describe("attachDrag", () => {
-  const pointer = (type: string, clientY: number, timeStamp = 0) => {
+  const pointer = (
+    type: string,
+    clientY: number,
+    timeStamp = 0,
+    pointerType = "mouse"
+  ) => {
     const event = new MouseEvent(type, {
       bubbles: true,
       cancelable: true,
@@ -154,7 +159,7 @@ describe("attachDrag", () => {
       button: 0,
     }) as MouseEvent & { pointerId: number; pointerType: string };
     Object.defineProperty(event, "pointerId", { value: 1 });
-    Object.defineProperty(event, "pointerType", { value: "mouse" });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
     Object.defineProperty(event, "timeStamp", { value: timeStamp });
     return event;
   };
@@ -183,6 +188,52 @@ describe("attachDrag", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     element.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
+    detach();
+  });
+
+  it("nativeTouch leaves a finger (or pen) to the browser's scroll, and keeps the mouse", () => {
+    const element = document.createElement("div");
+    document.body.append(element);
+    const onStart = vi.fn();
+    const onMove = vi.fn();
+    const onEnd = vi.fn();
+    const detach = attachDrag(
+      element,
+      { onStart, onMove, onEnd },
+      { nativeTouch: true }
+    );
+
+    for (const kind of ["touch", "pen"]) {
+      element.dispatchEvent(pointer("pointerdown", 100, 0, kind));
+      const move = pointer("pointermove", 200, 40, kind);
+      element.dispatchEvent(move);
+      element.dispatchEvent(pointer("pointerup", 200, 50, kind));
+      expect(move.defaultPrevented).toBe(false);
+    }
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(element.dataset.dragging).toBeUndefined();
+
+    element.dispatchEvent(pointer("pointerdown", 100, 100, "mouse"));
+    element.dispatchEvent(pointer("pointermove", 160, 140, "mouse"));
+    element.dispatchEvent(pointer("pointerup", 160, 150, "mouse"));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onEnd).toHaveBeenCalledOnce();
+    detach();
+  });
+
+  it("without nativeTouch a finger drags like a mouse (the /work drum)", () => {
+    const element = document.createElement("div");
+    document.body.append(element);
+    const onStart = vi.fn();
+    const detach = attachDrag(element, {
+      onStart,
+      onMove: vi.fn(),
+      onEnd: vi.fn(),
+    });
+    element.dispatchEvent(pointer("pointerdown", 100, 0, "touch"));
+    element.dispatchEvent(pointer("pointermove", 160, 40, "touch"));
+    expect(onStart).toHaveBeenCalledOnce();
     detach();
   });
 

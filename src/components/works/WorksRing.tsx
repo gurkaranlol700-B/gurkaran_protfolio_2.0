@@ -327,46 +327,52 @@ function WorksStage({
     };
     api.current = { go };
 
-    // Drag: on the drum it turns under the finger and snaps with its
-    // velocity; on the ring a pull down folds it.
-    const detachDrag = attachDrag(viewport, {
-      onStart() {
-        timeline?.kill();
-        timeline = null;
-        // grabbing the drum while it is still folding finishes the fold
-        // (it only folds at rotation 0, so nothing jumps sideways)
-        if (segment >= 1 && state.fold < 1) {
-          state.fold = 1;
+    // Drag (mouse only): on the drum it turns under the pointer and snaps
+    // with its velocity; on the ring a pull down folds it. Touch scrolls the
+    // page natively (touch-action: pan-y) and the pin's thresholds turn the
+    // drum, so a finger is never trapped in the pin.
+    const detachDrag = attachDrag(
+      viewport,
+      {
+        onStart() {
+          timeline?.kill();
+          timeline = null;
+          // grabbing the drum while it is still folding finishes the fold
+          // (it only folds at rotation 0, so nothing jumps sideways)
+          if (segment >= 1 && state.fold < 1) {
+            state.fold = 1;
+            paint();
+          }
+          dragFrom = state.fold >= 1 ? state.rotation : null;
+        },
+        onMove(deltaY) {
+          if (dragFrom === null) return;
+          state.rotation = dragRotation(
+            view.layout,
+            dragFrom,
+            deltaY,
+            view.stepPx
+          );
           paint();
-        }
-        dragFrom = state.fold >= 1 ? state.rotation : null;
+        },
+        onEnd(deltaY, velocity) {
+          if (dragFrom === null) {
+            if (deltaY > 0) go(Math.max(1, segment));
+            else show(segment, false);
+            return;
+          }
+          const to = snapRotation(
+            view.layout,
+            dragFrom,
+            state.rotation,
+            velocity / view.stepPx
+          );
+          dragFrom = null;
+          go(segmentForIndex(to));
+        },
       },
-      onMove(deltaY) {
-        if (dragFrom === null) return;
-        state.rotation = dragRotation(
-          view.layout,
-          dragFrom,
-          deltaY,
-          view.stepPx
-        );
-        paint();
-      },
-      onEnd(deltaY, velocity) {
-        if (dragFrom === null) {
-          if (deltaY > 0) go(Math.max(1, segment));
-          else show(segment, false);
-          return;
-        }
-        const to = snapRotation(
-          view.layout,
-          dragFrom,
-          state.rotation,
-          velocity / view.stepPx
-        );
-        dragFrom = null;
-        go(segmentForIndex(to));
-      },
-    });
+      { nativeTouch: true }
+    );
 
     // Up / down step through the scene; past either end they scroll on.
     // Focus on a card moves to the new front card, so it never sits on a
@@ -457,6 +463,7 @@ function WorksStage({
           onFaceClick={onFaceClick}
           onFaceFocus={onFaceFocus}
           sizes="30vw"
+          touchScroll
           className={styles.drum}
         />
 

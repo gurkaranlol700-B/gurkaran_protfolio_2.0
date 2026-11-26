@@ -196,6 +196,16 @@ export type DragHandlers = {
 /** Travel (px) before a press counts as a drag rather than a click. */
 export const DRAG_SLOP = 6;
 
+export type DragOptions = {
+  /**
+   * Leave touch and pen to the browser: the page scrolls natively under
+   * them (the element then sets `touch-action: pan-y`), so only a mouse
+   * drags. The home pin needs this: the scroll position IS its state, and
+   * a finger that cannot scroll is trapped in the pin.
+   */
+  nativeTouch?: boolean;
+};
+
 /**
  * Vertical drag on `element` with pointer events (mouse, pen, touch), with
  * velocity sampled over the last 100 ms. A press that moved past the slop
@@ -204,7 +214,8 @@ export const DRAG_SLOP = 6;
  */
 export function attachDrag(
   element: HTMLElement,
-  handlers: DragHandlers
+  handlers: DragHandlers,
+  { nativeTouch = false }: DragOptions = {}
 ): () => void {
   let pointer: number | null = null;
   let startY = 0;
@@ -215,7 +226,8 @@ export function attachDrag(
   const onDown = (event: PointerEvent) => {
     if (
       pointer !== null ||
-      (event.pointerType === "mouse" && event.button !== 0)
+      (event.pointerType === "mouse" && event.button !== 0) ||
+      (nativeTouch && event.pointerType !== "mouse")
     )
       return;
     pointer = event.pointerId;

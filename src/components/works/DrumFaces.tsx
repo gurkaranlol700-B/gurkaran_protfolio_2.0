@@ -21,6 +21,8 @@ export type DrumFacesProps = {
   onFaceFocus(index: number): void;
   /** `sizes` for the cover images at this drum's face width. */
   sizes: string;
+  /** Touch scrolls the page natively over the drum (the home pin). */
+  touchScroll?: boolean;
   className?: string;
 };
 
@@ -39,6 +41,7 @@ export function DrumFaces({
   onFaceClick,
   onFaceFocus,
   sizes,
+  touchScroll = false,
   className,
 }: DrumFacesProps) {
   return (
@@ -46,6 +49,7 @@ export function DrumFaces({
       ref={viewportRef}
       className={cx(styles.viewport, className)}
       data-drum-viewport=""
+      data-touch-scroll={touchScroll ? "" : undefined}
     >
       <div ref={assemblyRef} className={styles.assembly} data-drum-assembly="">
         {indices.map((index) => {

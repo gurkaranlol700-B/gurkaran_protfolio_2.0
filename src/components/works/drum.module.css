@@ -19,6 +19,11 @@
   -webkit-user-select: none;
 }
 
+/* The home pin scrolls natively under a finger (the scroll is its state). */
+.viewport[data-touch-scroll] {
+  touch-action: pan-y;
+}
+
 .viewport[data-dragging] {
   cursor: grabbing;
 }
