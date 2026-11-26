@@ -130,15 +130,14 @@ function Slide({ slide }: { slide: TimelineSlide }) {
             <p className={styles.summary}>{item.summary}</p>
           </li>
         ))}
+        {slide.key === "now" && (
+          <li className={styles.more}>
+            <Pill variant="solid" href="/work/">
+              {"See all the work"}
+            </Pill>
+          </li>
+        )}
       </ul>
-
-      {slide.key === "now" && (
-        <p className={styles.more}>
-          <Pill variant="solid" href="/work/">
-            {"See all the work"}
-          </Pill>
-        </p>
-      )}
     </li>
   );
 }
