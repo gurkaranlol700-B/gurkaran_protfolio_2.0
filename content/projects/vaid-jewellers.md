@@ -48,9 +48,9 @@ facts:
 
 ## What it is
 
-Vaid Jewellers is a jewellery shop in Tanda, Punjab, founded in 1950. At Boost Channel we built four different front-end demos for the owner, from a one-page shopfront to a full 3D store. He picks one, and that version gets a real backend. These are client demos: he hasn't chosen yet, so none of them is the shop's live website.
+Vaid Jewellers is a jewellery shop in Tanda, Punjab, founded in 1950. At Boost Channel I built four different front-end demos for the owner, from a one-page shopfront to a full 3D store. He picks one, and that version gets a real backend. These are client demos: he hasn't chosen yet, so none of them is the shop's live website.
 
-## What we built
+## What I built
 
 - **V1, Counter Card:** one page modelled on the printed card that sits on every jeweller's counter, in under 15 KB of JavaScript.
 - **V2, Passe-partout:** a multi-page catalogue where you build an enquiry list and send it on WhatsApp.

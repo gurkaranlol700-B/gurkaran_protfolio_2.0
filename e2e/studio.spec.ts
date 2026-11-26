@@ -50,7 +50,7 @@ test.describe("studio accordion", () => {
     const studio = page.locator("#studio");
     await expect(studio).toHaveAttribute("data-scene", "light");
     await expect(
-      studio.getByRole("heading", { level: 2, name: "Services we provide" })
+      studio.getByRole("heading", { level: 2, name: "Services I provide" })
     ).toBeVisible();
 
     const buttons = studio.locator("button[aria-expanded]");
@@ -69,6 +69,8 @@ test.describe("studio accordion", () => {
     // the first row starts open, the rest shut
     await expect(buttons.first()).toHaveAttribute("aria-expanded", "true");
     await expect(buttons.nth(1)).toHaveAttribute("aria-expanded", "false");
+    // the section is written in the first person singular
+    expect(await studio.textContent()).not.toMatch(/\b(we|our|ours|us)\b/i);
     expect(errors).toEqual([]);
   });
 
@@ -172,7 +174,7 @@ test.describe("studio accordion", () => {
     await open(page);
     const studio = page.locator("#studio");
     const echo = studio.locator('span[aria-hidden="true"]', {
-      hasText: "Services we provide",
+      hasText: "Services I provide",
     });
     await expect(echo).toHaveCount(1);
     expect(await echo.evaluate((el) => getComputedStyle(el).transform)).toBe(
@@ -180,7 +182,7 @@ test.describe("studio accordion", () => {
     );
     // the heading's accessible name is not doubled
     await expect(
-      studio.getByRole("heading", { name: "Services we provide", exact: true })
+      studio.getByRole("heading", { name: "Services I provide", exact: true })
     ).toHaveCount(1);
   });
 
