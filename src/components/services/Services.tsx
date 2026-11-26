@@ -41,15 +41,15 @@ export function Services() {
       <div className={styles.head}>
         <p className={styles.kicker}>{site.studio.name}</p>
         <h2 id="studio-title" className={styles.title}>
-          Services we provide
+          Services I provide
         </h2>
         <span className={styles.echo} aria-hidden="true">
-          Services we provide
+          Services I provide
         </span>
       </div>
       <p className={styles.lede}>
         Small builds, start to finish. Open a row to see what is included and
-        what we have already shipped.
+        what I have already shipped.
       </p>
 
       <ServicesAccordion rows={rows} email={email} />

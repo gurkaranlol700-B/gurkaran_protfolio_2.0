@@ -8,11 +8,11 @@ const rows: ServiceRow[] = [
   {
     id: "websites",
     title: "Websites & stores",
-    description: "We build sites.",
+    description: "I build sites.",
     proof: [{ slug: "vaid", title: "Vaid", href: "/projects/vaid/" }],
   },
-  { id: "games", title: "Games", description: "We build games.", proof: [] },
-  { id: "3d", title: "3D", description: "We make 3D.", proof: [] },
+  { id: "games", title: "Games", description: "I build games.", proof: [] },
+  { id: "3d", title: "3D", description: "I make 3D.", proof: [] },
 ];
 const email = { user: "me", domain: "example.com" };
 

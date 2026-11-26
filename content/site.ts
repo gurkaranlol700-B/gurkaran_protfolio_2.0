@@ -44,32 +44,32 @@ export const site: Site = {
     {
       id: "websites",
       title: "Websites & stores",
-      description: "We build marketing websites and online stores.",
+      description: "I build marketing websites and online stores.",
     },
     {
       id: "ai-automation",
       title: "AI agents & automation",
-      description: "We build AI agents and automations for repetitive work.",
+      description: "I build AI agents and automations for repetitive work.",
     },
     {
       id: "games",
       title: "Games & interactive",
-      description: "We build games and interactive experiences.",
+      description: "I build games and interactive experiences.",
     },
     {
       id: "3d",
       title: "3D / CGI",
-      description: "We make 3D models, renders and animation.",
+      description: "I make 3D models, renders and animation.",
     },
     {
       id: "design",
       title: "Decks & graphic design",
-      description: "We design presentation decks and graphics.",
+      description: "I design presentation decks and graphics.",
     },
     {
       id: "webapps",
       title: "Web apps / SaaS",
-      description: "We build web apps and SaaS products.",
+      description: "I build web apps and SaaS products.",
     },
   ],
 };
