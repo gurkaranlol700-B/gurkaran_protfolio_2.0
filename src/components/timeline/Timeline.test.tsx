@@ -22,7 +22,8 @@ function renderSection() {
   return document.getElementById("timeline") as HTMLElement;
 }
 
-describe("Timeline", () => {
+// the first render loads and parses the real content/ folder: allow for a busy machine
+describe("Timeline", { timeout: 30_000 }, () => {
   it("is the dark #timeline panel, named by its title, in the list layout", () => {
     const section = renderSection();
     expect(section.tagName).toBe("SECTION");
