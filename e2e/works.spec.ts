@@ -42,6 +42,9 @@ function collectErrors(page: Page): string[] {
 }
 
 async function open(page: Page, route: string, width = 1440, height = 900) {
+  // a returning visitor: the cinematic intro (first visit to /) holds the
+  // scroll for about 6 s and is not what these specs are about
+  await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
   await page.setViewportSize({ width, height });
   const response = await page.goto(route);
   expect(response?.status(), route).toBe(200);
