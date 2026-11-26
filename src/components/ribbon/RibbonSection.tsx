@@ -118,4 +118,4 @@ function RibbonCard({
 }
 
 /** The card's width in each layout (ribbon.module.css). */
-const SIZES = "(min-width: 1280px) 34vw, (min-width: 768px) 46vw, 80vw";
+const SIZES = "(min-width: 1280px) 38vw, (min-width: 768px) 46vw, 80vw";

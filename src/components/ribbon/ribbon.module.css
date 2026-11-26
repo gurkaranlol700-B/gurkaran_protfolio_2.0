@@ -22,8 +22,10 @@
  * transform).
  */
 
+/* The section has no padding of its own: the stage carries it, so the
+ * pinned stage starts at the section's top (where the pin starts). */
 .scene {
-  padding-block: var(--section-pad);
+  padding: 0;
 }
 
 .stage {
@@ -34,6 +36,7 @@
   position: relative;
   display: grid;
   gap: var(--space-10);
+  padding-block: var(--section-pad);
 }
 
 @media (min-width: 768px) {
@@ -257,11 +260,13 @@
   padding: clamp(84px, 11svh, 128px) 0 clamp(20px, 4svh, 48px);
   overflow: clip;
   background-color: var(--bg);
+  /* the panel's rounded top (PanelSlide), which the fill would square off */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 @media (min-width: 1280px) {
   .stage[data-mode="pin"] {
-    --card-w: min(34vw, 640px, calc((100svh - 400px) * 1.6));
+    --card-w: min(38vw, 680px, calc((100svh - 400px) * 1.6));
   }
 }
 
