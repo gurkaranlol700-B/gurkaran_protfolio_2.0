@@ -11,6 +11,7 @@ import {
 import { GridBackdrop, HudMeta, Pill, Tag } from "@/components/hud";
 import { refreshAll, useEngine, type Engine } from "@/components/motion/engine";
 import { coverImage } from "@/components/project/cover";
+import { refreshPriorityFor } from "@/components/shell/scenes";
 import { EASE_OUT } from "@/components/three/easing";
 
 import { DrumFaces } from "./DrumFaces";
@@ -28,7 +29,6 @@ import {
   counterLabel,
   homePinScreens,
   homeStateFor,
-  refreshPriorityFor,
   segmentAt,
   segmentForIndex,
   segmentScroll,

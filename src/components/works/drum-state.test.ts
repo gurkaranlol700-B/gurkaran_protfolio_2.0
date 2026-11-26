@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_SCENES } from "@/components/shell/scenes";
-
 import {
   announcement,
   counterLabel,
@@ -9,7 +7,6 @@ import {
   homeSegments,
   homeStateFor,
   indexFromSearch,
-  refreshPriorityFor,
   searchWithIndex,
   segmentAt,
   segmentForIndex,
@@ -51,18 +48,6 @@ describe("the home pin", () => {
       const y = segmentScroll(0, 700, s, 6);
       expect(segmentAt(y / 700, 6)).toBe(s);
     }
-  });
-
-  it("refresh priority follows the page order, earlier scenes first", () => {
-    const priorities = HOME_SCENES.map((s) => refreshPriorityFor(s.id));
-    expect([...priorities].sort((a, b) => b - a)).toEqual(priorities);
-    expect(refreshPriorityFor("works")).toBeLessThan(
-      refreshPriorityFor("work")
-    );
-    expect(refreshPriorityFor("works")).toBeGreaterThan(
-      refreshPriorityFor("studio")
-    );
-    expect(() => refreshPriorityFor("nope")).toThrow(/not a home scene/);
   });
 });
 

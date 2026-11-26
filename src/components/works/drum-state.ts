@@ -3,8 +3,6 @@
  * scroll segments, the `?i=` query on /work, and what aria-live says.
  */
 
-import { HOME_SCENES } from "@/components/shell/scenes";
-
 import type { DrumState } from "./drum-math";
 
 /* --- home: the pinned ring -> drum ---------------------------------------- */
@@ -58,17 +56,6 @@ export function segmentScroll(
   const segments = homeSegments(cards);
   const s = Math.min(Math.max(segment, 0), segments - 1);
   return start + ((end - start) * (s + 0.5)) / segments;
-}
-
-/**
- * A ScrollTrigger refreshPriority that follows the home scenes' page order:
- * earlier scenes get higher numbers, so they refresh first and their pin
- * spacing is in place before the scenes below measure.
- */
-export function refreshPriorityFor(id: string): number {
-  const index = HOME_SCENES.findIndex((scene) => scene.id === id);
-  if (index < 0) throw new Error(`"${id}" is not a home scene`);
-  return HOME_SCENES.length - index;
 }
 
 /* --- /work: the ?i= query ------------------------------------------------- */

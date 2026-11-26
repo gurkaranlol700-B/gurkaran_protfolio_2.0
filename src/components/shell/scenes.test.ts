@@ -81,6 +81,15 @@ describe("refreshPriorityFor", () => {
     expect(Math.min(...priorities)).toBeGreaterThan(0);
   });
 
+  it("puts the WORKS ring-drum after the selected work and before the studio", () => {
+    expect(refreshPriorityFor("works")).toBeLessThan(
+      refreshPriorityFor("work")
+    );
+    expect(refreshPriorityFor("works")).toBeGreaterThan(
+      refreshPriorityFor("studio")
+    );
+  });
+
   it("rejects a typo", () => {
     expect(() => refreshPriorityFor("abuot")).toThrow(/not a home scene/);
   });
