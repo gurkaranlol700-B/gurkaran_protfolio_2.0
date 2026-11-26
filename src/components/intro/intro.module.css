@@ -1,0 +1,1285 @@
+/*
+ * The trailer intro (Intro.tsx). Every beat is a CSS animation. They start
+ * together when the overlay is displayed: html[data-intro="play"], set by
+ * the inline head script before the first paint. Without that attribute
+ * the overlay is display:none, so nothing runs, loads or shows. The root's
+ * last keyframe hides it (visibility hidden, no pointer events): it
+ * dismisses itself even if JavaScript never arrives.
+ *
+ * Desktop, 6.2 s:
+ *   0.00  boot      frame draws, mono system lines type on, stars, a scan line
+ *   0.12  singularity: coral and paper rings spin up from a point
+ *   0.70  burst     the rings blow past the screen; a paper flash
+ *   0.98  reel      five full-bleed shots, 0.72 s each: open, drift, caption, exit
+ *   4.58  lockup    GURKARAN resolves (glyph scramble), the CODE// sigil,
+ *                   a coral scan line collapses into the coral dot
+ *   5.58  doors     the night splits left/right on the painted hero; the dot
+ *                   flies to the nav logo (JS) or fades (no JS)
+ *   6.20  end
+ * Phones (<768px) trim the shot holds and the lockup: 4.93 s.
+ *
+ * Only opacity, transform (translate/scale/rotate), clip-path and filter
+ * animate, on a fixed overlay: no layout, so no layout shift. A shot first
+ * paints whole, under its shutter, so none becomes the LCP (see .shot).
+ */
+
+/* Registered so the timecode can count (integer custom properties). */
+@property --intro-tc-s {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --intro-tc-f {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.root {
+  /* --- the timeline ---------------------------------------------------- */
+  --t-sing: 120ms;
+  --t-burst: 700ms;
+  --t-reel: 980ms;
+  --shot: 720ms;
+  --exit: 170ms;
+  --lock: 1000ms;
+  --doors: 620ms;
+  --t-lock: calc(var(--t-reel) + 5 * var(--shot));
+  --t-doors: calc(var(--t-lock) + var(--lock));
+  --t-end: calc(var(--t-doors) + var(--doors));
+  /* one scramble glyph */
+  --glyph: 42ms;
+
+  /* --- eases (GSAP names; the site's out/in-out are the tokens) -------- */
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-expo-in-out: cubic-bezier(0.87, 0, 0.13, 1);
+  --ease-power4-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-power4-in: cubic-bezier(0.895, 0.03, 0.685, 0.22);
+  --ease-power3-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --ease-back-out: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* --- layout ---------------------------------------------------------- */
+  /* GURKARAN is ~7.7em wide: 10vw keeps it and the dot inside a phone */
+  --word-size: clamp(34px, 10vw, 160px);
+  --inset: clamp(10px, 1.4vw, 20px);
+  --pad: clamp(14px, 2vw, 28px);
+  --night-a: oklch(12% 0.012 265 / 0.82);
+  --paper-glow: oklch(96.5% 0.004 260 / 0.55);
+  --coral-glow: oklch(68% 0.2 33 / 0.55);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-intro);
+  display: none;
+  overflow: hidden;
+  contain: strict;
+  isolation: isolate;
+  color: var(--fg);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+@media (max-width: 767.98px) {
+  .root {
+    --shot: 500ms;
+    --exit: 140ms;
+    --lock: 850ms;
+    --doors: 600ms;
+    --glyph: 36ms;
+  }
+}
+
+:global(html[data-intro="play"]) .root {
+  display: block;
+  animation: introEnd 1ms linear var(--t-end) forwards;
+}
+
+/* Belt and braces: the head script never plays it in these cases. */
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    display: none !important;
+  }
+}
+
+:global(html[data-qa="freeze"]) .root {
+  display: none !important;
+}
+
+@keyframes introEnd {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Skipped (JS): nothing shows; the bare root stays a moment to catch the
+ * click that follows a press (controller.ts). */
+.root[data-skipped] .stage,
+.root[data-skipped] .skip {
+  visibility: hidden;
+}
+
+/* --- shared keyframes ---------------------------------------------------- */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* --- the doors (the night itself) ---------------------------------------- */
+
+.door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 50%;
+  overflow: hidden;
+  background-color: var(--night);
+}
+
+.doorL {
+  left: 0;
+  animation: doorL var(--doors) var(--ease-expo-in-out) var(--t-doors) both;
+}
+
+.doorR {
+  right: 0;
+  animation: doorR var(--doors) var(--ease-expo-in-out) var(--t-doors) both;
+}
+
+@keyframes doorL {
+  to {
+    translate: -101% 0;
+  }
+}
+
+@keyframes doorR {
+  to {
+    translate: 101% 0;
+  }
+}
+
+/* The inner edges light up as the doors part. */
+.door::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  opacity: 0;
+  pointer-events: none;
+  animation: fadeIn 160ms linear var(--t-doors) both;
+}
+
+.doorL::after {
+  right: 0;
+  border-right: 1px solid oklch(96.5% 0.004 260 / 0.3);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    oklch(96.5% 0.004 260 / 0.08)
+  );
+}
+
+.doorR::after {
+  left: 0;
+  border-left: 1px solid oklch(96.5% 0.004 260 / 0.3);
+  background-image: linear-gradient(
+    270deg,
+    transparent,
+    oklch(96.5% 0.004 260 / 0.08)
+  );
+}
+
+/* Each door holds a full-width pane, offset so the two halves line up. */
+.pane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 200%;
+}
+
+.doorL .pane {
+  left: 0;
+}
+
+.doorR .pane {
+  left: -100%;
+}
+
+/* --- stars ----------------------------------------------------------------- */
+
+.starfield {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    fadeIn 700ms ease-out 40ms both,
+    drift var(--t-end) linear both;
+}
+
+/* the burst kicks the stars outward */
+.stars {
+  position: absolute;
+  inset: 0;
+  animation: warp 520ms var(--ease-expo-out) var(--t-burst) both;
+}
+
+.starGroup {
+  position: absolute;
+  inset: 0;
+}
+
+.starGroup:nth-child(2) {
+  animation: twinkle 1300ms ease-in-out infinite alternate;
+}
+
+.starGroup:nth-child(3) {
+  animation: twinkle 1900ms ease-in-out -700ms infinite alternate;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background-color: var(--paper);
+  translate: -50% -50%;
+}
+
+@keyframes drift {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.08;
+  }
+}
+
+@keyframes warp {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.22;
+  }
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* --- singularity ---------------------------------------------------------- */
+
+.singularity {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: min(26vw, 200px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  animation:
+    singIn 580ms var(--ease-expo-out) var(--t-sing) both,
+    singBurst 420ms var(--ease-power3-in) var(--t-burst) forwards;
+}
+
+.singularity > i {
+  position: absolute;
+  border-radius: 50%;
+}
+
+/* Glows are radial gradients inside the box, not box-shadows: a shadow
+ * outside a scaled layer can be cut off square. */
+.singularity::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image:
+    radial-gradient(circle, var(--paper-glow) 0 9%, transparent 22%),
+    radial-gradient(
+      circle,
+      transparent 26%,
+      var(--coral-glow) 31%,
+      transparent 40%
+    );
+}
+
+.ringOuter {
+  inset: 0;
+  border: 1px dashed oklch(96.5% 0.004 260 / 0.5);
+  animation: spin 1100ms linear both;
+}
+
+.ringCoral {
+  inset: 19%;
+  border: 1.5px solid var(--coral);
+}
+
+.core {
+  inset: 41%;
+  background-color: var(--paper);
+}
+
+@keyframes singIn {
+  from {
+    opacity: 0;
+    scale: 0.04;
+    rotate: -35deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes singBurst {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 12;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 120deg;
+  }
+}
+
+/* The burst flashes into the reel. */
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background-color: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 380ms ease-out calc(var(--t-burst) + 220ms) both;
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* --- the reel ------------------------------------------------------------- */
+
+.reel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+/*
+ * A shot is hidden until its turn, then shows UNCLIPPED under its own night
+ * shutter (::before), and the shutter opens. So the image's first paint is
+ * always the whole screen: Chromium does not count a full-viewport image as
+ * LCP (a shot first painted through a half-open clip used to become it),
+ * and only the live shot is painted (WebKit's software path paid for every
+ * full-screen layer on every frame). The exit clips the shot itself.
+ */
+.shot {
+  --start: calc(var(--t-reel) + var(--i) * var(--shot));
+  --drift: -1.4%;
+
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--night);
+  visibility: hidden;
+  animation:
+    shotOn 1ms linear var(--start) forwards,
+    shotOff 1ms linear calc(var(--start) + var(--shot)) forwards,
+    wipeUp var(--exit) var(--ease-power3-in)
+      calc(var(--start) + var(--shot) - var(--exit)) forwards;
+}
+
+.shot:nth-child(even) {
+  --drift: 1.4%;
+}
+
+/* the last shot closes to a point (the lockup) */
+.shot:nth-child(5) {
+  animation-name: shotOn, shotOff, irisClose;
+}
+
+@keyframes shotOn {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes shotOff {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* The shutter: night over the shot, opened by a growing hole (even-odd). */
+.shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background-color: var(--night);
+  animation: irisOpen 240ms var(--ease-power4-out) var(--start) both;
+}
+
+/* each cut opens its own way */
+.shot:nth-child(2)::before,
+.shot:nth-child(4)::before {
+  animation-name: riseOpen;
+}
+
+.shot:nth-child(3)::before {
+  animation-name: splitOpen;
+}
+
+@keyframes irisOpen {
+  from {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%
+    );
+  }
+  to {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
+  }
+}
+
+@keyframes riseOpen {
+  from {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 100%,
+      100% 100%,
+      100% 100%,
+      0 100%,
+      0 100%
+    );
+  }
+  to {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
+  }
+}
+
+@keyframes splitOpen {
+  from {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 0,
+      50% 0,
+      50% 100%,
+      50% 100%,
+      50% 0
+    );
+  }
+  to {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
+  }
+}
+
+@keyframes wipeUp {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes irisClose {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(50% 50% 50% 50%);
+  }
+}
+
+/* The image: full-bleed, slow push-in and drift through its hold. */
+.shot picture {
+  position: absolute;
+  inset: 0;
+}
+
+.shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  animation: push calc(var(--shot) + 120ms) cubic-bezier(0.33, 1, 0.68, 1)
+    var(--start) both;
+}
+
+@keyframes push {
+  from {
+    scale: 1.16;
+    rotate: 0.8deg;
+    translate: var(--drift) 0;
+  }
+  to {
+    scale: 1.02;
+    rotate: 0deg;
+    translate: 0 0;
+  }
+}
+
+/* Legibility: night pools toward the caption's side and the floor. */
+.shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, oklch(12% 0.012 265 / 0.7), transparent 62%),
+    linear-gradient(0deg, oklch(12% 0.012 265 / 0.72), transparent 52%);
+}
+
+.shot:nth-child(even)::after {
+  background-image:
+    linear-gradient(270deg, oklch(12% 0.012 265 / 0.7), transparent 62%),
+    linear-gradient(0deg, oklch(12% 0.012 265 / 0.72), transparent 52%);
+}
+
+/* --- caption: CODE//NN, the VERB, the line ------------------------------ */
+
+.caption {
+  position: absolute;
+  bottom: clamp(76px, 15vh, 150px);
+  left: clamp(22px, 7vw, 104px);
+  z-index: 2;
+  display: grid;
+  justify-items: start;
+  animation: captionIn 300ms var(--ease-out) calc(var(--start) + 70ms) both;
+}
+
+.shot:nth-child(even) .caption {
+  right: clamp(22px, 7vw, 104px);
+  left: auto;
+  justify-items: end;
+  text-align: right;
+}
+
+@keyframes captionIn {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.tag {
+  margin-bottom: clamp(10px, 1.4vw, 18px);
+  font-size: clamp(11px, 0.9vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
+.slash {
+  color: var(--fg-muted);
+}
+
+/* the reel's one coral: the shot's number */
+.index {
+  color: var(--accent);
+}
+
+.verb {
+  position: relative;
+  display: block;
+  margin-left: -0.05em;
+  font-family: var(--family-display);
+  /* 12vw: a little taller than a line of the hero headline (10.4vw), but one
+   * short word, so its box stays smaller than a headline line's and never
+   * takes the Largest Contentful Paint from it (the e2e LCP test guards it) */
+  font-size: clamp(40px, 12vw, 190px);
+  font-stretch: var(--stretch-display);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: var(--paper);
+  animation: verbIn 420ms var(--ease-expo-out) calc(var(--start) + 50ms) both;
+}
+
+/* an outlined ghost, slipped down-right: depth without colour */
+.verb::after {
+  content: attr(data-verb);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 1px oklch(96.5% 0.004 260 / 0.32);
+  translate: 0.05em 0.06em;
+}
+
+.shot:nth-child(even) .verb {
+  margin-right: -0.02em;
+  margin-left: 0;
+}
+
+@keyframes verbIn {
+  from {
+    clip-path: inset(100% -10% -20% -10%);
+    translate: 0 0.22em;
+  }
+  to {
+    clip-path: inset(-20% -10% -20% -10%);
+    translate: 0 0;
+  }
+}
+
+.line {
+  margin-top: clamp(12px, 1.4vw, 20px);
+  font-size: clamp(11px, 1vw, 14px);
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+
+/* A phone holds each shot for half a second: time to take in a picture and
+ * one word, not a sentence of small mono. The verb carries the beat. */
+@media (max-width: 767.98px) {
+  .line {
+    display: none;
+  }
+}
+
+/* --- lockup --------------------------------------------------------------- */
+
+/* GURKARAN, centred on the screen: the doors' copies sit exactly here too. */
+.lockWord,
+.doorWord {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font-family: var(--family-display);
+  font-size: var(--word-size);
+  font-stretch: var(--stretch-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  font-kerning: none;
+  white-space: nowrap;
+}
+
+.lockWord {
+  z-index: 5;
+  opacity: 0;
+  animation: lockIn 620ms var(--ease-expo-out) var(--t-lock) both;
+}
+
+@keyframes lockIn {
+  from {
+    opacity: 0;
+    scale: 0.8;
+    filter: blur(14px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+}
+
+/* the slow push of the held title; the doors' copies match it */
+.settle {
+  position: relative;
+  animation: settle calc(var(--lock) - 150ms) ease-in-out
+    calc(var(--t-lock) + 150ms) both;
+}
+
+@keyframes settle {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.03;
+  }
+}
+
+.doorWord {
+  opacity: 0;
+  animation: show 1ms linear var(--t-doors) forwards;
+}
+
+.word {
+  display: flex;
+}
+
+/* the lockup's own copy hands over to the doors' as they open */
+.lockWord .word {
+  animation: hide 1ms linear var(--t-doors) forwards;
+}
+
+/* One letter: clipped to its own em-box (padded so no ink is cut). */
+.cell {
+  position: relative;
+  display: block;
+  height: 1em;
+  margin-inline: -0.06em;
+  padding-inline: 0.06em;
+  overflow: hidden;
+}
+
+.final {
+  display: block;
+  color: transparent;
+}
+
+.plain .final {
+  color: var(--paper);
+}
+
+.rise {
+  position: absolute;
+  top: 0;
+  left: 0.06em;
+  animation: rise 440ms var(--ease-expo-out)
+    calc(var(--t-lock) + var(--lock) * 0.08 + var(--j) * 40ms) both;
+}
+
+.stack {
+  display: block;
+  color: var(--paper);
+  white-space: pre;
+  animation: scramble calc(var(--k) * var(--glyph)) steps(var(--k), end)
+    calc(var(--t-lock) + var(--lock) * 0.08 + var(--j) * 40ms) both;
+}
+
+@keyframes rise {
+  from {
+    translate: 0 0.9em;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes scramble {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(var(--k) * -1em);
+  }
+}
+
+/* A coral scan line crosses the word, then collapses into the dot. */
+.scanWrap {
+  position: absolute;
+  top: 0.5em;
+  right: 0;
+  left: 0;
+  height: 2px;
+  transform-origin: right center;
+  animation: scanOut calc(var(--lock) * 0.18) var(--ease-power4-in)
+    calc(var(--t-lock) + var(--lock) * 0.5) both;
+}
+
+.scan {
+  display: block;
+  height: 100%;
+  background-color: var(--accent);
+  box-shadow: 0 0 14px var(--coral-glow);
+  transform-origin: left center;
+  animation: scanIn calc(var(--lock) * 0.34) var(--ease-expo-out)
+    calc(var(--t-lock) + var(--lock) * 0.14) both;
+}
+
+@keyframes scanIn {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes scanOut {
+  to {
+    scale: 0 1;
+  }
+}
+
+/* The coral dot sits on the baseline after the N (Archivo: 0.834em). */
+.dotFlight {
+  --dot-size: 0.15em;
+  --dot-gap: 0;
+
+  position: absolute;
+  top: calc(0.834em - var(--dot-size));
+  left: calc(100% + 0.05em);
+  display: block;
+  width: var(--dot-size);
+  height: var(--dot-size);
+}
+
+/* No JS (or JS too late to fly it): the dot fades as the doors open. */
+.root:not([data-js="on"]) .dotFlight {
+  animation: fadeOut 260ms ease-in var(--t-doors) both;
+}
+
+.dotPop {
+  display: flex;
+  scale: 0;
+  animation: pop calc(var(--lock) * 0.3) var(--ease-back-out)
+    calc(var(--t-lock) + var(--lock) * 0.66) both;
+}
+
+.dotPop .lockDot {
+  display: block;
+  margin: 0;
+  box-shadow: 0 0 0.3em var(--coral-glow);
+}
+
+@keyframes pop {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* The CODE// sigil above the word: the site's index-tag voice. */
+.sigil {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 calc(var(--word-size) * 0.16);
+  font-family: var(--family-mono);
+  font-size: clamp(11px, 1vw, 13px);
+  font-stretch: 100%;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  animation: fadeOut 180ms linear var(--t-doors) forwards;
+}
+
+.sigil .type {
+  --d: calc(var(--t-lock) + 120ms);
+}
+
+.bar {
+  display: block;
+  width: 3px;
+  height: 14px;
+  background-color: var(--paper);
+  /* there is no individual `skew` property; the bar grows with `scale`,
+   * which composes with this transform */
+  transform: skewX(-20deg);
+  transform-origin: 50% 100%;
+  animation: bar 380ms var(--ease-back-out)
+    calc(var(--t-lock) + var(--lock) * 0.2) both;
+}
+
+.barCoral {
+  background-color: var(--accent);
+  animation-delay: calc(var(--t-lock) + var(--lock) * 0.2 + 65ms);
+}
+
+@keyframes bar {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/* --- HUD: frame, corner marks, system lines, timecode --------------------- */
+
+.hud {
+  position: absolute;
+  inset: var(--inset);
+  z-index: 6;
+  pointer-events: none;
+  animation: fadeOut 200ms linear var(--t-doors) forwards;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--rule);
+  animation: frameDraw 620ms var(--ease-out) 40ms both;
+}
+
+@keyframes frameDraw {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--fg-muted);
+  animation: fadeIn 300ms linear 120ms both;
+}
+
+.cTL {
+  top: -1px;
+  left: -1px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.cTR {
+  top: -1px;
+  right: -1px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.cBL {
+  bottom: -1px;
+  left: -1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.cBR {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.tl,
+.tr,
+.bl {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 18px);
+  margin: 0;
+  white-space: nowrap;
+  /* the system lines clear the stage for the lockup */
+  animation: fadeOut 200ms linear calc(var(--t-lock) - 60ms) forwards;
+}
+
+.tl {
+  top: var(--pad);
+  left: var(--pad);
+}
+
+.tr {
+  top: var(--pad);
+  right: var(--pad);
+}
+
+.bl {
+  bottom: var(--pad);
+  left: var(--pad);
+}
+
+.type {
+  display: inline-block;
+  clip-path: inset(0 100% 0 0);
+  animation: type calc(var(--n) * 16ms) steps(var(--n), end) var(--d, 0ms) both;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--fg-muted);
+}
+
+.rule {
+  display: block;
+  width: clamp(28px, 6vw, 96px);
+  height: 1px;
+  background-color: var(--rule);
+  transform-origin: left center;
+  animation: grow 700ms var(--ease-out) 300ms both;
+}
+
+@keyframes grow {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/* Timecode: TC 00:0S:FF, counted by registered integer properties.
+ * Phones have no room for it beside the system line. */
+@media (max-width: 479.98px) {
+  .tr {
+    display: none;
+  }
+}
+
+.tc::after {
+  content: "TC 00:0" counter(intro-s) ":" counter(intro-f, decimal-leading-zero);
+  counter-reset: intro-s var(--intro-tc-s) intro-f var(--intro-tc-f);
+  font-variant-numeric: tabular-nums;
+  animation:
+    tcSeconds 6s steps(6, end) both,
+    tcFrames 1s steps(24, end) infinite;
+}
+
+@keyframes tcSeconds {
+  from {
+    --intro-tc-s: 0;
+  }
+  to {
+    --intro-tc-s: 6;
+  }
+}
+
+@keyframes tcFrames {
+  from {
+    --intro-tc-f: 0;
+  }
+  to {
+    --intro-tc-f: 24;
+  }
+}
+
+/* --- texture: boot scan line, vignette, CRT lines, grain ------------------ */
+
+.sweep {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 7;
+  height: 1px;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--paper) 30%,
+    var(--paper) 70%,
+    transparent
+  );
+  box-shadow: 0 0 16px 2px var(--paper-glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: sweep 900ms var(--ease-in-out) 60ms both;
+}
+
+@keyframes sweep {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 100vh;
+  }
+}
+
+.vignette,
+.scanlines,
+.grain {
+  position: absolute;
+  pointer-events: none;
+  animation: fadeOut 220ms linear var(--t-doors) forwards;
+}
+
+.vignette {
+  inset: 0;
+  z-index: 7;
+  /* a gradient, not an inset box-shadow: a blur that size is costly to repaint */
+  background-image: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    var(--night-a) 100%
+  );
+}
+
+.scanlines {
+  inset: 0;
+  z-index: 8;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    oklch(96.5% 0.004 260 / 0.035) 3px 4px
+  );
+}
+
+/* Film grain: an SVG noise tile, jumped about in steps. */
+.grain {
+  inset: -80px;
+  z-index: 8;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  animation:
+    grain 600ms steps(1, end) infinite,
+    fadeOut 220ms linear var(--t-doors) forwards;
+}
+
+@keyframes grain {
+  0% {
+    translate: 0 0;
+  }
+  17% {
+    translate: -38px 22px;
+  }
+  33% {
+    translate: 26px -40px;
+  }
+  50% {
+    translate: -18px -14px;
+  }
+  67% {
+    translate: 44px 30px;
+  }
+  83% {
+    translate: -30px 46px;
+  }
+}
+
+/* --- SKIP (JavaScript only: without it a skip could not work) ------------- */
+
+/* .root-qualified: it must beat Pill's own position and background */
+.root .skip {
+  position: absolute;
+  right: calc(var(--inset) + var(--pad) - 4px);
+  bottom: calc(var(--inset) + var(--pad) - 6px);
+  z-index: 9;
+  background-color: oklch(12% 0.012 265 / 0.55);
+  opacity: 0;
+  animation:
+    fadeIn 300ms linear 260ms both,
+    fadeOut 180ms linear var(--t-doors) forwards;
+}
+
+.root:not([data-js]) .skip {
+  visibility: hidden;
+}

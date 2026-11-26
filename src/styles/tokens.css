@@ -275,8 +275,9 @@
   --dur-base: 300ms;
   --dur-slow: 600ms;
   --dur-scene: 900ms;
-  /* the 5–6 s trailer intro (Phase 2) */
-  --dur-intro: 5500ms;
+  /* the trailer intro (Phase 2): 6.2 s on desktop, 4.93 s on phones; its
+   * timeline lives in components/intro/intro.module.css */
+  --dur-intro: 6200ms;
 
   /* stacking */
   --z-base: 0;

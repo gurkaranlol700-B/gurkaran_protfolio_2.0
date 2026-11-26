@@ -352,6 +352,9 @@ test.describe("about: the pinned grow (desktop)", () => {
   test("keyboard focus in the hidden content jumps to the full card", async ({
     page,
   }) => {
+    // a returning visitor: on a first visit the trailer intro holds the
+    // scroll lock for six seconds, so the jump to the full card cannot run
+    await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
     await open(page, 1440, 900);
     await waitForPin(page);
     await scrollPin(page, 0);

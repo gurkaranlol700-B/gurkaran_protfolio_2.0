@@ -179,6 +179,9 @@ test.describe("home shell", () => {
     page,
   }) => {
     const errors = collectErrors(page);
+    // a returning visitor: on a first visit the trailer intro covers the page
+    // for six seconds, and a click that skips it is held back from the link
+    await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
     await open(page);
     await waitForEngine(page);
     const primary = page.getByRole("navigation", { name: "Primary" });
