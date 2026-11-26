@@ -220,8 +220,22 @@ async function pinGeometry(page: Page) {
 
 /** Jump (no smoothing) to the middle of segment `s` of the home pin. */
 async function toSegment(page: Page, s: number) {
-  const { top, segment } = await pinGeometry(page);
-  await page.evaluate((y) => window.scrollTo(0, y), top + (s + 0.5) * segment);
+  // Other pins above (About) can still be re-measuring and move this one, so
+  // a single jump may land short: repeat until the page really sits in the
+  // middle of segment s under the section's current position.
+  await expect
+    .poll(async () => {
+      const first = await pinGeometry(page);
+      await page.evaluate(
+        (y) => window.scrollTo(0, y),
+        first.top + (s + 0.5) * first.segment
+      );
+      await page.waitForTimeout(60);
+      const now = await pinGeometry(page);
+      const y = await page.evaluate(() => window.scrollY);
+      return Math.abs(y - (now.top + (s + 0.5) * now.segment)) < 2;
+    })
+    .toBe(true);
 }
 
 async function openHomeStage(page: Page, width = 1440, height = 900) {
@@ -309,7 +323,11 @@ test.describe("home: WORKS '26 ring -> drum", () => {
     // of transform, filter, contain, perspective and will-change (each of
     // them would make the pinned box scroll away with it)
     await toSegment(page, 2);
-    await expect(stage(page)).toHaveAttribute("data-state", "drum");
+    // (the fold is a gsap tween: on a saturated machine gsap's lag smoothing
+    // stretches it far past its 0.55 s)
+    await expect(stage(page)).toHaveAttribute("data-state", "drum", {
+      timeout: 20_000,
+    });
     expect(
       await stage(page).evaluate((el) => getComputedStyle(el).position)
     ).toBe("fixed");
@@ -450,7 +468,7 @@ test.describe("home: WORKS '26 ring -> drum", () => {
     await page.mouse.move(720, 250);
     await page.mouse.down();
     await page.mouse.move(720, 250 + stepPx * 2.2, { steps: 20 });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(600); // held still: release velocity is sampled over the last 100 ms
     await page.mouse.up();
     await expect(status(scene)).toHaveText(
       `Project 3 of 6: ${flagshipList[2].title}`
@@ -868,7 +886,7 @@ test.describe("/work: the archive drum", () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x, y + stepPx * 2.2, { steps: 24 });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(600); // held still: release velocity is sampled over the last 100 ms
     await page.mouse.up();
     await expect.poll(() => indexParam(page)).toBe("3");
     await expect(status(drum)).toHaveText(/^Project 3 of /);
@@ -982,7 +1000,7 @@ test.describe("/work: the archive drum", () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x, y + stepPx * 1.2, { steps: 16 });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(600); // held still: release velocity is sampled over the last 100 ms
     await page.mouse.up();
     await expect.poll(() => indexParam(page)).toBe("2");
     expect(
