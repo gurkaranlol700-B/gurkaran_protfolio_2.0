@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_SCENES } from "@/components/shell/scenes";
-
 import {
   ACTIVE_LINE,
   GHOST_GAP,
@@ -15,7 +13,6 @@ import {
   fitsIn,
   ghostPositions,
   pinLength,
-  refreshPriorityFor,
   scrollForOffset,
   smearAt,
   smearFrame,
@@ -210,25 +207,6 @@ describe("counterLabel", () => {
     expect(counterLabel(0, 5)).toBe("01 / 05");
     expect(counterLabel(4, 5)).toBe("05 / 05");
     expect(counterLabel(11, 12)).toBe("12 / 12");
-  });
-});
-
-describe("refreshPriorityFor", () => {
-  it("follows the home page order: earlier scenes refresh first", () => {
-    const priorities = HOME_SCENES.map((s) => refreshPriorityFor(s.id));
-    for (let i = 1; i < priorities.length; i++) {
-      expect(priorities[i]).toBeLessThan(priorities[i - 1]);
-    }
-    expect(refreshPriorityFor("timeline")).toBeLessThan(
-      refreshPriorityFor("about")
-    );
-    expect(refreshPriorityFor("timeline")).toBeGreaterThan(
-      refreshPriorityFor("work")
-    );
-  });
-
-  it("throws for a scene that is not on the home page", () => {
-    expect(() => refreshPriorityFor("nope")).toThrow(/not a home scene/);
   });
 });
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { refreshAll, useEngine, type Engine } from "@/components/motion/engine";
+import { useEngine, type Engine } from "@/components/motion/engine";
+import { refreshPriorityFor } from "@/components/shell/scenes";
 
 import {
   GHOST_RATE,
@@ -13,7 +14,6 @@ import {
   fitsIn,
   ghostPositions,
   pinLength,
-  refreshPriorityFor,
   scrollForOffset,
   trackDistance,
   trackVelocity,
@@ -35,7 +35,8 @@ import { createVelocitySmear } from "./velocity-smear";
  *
  * No scroll listeners: ScrollTrigger reports the scroll, the velocity and
  * every refresh. Keyboard focus landing on a project that is off to the
- * side brings it into view.
+ * side brings it into view. Touch scrolling is the page's own: nothing here
+ * sets touch-action or listens to touch events.
  */
 
 export type TimelineStageProps = {
@@ -48,13 +49,11 @@ export function TimelineStage({ className, children }: TimelineStageProps) {
   const engine = useEngine();
 
   // The engine is null under reduced motion and ?qa=freeze, so those keep
-  // the list; gsap.matchMedia keeps phones on it too.
+  // the list; the media query keeps phones on it too.
   useEffect(() => {
     const stage = ref.current;
     if (!stage || !engine) return;
-    const media = engine.gsap.matchMedia();
-    media.add(TRACK_QUERY, () => buildTrack(stage, engine));
-    return () => media.revert();
+    return whileTrackable(stage, engine);
   }, [engine]);
 
   return (
@@ -62,6 +61,78 @@ export function TimelineStage({ className, children }: TimelineStageProps) {
       {children}
     </div>
   );
+}
+
+/**
+ * Mount the track while TRACK_QUERY matches and take it down when it stops
+ * (or on teardown). A plain media query listener rather than
+ * gsap.matchMedia: the track's own gsap.context must be the only thing that
+ * reverts it.
+ */
+export function whileTrackable(stage: HTMLElement, engine: Engine): () => void {
+  const query = window.matchMedia(TRACK_QUERY);
+  let unmount: (() => void) | undefined;
+  const sync = () => {
+    if (query.matches && !unmount) {
+      unmount = mountTrack(stage, engine);
+    } else if (!query.matches && unmount) {
+      unmount();
+      unmount = undefined;
+      engine.ScrollTrigger.sort();
+      engine.ScrollTrigger.refresh();
+    }
+  };
+  sync();
+  query.addEventListener("change", sync);
+  return () => {
+    query.removeEventListener("change", sync);
+    unmount?.();
+    unmount = undefined;
+  };
+}
+
+/**
+ * Keep the track while it fits the stage. The fit is checked again after
+ * every ScrollTrigger refresh (a resize, the fonts arriving, the intro
+ * ending), so a shorter window drops back to the list instead of clipping
+ * text, and a taller one pins again. The fit is read from layout (trackFits),
+ * never from the drawn boxes, so a refresh that changes nothing changes
+ * nothing, wherever the scroll is. Returns its teardown.
+ */
+export function mountTrack(stage: HTMLElement, engine: Engine): () => void {
+  const refresh = () => {
+    engine.ScrollTrigger.sort();
+    engine.ScrollTrigger.refresh();
+  };
+  let undo = buildTrack(stage, engine);
+  let busy = false;
+
+  const recheck = () => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (undo) {
+        if (trackFits(stage)) return;
+        undo();
+        undo = undefined;
+        refresh();
+      } else {
+        undo = buildTrack(stage, engine);
+        if (undo) refresh();
+      }
+    } finally {
+      busy = false;
+    }
+  };
+
+  if (undo) refresh();
+  engine.ScrollTrigger.addEventListener("refresh", recheck);
+
+  return () => {
+    engine.ScrollTrigger.removeEventListener("refresh", recheck);
+    undo?.();
+    undo = undefined;
+  };
 }
 
 /** The element's left edge inside `ancestor`, along the offsetParent chain (px). */
@@ -76,12 +147,35 @@ function leftWithin(element: HTMLElement, ancestor: HTMLElement): number {
 }
 
 /**
- * Switch the stage to its track layout and pin it. Runs inside a
- * gsap.matchMedia context, which reverts the timeline, its ScrollTrigger
- * (and pin spacer), the smear's tweens and their inline styles when the
- * query stops matching; the returned function undoes the rest. When the
- * track would not fit the screen's height (a very short window), or has
- * nowhere to travel, the stage keeps the list instead.
+ * Does the track fit the window's free height, and have somewhere to go?
+ * Read from layout at rest: offsetHeight and clientWidth do not include
+ * transforms (the track leans while it moves), so the same window gives the
+ * same answer on every refresh. The window's own padding is the room the HUD
+ * and the pills take.
+ */
+function trackFits(stage: HTMLElement): boolean {
+  const viewport = stage.querySelector<HTMLElement>("[data-timeline-viewport]");
+  const track = stage.querySelector<HTMLElement>("[data-timeline-track]");
+  if (!viewport || !track) return false;
+  const style = getComputedStyle(viewport);
+  const free =
+    viewport.clientHeight -
+    parseFloat(style.paddingTop) -
+    parseFloat(style.paddingBottom);
+  return (
+    fitsIn(track.offsetHeight, free) &&
+    trackDistance(track.offsetWidth, viewport.clientWidth) > 0
+  );
+}
+
+/**
+ * Switch the stage to its track layout and pin it. Everything the motion
+ * creates (the timeline, its ScrollTrigger and pin spacer, the smear's
+ * tweens) belongs to one gsap.context, which the returned function reverts,
+ * clearing every inline style they wrote; it then undoes the rest (the
+ * mode, the ghost words' left, the pills' state). Returns undefined, leaving
+ * the stage as the list, when the track does not fit the window or has
+ * nowhere to travel.
  */
 export function buildTrack(
   stage: HTMLElement,
@@ -103,12 +197,13 @@ export function buildTrack(
   if (slides.length === 0) return undefined;
 
   stage.dataset.mode = "track";
-  const distance = () => trackDistance(track.offsetWidth, viewport.clientWidth);
-  if (!fitsIn(track.offsetHeight, viewport.clientHeight) || distance() <= 0) {
+  if (!trackFits(stage)) {
     delete stage.dataset.mode;
     return undefined;
   }
+  const distance = () => trackDistance(track.offsetWidth, viewport.clientWidth);
 
+  let disposed = false;
   // Measured at every refresh, read on every frame.
   let travel = 0;
   let width = 0;
@@ -129,12 +224,6 @@ export function buildTrack(
   };
   measure();
 
-  const smear = createVelocitySmear(gsap, {
-    skew: track,
-    red: all('[data-smear="red"]'),
-    blue: all('[data-smear="blue"]'),
-  });
-
   let active = -2;
   const setActive = (next: number) => {
     if (next === active) return;
@@ -146,45 +235,62 @@ export function buildTrack(
     if (counter) counter.textContent = counterLabel(next, slides.length);
   };
 
-  const timeline = gsap.timeline({
-    defaults: { ease: "none", duration: 1 },
-    onUpdate: () =>
-      setActive(
-        activeSlideAt(timeline.progress() * travel, starts, width, travel)
-      ),
-    scrollTrigger: {
-      trigger: stage,
-      pin: true,
-      start: "top top",
-      // the stage is 100svh tall: at most 300svh of scrolling
-      end: () => `+=${pinLength(distance(), stage.offsetHeight)}`,
-      scrub: SCRUB,
-      invalidateOnRefresh: true,
-      refreshPriority: refreshPriorityFor("timeline"),
-      onRefresh: measure,
-      onUpdate: (self) =>
-        smear.update(
-          trackVelocity(self.getVelocity(), travel, self.end - self.start)
+  let trigger: { start: number; end: number } | undefined;
+  const context = gsap.context(() => {
+    const smear = createVelocitySmear(gsap, {
+      skew: track,
+      red: all('[data-smear="red"]'),
+      blue: all('[data-smear="blue"]'),
+    });
+
+    const timeline = gsap.timeline({
+      defaults: { ease: "none", duration: 1 },
+      onUpdate: () =>
+        setActive(
+          activeSlideAt(timeline.progress() * travel, starts, width, travel)
         ),
-    },
+      scrollTrigger: {
+        trigger: stage,
+        pin: true,
+        start: "top top",
+        // the stage is 100svh tall: at most 300svh of scrolling
+        end: () => `+=${pinLength(distance(), stage.offsetHeight)}`,
+        scrub: SCRUB,
+        invalidateOnRefresh: true,
+        refreshPriority: refreshPriorityFor("timeline"),
+        onRefresh: measure,
+        onUpdate: (self) => {
+          if (disposed) return;
+          smear.update(
+            trackVelocity(self.getVelocity(), travel, self.end - self.start)
+          );
+        },
+        // leaving the pin either way: nothing is moving, so nothing smears
+        onLeave: () => smear.rest(),
+        onLeaveBack: () => smear.rest(),
+      },
+    });
+    timeline
+      .fromTo(track, { x: 0 }, { x: () => -distance() }, 0)
+      .fromTo(ghost, { x: 0 }, { x: () => -distance() * GHOST_RATE }, 0)
+      .fromTo(progress, { scaleX: 0 }, { scaleX: 1 }, 0);
+    trigger = timeline.scrollTrigger;
   });
-  timeline
-    .fromTo(track, { x: 0 }, { x: () => -distance() }, 0)
-    .fromTo(ghost, { x: 0 }, { x: () => -distance() * GHOST_RATE }, 0)
-    .fromTo(progress, { scaleX: 0 }, { scaleX: 1 }, 0);
 
   /** Scroll the page so the track has travelled `offset` px. */
   const travelTo = (offset: number, immediate: boolean) => {
-    const trigger = timeline.scrollTrigger;
-    if (!trigger) return;
+    if (disposed || !trigger) return;
     lenis.scrollTo(
       scrollForOffset(offset, travel, trigger.start, trigger.end),
-      { immediate }
+      {
+        immediate,
+      }
     );
   };
 
   // A month pill glides to its month (the shell's anchor handling would
   // scroll to the slide's box, which the pin has moved sideways).
+  const focused = new Set<HTMLElement>();
   const onClick = (event: MouseEvent) => {
     if (
       event.defaultPrevented ||
@@ -211,36 +317,47 @@ export function buildTrack(
       "",
       `${pathname}${search}#${slide.id}`
     );
+    if (!slide.hasAttribute("tabindex")) focused.add(slide);
     slide.setAttribute("tabindex", "-1");
     slide.focus({ preventScroll: true });
   };
 
   // Keyboard focus on a project that is off to the side: bring it to the
-  // left edge (after the browser's own focus scroll, a frame later).
+  // left edge, after the browser's own focus scroll (a frame later). The
+  // window clips (overflow: clip) so it cannot be scrolled sideways, but the
+  // reset keeps it true where `clip` is not supported.
   let frame = 0;
   const onFocusIn = (event: FocusEvent) => {
     const target = event.target;
     if (!(target instanceof HTMLElement) || !track.contains(target)) return;
+    viewport.scrollLeft = 0;
+    stage.scrollLeft = 0;
     if (slides.includes(target)) return; // a pill moved focus here
     const box = target.getBoundingClientRect();
     const view = viewport.getBoundingClientRect();
     if (box.left >= view.left && box.right <= view.right) return;
     const offset = startOf(target);
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => travelTo(offset, true));
+    frame = requestAnimationFrame(() => {
+      viewport.scrollLeft = 0;
+      stage.scrollLeft = 0;
+      travelTo(offset, true);
+    });
   };
 
   stage.addEventListener("click", onClick);
   stage.addEventListener("focusin", onFocusIn);
-  refreshAll();
 
   return () => {
+    disposed = true;
     cancelAnimationFrame(frame);
     stage.removeEventListener("click", onClick);
     stage.removeEventListener("focusin", onFocusIn);
+    context.revert();
     delete stage.dataset.mode;
     ghostWords.forEach((word) => word.style.removeProperty("left"));
     pills.forEach((pill) => pill.removeAttribute("aria-current"));
+    focused.forEach((slide) => slide.removeAttribute("tabindex"));
     if (counter) counter.textContent = counterLabel(-1, slides.length);
   };
 }

@@ -8,13 +8,13 @@ import { PanelSlide } from "@/components/shell/PanelSlide";
 import { SceneRail } from "@/components/shell/SceneRail";
 import { SmoothScroll } from "@/components/shell/SmoothScroll";
 import { sceneOf, slidesOver } from "@/components/shell/scenes";
+import { Timeline } from "@/components/timeline/Timeline";
 import { WorksScene } from "@/components/works/WorksScene";
 
 import styles from "./page.module.css";
 
 /** The scenes still to come, as honest placeholders (all land in Phase 4). */
 const PLACEHOLDERS = [
-  { id: "timeline", title: "Where I’ve been", phase: 4 },
   { id: "work", title: "Selected work", phase: 4 },
 ] as const;
 
@@ -32,6 +32,9 @@ export default function Home() {
 
         {/* #about (dark): the growing card, Task 13. */}
         <AboutSection />
+
+        {/* #timeline (dark): where I've been, Task 14. */}
+        <Timeline />
 
         {PLACEHOLDERS.map(({ id, title, phase }) => (
           <PanelSlide

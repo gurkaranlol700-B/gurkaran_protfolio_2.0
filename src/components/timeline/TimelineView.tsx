@@ -57,9 +57,7 @@ export function TimelineView({ data }: { data: TimelineData }) {
         <div className={styles.track} data-timeline-track="">
           <header className={styles.intro} data-timeline-intro="">
             <h2 id="timeline-title" className={styles.title}>
-              <SmearWord className={styles.titleWord}>
-                {"Where I’ve been"}
-              </SmearWord>
+              <SmearWord>{"Where I’ve been"}</SmearWord>
             </h2>
             <p className={styles.lead}>{"What I built, month by month."}</p>
           </header>

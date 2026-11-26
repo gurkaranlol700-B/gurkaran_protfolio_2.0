@@ -12,8 +12,6 @@
  * The pin is at most 300svh (the page's pin budget), however long the track.
  */
 
-import { HOME_SCENES } from "@/components/shell/scenes";
-
 /** Pin only from tablet width up; phones keep the vertical list (section 11). */
 export const TRACK_QUERY = "(min-width: 768px)";
 
@@ -168,17 +166,6 @@ export function ghostPositions(
 export function counterLabel(active: number, total: number): string {
   const pad = (n: number) => String(Math.max(0, n)).padStart(2, "0");
   return `${pad(active + 1)} / ${pad(total)}`;
-}
-
-/**
- * A ScrollTrigger refreshPriority that follows the page order of the home
- * scenes: earlier scenes get higher numbers, so they are refreshed first and
- * their pin spacing is in place before the scenes below measure.
- */
-export function refreshPriorityFor(id: string): number {
-  const index = HOME_SCENES.findIndex((scene) => scene.id === id);
-  if (index < 0) throw new Error(`"${id}" is not a home scene`);
-  return HOME_SCENES.length - index;
 }
 
 /** Does content this tall fit the box it is laid out in (1px of rounding)? */
