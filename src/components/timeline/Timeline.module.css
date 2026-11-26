@@ -124,7 +124,8 @@
 .intro {
   display: grid;
   gap: var(--space-4);
-  margin-bottom: var(--space-12);
+  /* clear of the strip a stuck month header paints above itself */
+  margin-bottom: calc(var(--space-16) + var(--space-2));
 }
 
 .title {
