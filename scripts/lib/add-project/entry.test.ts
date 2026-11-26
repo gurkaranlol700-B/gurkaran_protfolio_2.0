@@ -160,14 +160,15 @@ describe("buildSkeleton", () => {
     expect(countTodos(body)).toBe(4);
   });
 
-  it('says "we" for client work', () => {
+  it('says "I" for client work too', () => {
     const body = buildSkeleton({
       facts: [],
       source: "r",
       kind: "client",
       visibility: "public",
     });
-    expect(body).toContain("## What we built");
+    expect(body).toContain("## What I built");
+    expect(body).not.toContain("we built");
     expect(countTodos(body)).toBe(4);
   });
 

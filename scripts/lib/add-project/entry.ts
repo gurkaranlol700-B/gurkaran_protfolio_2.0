@@ -130,7 +130,7 @@ export function buildSkeleton(s: SkeletonInput): string {
     // kept minimal on purpose: the file is still readable in the repo
     return "Private entry. It is never listed, never linked and never rendered on the site.";
   }
-  const built = s.kind === "client" ? "What we built" : "What I built";
+  const built = "What I built";
   const out: string[] = ["## What it is", ""];
   if (s.paragraph) {
     out.push(
