@@ -45,8 +45,8 @@ export const MAX_TEXTURE_PX = 1280;
 export const CORNER_PX = 16;
 
 /** uVel per card-per-second of offset velocity, and its clamp (UV units). */
-export const VEL_GAIN = 0.006;
-export const VEL_MAX = 0.018;
+export const VEL_GAIN = 0.004;
+export const VEL_MAX = 0.012;
 /** How fast uVel eases toward its target, per second (exponential decay). */
 export const VEL_DAMPING = 9;
 /** Below this, uVel is treated as settled (no more frames are asked for). */
