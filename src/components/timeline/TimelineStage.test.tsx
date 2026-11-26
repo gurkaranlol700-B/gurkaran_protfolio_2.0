@@ -37,10 +37,10 @@ function makeStage() {
           </header>
           <ol>
             <li id="timeline-2026-07" data-timeline-slide="">
-              <a href="/projects/a/">A</a>
+              <a href="#a">A</a>
             </li>
             <li id="timeline-now" data-timeline-slide="">
-              <a href="/projects/b/">B</a>
+              <a href="#b">B</a>
             </li>
           </ol>
         </div>
