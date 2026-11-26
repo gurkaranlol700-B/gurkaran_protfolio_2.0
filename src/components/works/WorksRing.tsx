@@ -232,6 +232,10 @@ function WorksStage({
     let pendingTimer: ReturnType<typeof setTimeout> | undefined;
     let timeline: ReturnType<typeof gsap.timeline> | null = null;
     let dragFrom: number | null = null;
+    /** Set at teardown: nothing the scene scheduled may touch it afterwards. */
+    let disposed = false;
+    /** The latest `go`: an older scroll's completion is stale and ignored. */
+    let goId = 0;
 
     const paint = () => {
       view.render(state);
@@ -239,6 +243,7 @@ function WorksStage({
     };
 
     const show = (next: number, immediate: boolean) => {
+      if (disposed) return;
       segment = next;
       const target = homeStateFor(next);
       const front = target.fold === 1 ? target.rotation : -1;
@@ -284,6 +289,7 @@ function WorksStage({
     };
 
     const onSegment = (next: number) => {
+      if (disposed) return;
       if (pending !== null) {
         if (next !== pending) return;
         pending = null;
@@ -308,21 +314,38 @@ function WorksStage({
 
     const settle = () => {
       clearTimeout(pendingTimer);
+      if (disposed) return;
       pending = null;
       onSegment(segmentAt(trigger.progress, n));
     };
 
     /** Show a segment now and scroll the page to it. */
     const go = (next: number) => {
+      if (disposed) return;
       const to = clamp(next, 0, n);
+      const id = ++goId;
       show(to, false);
       pending = to;
       clearTimeout(pendingTimer);
       pendingTimer = setTimeout(settle, 1500);
+      // Stop the scroll still running from an earlier key first. Lenis drops
+      // a scrollTo whose target equals its own (not yet advanced) target and
+      // leaves the older animation running, so a reversal inside one frame
+      // used to scroll the page to the first key's card while the drum
+      // showed the last one's. Stopping and starting resets Lenis (only
+      // when it is not already stopped, so no other lock is lifted), and the
+      // new target is then compared with where the page really is.
+      if (!lenis.isStopped) {
+        lenis.stop();
+        lenis.start();
+      }
       lenis.scrollTo(segmentScroll(trigger.start, trigger.end, to, n), {
         duration: 0.7,
         easing: EASE_OUT,
-        onComplete: settle,
+        // Lenis calls this at once when the page is already there
+        onComplete: () => {
+          if (id === goId) settle();
+        },
       });
     };
     api.current = { go };
@@ -397,6 +420,8 @@ function WorksStage({
     show(segmentAt(trigger.progress, n), true);
 
     return () => {
+      disposed = true;
+      goId++;
       api.current = null;
       detachDrag();
       stage.removeEventListener("keydown", onKey);
