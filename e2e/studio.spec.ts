@@ -70,7 +70,7 @@ test.describe("studio accordion", () => {
     await expect(buttons.first()).toHaveAttribute("aria-expanded", "true");
     await expect(buttons.nth(1)).toHaveAttribute("aria-expanded", "false");
     // the section is written in the first person singular
-    expect(await studio.textContent()).not.toMatch(/(we|our|ours|us)/i);
+    expect(await studio.textContent()).not.toMatch(/\b(we|our|ours|us)\b/i);
     expect(errors).toEqual([]);
   });
 
