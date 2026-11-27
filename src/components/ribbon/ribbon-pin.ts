@@ -168,6 +168,15 @@ export function buildPin(
   const { gsap } = engine;
   const n = items.length;
 
+  // The row's pictures are lazy: on a phone it is screens down the page, and
+  // eager covers there would queue ahead of the intro's shots on a slow
+  // link. A pinned row loads them all now (section 12), still at low
+  // priority; they go back to lazy with the pin.
+  const lazy = Array.from(
+    track.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')
+  );
+  lazy.forEach((img) => img.setAttribute("loading", "eager"));
+
   // measured in the pin layout (100svh stage, cards at --card-w)
   stage.dataset.mode = "pin";
   const first = measure(parts);
@@ -216,6 +225,7 @@ export function buildPin(
     unsubscribe();
     context.revert();
     clearCards(parts);
+    lazy.forEach((img) => img.setAttribute("loading", "lazy"));
     delete stage.dataset.mode;
     driver.reset();
   };

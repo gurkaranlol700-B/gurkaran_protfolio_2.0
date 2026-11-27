@@ -185,6 +185,14 @@ async function expectStaticRow(page: Page) {
     transforms: Array(N).fill(""),
     perspective: "",
   });
+  // the row's pictures load lazily (the pin made them eager)
+  expect(
+    new Set(
+      await page
+        .locator(`${CARD} img`)
+        .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("loading")))
+    )
+  ).toEqual(new Set(["lazy"]));
   // the track is a native sideways scroller again
   expect(
     await stage
@@ -216,6 +224,26 @@ test.describe("ribbon: the pin (desktop)", () => {
     await expect(page.locator(`${STAGE} p`).first()).toHaveText(
       `${N} projects`
     );
+    // a pinned row loads every picture up front, at low priority
+    expect(
+      await page
+        .locator(`${CARD} img`)
+        .evaluateAll((imgs) =>
+          imgs.map(
+            (img) =>
+              `${img.getAttribute("loading")} ${img.getAttribute("fetchpriority")}`
+          )
+        )
+    ).toEqual(Array(N).fill("eager low"));
+    await expect
+      .poll(() =>
+        page
+          .locator(`${CARD} img`)
+          .evaluateAll((imgs) =>
+            imgs.every((img) => (img as HTMLImageElement).complete)
+          )
+      )
+      .toBe(true);
 
     const caption = page.locator("[data-ribbon-caption]");
     await expect(caption).toHaveAttribute("aria-hidden", "true");

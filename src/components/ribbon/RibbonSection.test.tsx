@@ -57,7 +57,7 @@ describe("RibbonSection", () => {
     });
   });
 
-  it("draws each cover from the 640/960 renditions, eagerly at low priority, decoratively", () => {
+  it("draws each cover from the 640/960 renditions, lazily at low priority (the pin loads them), decoratively", () => {
     renderSection();
     const imgs = Array.from(
       document.querySelectorAll<HTMLImageElement>("#work img")
@@ -65,7 +65,7 @@ describe("RibbonSection", () => {
     expect(imgs).toHaveLength(8);
     for (const img of imgs) {
       expect(img).toHaveAttribute("alt", "");
-      expect(img).toHaveAttribute("loading", "eager");
+      expect(img).toHaveAttribute("loading", "lazy");
       expect(img.getAttribute("fetchpriority")).toBe("low");
       expect(img.getAttribute("srcset")).toMatch(
         /-640\.webp 640w, .*-960\.webp 960w$/

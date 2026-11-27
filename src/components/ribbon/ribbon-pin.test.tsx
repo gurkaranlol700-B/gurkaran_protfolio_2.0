@@ -39,7 +39,7 @@ function makeStage(n = N) {
               {/* in-page hrefs: jsdom cannot navigate to another document */}
               <a href={`#p${i}`} data-ribbon-card="" data-index={i}>
                 <picture>
-                  <img alt="" />
+                  <img alt="" loading="lazy" />
                 </picture>
                 {`card ${i}`}
               </a>
@@ -250,6 +250,19 @@ describe("buildPin", () => {
     (st.onRefresh as (s: { isActive: boolean }) => void)({ isActive: true });
     expect(driver.pinned).toBe(true);
     undo();
+  });
+
+  it("loads every picture now (the row's are lazy), and makes them lazy again after", () => {
+    const { parts } = makeStage();
+    const loading = () =>
+      parts.cards.map((card) =>
+        card.querySelector("img")!.getAttribute("loading")
+      );
+    expect(loading()).toEqual(Array(N).fill("lazy"));
+    const undo = buildPin(parts, fakeEngine().engine, new RibbonDriver());
+    expect(loading()).toEqual(Array(N).fill("eager"));
+    undo();
+    expect(loading()).toEqual(Array(N).fill("lazy"));
   });
 
   it("reverts cleanly: the context, every inline style, every attribute", () => {

@@ -16,8 +16,10 @@ import styles from "./ribbon.module.css";
  * load, the WebGL ribbon.
  *
  * Pictures: the 640 and 960 renditions only (the cards are never wider
- * than ~640 CSS px), loaded eagerly at low priority, as a pinned row's
- * images are (master plan section 12). The 960 is also the texture size.
+ * than ~640 CSS px), at low priority. The static row loads them lazily (on
+ * a phone it is screens down the page); the pin switches them to eager
+ * the moment it mounts, as a pinned row's images are (master plan section
+ * 12). The 960 is also the texture size.
  */
 export function RibbonSection() {
   const items = ribbonItems(getFeatured());
@@ -96,7 +98,7 @@ function RibbonCard({
               height={cover.h}
               alt=""
               decoding="async"
-              loading="eager"
+              loading="lazy"
               fetchPriority="low"
               draggable={false}
             />
