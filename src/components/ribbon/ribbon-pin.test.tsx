@@ -307,7 +307,7 @@ describe("mountPin", () => {
 });
 
 describe("whilePinnable", () => {
-  it("pins from 768px only, and unpins (and refreshes) below it", () => {
+  it("pins only while PIN_QUERY (768 x 600px) matches, and unpins (and refreshes) when it stops", () => {
     const { stage, parts } = makeStage();
     const fake = fakeEngine();
     const driver = new RibbonDriver();

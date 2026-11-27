@@ -107,7 +107,7 @@ describe("RibbonStage", () => {
     expect(stage.querySelector("[data-ribbon-caption]")).toBeNull();
   });
 
-  it("pins from 768px: one shared caption under the centre card, following the scrub", () => {
+  it("pins from 768 x 600px: one shared caption under the centre card, following the scrub", () => {
     const { fake, scrubTo } = fakeEngine();
     engine = fake;
     media.setMatches(PIN_QUERY, true);
@@ -129,7 +129,7 @@ describe("RibbonStage", () => {
     expect(stage.querySelector("canvas")).toBeNull();
   });
 
-  it("drops back to the static row below 768px", () => {
+  it("drops back to the static row under 768 x 600px", () => {
     const { fake } = fakeEngine();
     engine = fake;
     media.setMatches(PIN_QUERY, true);

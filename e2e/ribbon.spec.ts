@@ -812,11 +812,11 @@ test.describe("screenshots (qa/phase-4/task-15)", () => {
       await open(page, width, height);
       await waitForPin(page);
       for (const [n, share, name] of [
-        [1, -0.5, "before"],
+        [1, -0.3, "before"],
         [2, 0, "pin-start"],
         [3, 0.5, "pin-middle"],
         [4, 1, "pin-end"],
-        [5, 1.35, "after"],
+        [5, 1.2, "after"],
       ] as const) {
         await scrollPin(page, share);
         if (share >= 0 && share <= 1) {
