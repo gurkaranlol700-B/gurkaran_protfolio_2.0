@@ -416,7 +416,7 @@ test.describe("about: the pinned grow (desktop)", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expect(page.locator("#about .pin-spacer")).toHaveCount(0);
     await expectReverted(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -425,7 +425,7 @@ test.describe("about: the pinned grow (desktop)", () => {
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expect(page.locator("#about .pin-spacer")).toHaveCount(0);
     await expectReverted(page);
   });
 
@@ -440,13 +440,13 @@ test.describe("about: the pinned grow (desktop)", () => {
     // and nothing the pin animated keeps an inline style
     await page.setViewportSize({ width: 1440, height: 480 });
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expect(page.locator("#about .pin-spacer")).toHaveCount(0);
     await expectReverted(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.locator(STAGE)).toHaveAttribute("data-mode", "pin");
-    // About's own spacer: WORKS '26 pins further down the same page
-    await expect(page.locator(`.pin-spacer:has(${STAGE})`)).toHaveCount(1);
+    // About's own spacer: other scenes pin further down the same page
+    await expect(page.locator("#about .pin-spacer")).toHaveCount(1);
   });
 
   for (const [width, height] of [
@@ -594,7 +594,7 @@ test.describe("about: phones", () => {
       document.documentElement.classList.contains("lenis")
     );
     await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expect(page.locator("#about .pin-spacer")).toHaveCount(0);
 
     // below the fold, the lines wait
     const pending = await page.locator('[data-reveal="pending"]').count();
@@ -634,7 +634,7 @@ for (const [label, url, reduce] of [
       await page.waitForTimeout(1200); // past the engine's load window
       await expect(page.locator("html")).not.toHaveClass(/lenis/);
       await expect(page.locator(STAGE)).not.toHaveAttribute("data-mode");
-      await expect(page.locator(".pin-spacer")).toHaveCount(0);
+      await expect(page.locator("#about .pin-spacer")).toHaveCount(0);
       await expect(page.locator("[data-reveal]")).toHaveCount(0);
 
       await page.locator("#about").scrollIntoViewIfNeeded();

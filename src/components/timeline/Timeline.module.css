@@ -1,0 +1,518 @@
+/*
+ * Scene 3, Where I've been. Two layouts:
+ *
+ *   list (the default)   phones, reduced motion, ?qa=freeze, no JavaScript,
+ *                        or a window too short to pin: the title, then one
+ *                        block per month, each under a sticky month header.
+ *                        Nothing between the page and a sticky header may
+ *                        clip (no overflow, no contain, no transform).
+ *   track                .stage[data-mode="track"], set by TimelineStage
+ *                        from 768px when the engine runs: a 100svh stage,
+ *                        pinned, with the months laid out in one row that
+ *                        the scrub moves sideways (timeline-math.ts).
+ *
+ * The stage is the pinned element: no transform, filter or contain on it or
+ * on anything above it. GSAP writes the track's, the ghost's and the
+ * progress fill's transforms and the smear copies' opacity inline; the CSS
+ * here is each one's resting state. Nothing GSAP animates may carry a CSS
+ * translate, rotate or scale (its revert would leave an inline transform),
+ * so everything is positioned with left / top / margins and flex.
+ */
+
+.stage {
+  /* the scene rail's width (40px) and a 16px gap: what the content keeps clear of */
+  --rail-clear: 0px;
+  /* under the floating nav (24px + 44px) and one step more */
+  --hud-top: calc(var(--space-6) + 44px + var(--space-6));
+  /* the month pills' row, from the stage's bottom edge */
+  --pills-bottom: var(--space-10);
+  /* rows of projects in a month's grid, on tall windows; fewer on short ones */
+  --rows: 3;
+  --item-w: clamp(240px, 22vw, 340px);
+  --slide-gap: clamp(48px, 7vw, 112px);
+
+  position: relative;
+  padding: var(--section-pad) var(--gutter);
+  padding-right: calc(var(--gutter) + var(--rail-clear));
+}
+
+@media (min-width: 768px) {
+  .stage {
+    --rail-clear: 56px;
+  }
+}
+
+/* shorter windows: two rows of projects, and a tighter HUD and pills row */
+@media (min-width: 768px) and (max-height: 880px) {
+  .stage {
+    --rows: 2;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 760px) {
+  .stage {
+    --hud-top: calc(var(--space-6) + 44px + var(--space-3));
+    --pills-bottom: var(--space-8);
+  }
+}
+
+/* --- HUD: the months covered, the counter and the progress hairline -------- */
+
+.hud {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.kicker,
+.counter {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.hud .kicker {
+  color: var(--fg-muted);
+}
+
+.counter,
+.progress {
+  display: none;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  height: 1px;
+  background-color: var(--rule);
+}
+
+.progressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--fg);
+  transform-origin: left center;
+}
+
+/* --- the window and the track ---------------------------------------------- */
+
+.viewport {
+  position: relative;
+}
+
+/* the giant month words behind the track: only in the track layout */
+.ghost {
+  display: none;
+}
+
+.track {
+  position: relative;
+}
+
+/* --- the title ------------------------------------------------------------- */
+
+.intro {
+  display: grid;
+  gap: var(--space-4);
+  /* clear of the strip a stuck month header paints above itself */
+  margin-bottom: calc(var(--space-16) + var(--space-2));
+}
+
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.lead {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+/* --- the smear: the word and its two aria-hidden colour copies --------------
+ * At rest the copies are transparent and exactly under the word. The motion
+ * moves them apart by transform and fades them in by opacity. They paint
+ * behind the word (z-index -1 inside the host's own stacking context).
+ */
+
+.smearHost {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+}
+
+.copy {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.red {
+  color: var(--coral);
+}
+
+.blue {
+  color: oklch(66% 0.14 250);
+}
+
+/* --- the months: a vertical list with sticky headers ------------------------ */
+
+.months {
+  display: grid;
+  /* taller than the strip under the nav that a stuck header covers (below) */
+  gap: calc(var(--space-16) + var(--space-2));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slide {
+  display: block;
+  scroll-margin-top: var(--space-16);
+}
+
+.slide:focus {
+  outline: none;
+}
+
+/* Stuck just under the floating nav (24px + 44px), on the scene's colour. */
+.slideHead {
+  position: sticky;
+  top: calc(var(--space-6) + 44px);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background-color: var(--bg);
+}
+
+/*
+ * Stuck, the header also paints the strip above it, where the floating nav
+ * sits, so the list does not run behind the nav's words. Unstuck, that strip
+ * is the empty gap between two months.
+ */
+.slideHead::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(var(--space-6) + 44px);
+  background-color: var(--bg);
+}
+
+.month {
+  margin: 0;
+  font-family: var(--family-display);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-section);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.month {
+  font-size: clamp(32px, 7vw, 72px);
+  overflow-wrap: break-word;
+}
+
+.word {
+  display: inline-block;
+}
+
+.slideHead .meta {
+  color: var(--fg-muted);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-6) var(--space-8);
+  margin: 0;
+  padding: var(--space-6) 0 var(--space-4);
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.status {
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  line-height: var(--leading-hud);
+  text-transform: uppercase;
+}
+
+.itemLink {
+  color: var(--fg);
+  font-size: clamp(18px, 1.4vw, 24px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+/* the whole item is the link's hit area */
+.itemLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  .itemLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.summary {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.more {
+  padding-top: var(--space-3);
+}
+
+.empty {
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+/* the month pills are the track layout's navigation */
+.pills {
+  display: none;
+}
+
+.pillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pills .pill {
+  color: var(--fg-muted);
+}
+
+/* the current month: the quiet pill turns solid, with the one coral dot */
+.pills .pill[aria-current="true"] {
+  border-color: var(--fg);
+  background-color: var(--fg);
+  color: var(--bg);
+  padding-left: 8px;
+}
+
+.pills .pill[aria-current="true"]::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+/* ===========================================================================
+ * The track layout
+ * ======================================================================== */
+
+.stage[data-mode="track"] {
+  height: 100svh;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.stage[data-mode="track"] .hud {
+  position: absolute;
+  top: var(--hud-top);
+  left: var(--gutter);
+  right: calc(var(--gutter) + var(--rail-clear));
+  z-index: 2;
+  margin: 0;
+}
+
+.stage[data-mode="track"] .counter {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage[data-mode="track"] .progress {
+  display: block;
+}
+
+/* The window: everything between the HUD's hairline and the pills' row. */
+.stage[data-mode="track"] .viewport {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  /* clip, where supported: a clipped box cannot be scrolled, even by focus */
+  overflow: clip;
+  /* months leave into the right gutter as a short fade, never under the scene rail */
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - var(--gutter) - var(--rail-clear)),
+    transparent calc(100% - var(--gutter) - var(--rail-clear) + 24px)
+  );
+  padding-top: calc(var(--hud-top) + 24px + var(--space-4));
+  padding-bottom: calc(var(--pills-bottom) + 24px + var(--space-4));
+}
+
+.stage[data-mode="track"] .ghost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stage[data-mode="track"] .ghostWord {
+  position: absolute;
+  bottom: var(--pills-bottom);
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--fg) 7%, transparent);
+  font-family: var(--family-display);
+  font-size: clamp(140px, 30svh, 380px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 0.8;
+}
+
+.stage[data-mode="track"] .track {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--slide-gap);
+  width: max-content;
+  padding-left: var(--gutter);
+  padding-right: calc(var(--gutter) + var(--rail-clear));
+}
+
+.stage[data-mode="track"] .intro {
+  flex: none;
+  width: min(36vw, 560px);
+  margin: 0;
+}
+
+.stage[data-mode="track"] .months {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--slide-gap);
+}
+
+.stage[data-mode="track"] .slide {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: var(--space-4);
+  border-top: 0;
+  border-left: 1px solid var(--rule);
+  padding-left: var(--space-8);
+  scroll-margin-top: 0;
+}
+
+.stage[data-mode="track"] .slideHead {
+  position: static;
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  border-top: 0;
+  border-bottom: 0;
+  background-color: transparent;
+}
+
+.stage[data-mode="track"] .slideHead::before {
+  display: none;
+}
+
+.stage[data-mode="track"] .month {
+  font-size: clamp(64px, min(9vw, 13svh), 170px);
+  letter-spacing: var(--tracking-display);
+}
+
+/* A month's projects run down the rows, then across: wider for more work. */
+.stage[data-mode="track"] .items {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: var(--item-w);
+  grid-template-rows: repeat(var(--rows), auto);
+  gap: var(--space-5) var(--space-8);
+  padding: 0;
+}
+
+/* The pills sit bottom-left, above the next panel's 24px overlap. */
+.stage[data-mode="track"] .pills {
+  position: absolute;
+  left: var(--gutter);
+  right: calc(var(--gutter) + var(--rail-clear));
+  bottom: var(--pills-bottom);
+  z-index: 2;
+  display: block;
+}
+
+@media (forced-colors: active) {
+  .copy,
+  .ghost {
+    display: none;
+  }
+
+  .pills .pill[aria-current="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
