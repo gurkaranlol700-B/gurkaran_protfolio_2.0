@@ -305,6 +305,10 @@ gpu.describe("project pages: live 3D", () => {
   });
 });
 
+/** Scroll an element to the middle of the viewport (clear of the sticky nav). */
+const centre = (el: Locator) =>
+  el.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
 gpu.describe("visual QA frames (QA_SHOTS=1)", () => {
   gpu.describe.configure({ timeout: 180_000 });
   gpu.skip(
@@ -327,7 +331,7 @@ gpu.describe("visual QA frames (QA_SHOTS=1)", () => {
           await page.emulateMedia({ reducedMotion: "reduce" });
           await page.goto(route(slug));
           const section = sectionOf(page, slug);
-          await section.scrollIntoViewIfNeeded();
+          await centre(section);
           const poster = stageOf(page).locator("img");
           await expect
             .poll(() =>
@@ -344,7 +348,7 @@ gpu.describe("visual QA frames (QA_SHOTS=1)", () => {
           await page.goto(route(slug));
           await page.mouse.move(width / 2, height / 2);
           await page.mouse.wheel(0, 40);
-          await section.scrollIntoViewIfNeeded();
+          await centre(section);
           const stage = stageOf(page);
           await waitReady(stage);
           await page.waitForTimeout(1_200);
