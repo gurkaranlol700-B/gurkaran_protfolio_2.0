@@ -194,11 +194,9 @@ async function expectStaticRow(page: Page) {
   await expect(page.locator(CARD).first().locator("span").last()).toBeVisible();
 }
 
-/** Each card's own caption text, as the shared caption shows it. */
+/** Each card's own caption text (whitespace folded), as the shared caption shows it. */
 const captionOf = (card: Locator) =>
-  card.evaluate((el) =>
-    (el.textContent ?? "").replace(/\s+/g, " ").replace(/\s·\s/g, " · ").trim()
-  );
+  card.evaluate((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim());
 
 test.describe("ribbon: the pin (desktop)", () => {
   test("pins for 200svh; the scrub runs the offset 0 → 7 and the centre card and caption follow", async ({
