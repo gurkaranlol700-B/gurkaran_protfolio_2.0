@@ -43,6 +43,7 @@ const RibbonCanvas = dynamic(() => import("./RibbonCanvas"), { ssr: false });
  *                            screen) | "paused" (off it): the canvas's loop
  *   stage[data-active]       the centre card's index (0-based)
  *   stage[data-offset]       the scrubbed offset; [data-frames] frames drawn
+ *                            and [data-shift] the last frame's RGB shift
  *
  * Gates (the kit's): the canvas mounts once the pin is on, WebGL exists,
  * the mount gate is open (after-load idle on desktop, a first interaction on
@@ -132,13 +133,14 @@ export function RibbonStage({
     () => 0
   );
 
-  // Frames drawn and the scrubbed offset, mirrored for tests and QA
-  // without a re-render per frame.
+  // Frames drawn, their RGB shift and the scrubbed offset, mirrored for
+  // tests and QA without a re-render per frame.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    driver.observeFrames((frames) => {
+    driver.observeFrames((frames, shift) => {
       stage.dataset.frames = String(frames);
+      stage.dataset.shift = shift.toFixed(4);
     });
     const unsubscribe = driver.subscribe(() => {
       stage.dataset.offset = driver.offset.toFixed(2);
@@ -147,6 +149,7 @@ export function RibbonStage({
       driver.observeFrames(null);
       unsubscribe();
       delete stage.dataset.frames;
+      delete stage.dataset.shift;
       delete stage.dataset.offset;
     };
   }, [driver, stageRef]);

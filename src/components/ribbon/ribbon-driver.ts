@@ -10,15 +10,18 @@ import type { RibbonLayout } from "./ribbon-math";
  *   pinned    the pin is active (the canvas draws every frame only then)
  *   layout    the measured band and card sizes (null until measured)
  *   frames    frames the WebGL scene has drawn (for tests and QA)
+ *   shift     the RGB shift (uVel, UV units) of the last frame drawn
  */
 export class RibbonDriver {
   offset = 0;
   pinned = false;
   layout: RibbonLayout | null = null;
   frames = 0;
+  shift = 0;
 
   private listeners = new Set<() => void>();
-  private frameListener: ((frames: number) => void) | null = null;
+  private frameListener: ((frames: number, shift: number) => void) | null =
+    null;
   private wake: (() => void) | null = null;
 
   /** Listen to offset, pin and layout changes. Returns the unsubscribe. */
@@ -60,16 +63,22 @@ export class RibbonDriver {
     };
   }
 
-  /** One frame drawn by the WebGL scene. */
-  frameDrawn(): void {
+  /** One frame drawn by the WebGL scene, with the RGB shift it drew. */
+  frameDrawn(shift = 0): void {
     this.frames += 1;
-    this.frameListener?.(this.frames);
+    this.shift = shift;
+    this.frameListener?.(this.frames, shift);
   }
 
-  /** Mirror the frame count somewhere (the stage's data-frames); null stops. */
-  observeFrames(listener: ((frames: number) => void) | null): void {
+  /**
+   * Mirror the frame count and the shift somewhere (the stage's data-frames
+   * and data-shift); null stops.
+   */
+  observeFrames(
+    listener: ((frames: number, shift: number) => void) | null
+  ): void {
     this.frameListener = listener;
-    listener?.(this.frames);
+    listener?.(this.frames, this.shift);
   }
 
   /** Back to the start: the pin is gone. Listeners and the waker stay. */

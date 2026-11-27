@@ -196,4 +196,19 @@ describe("RibbonDriver", () => {
     driver.reset();
     expect(driver).toMatchObject({ offset: 0, pinned: false, layout: null });
   });
+
+  it("hands the observer each frame's RGB shift, and the last one on attach", () => {
+    const driver = new RibbonDriver();
+    const seen: [number, number][] = [];
+    driver.frameDrawn(0.012);
+    driver.observeFrames((n, shift) => seen.push([n, shift]));
+    driver.frameDrawn(-0.004);
+    driver.frameDrawn();
+    expect(seen).toEqual([
+      [1, 0.012],
+      [2, -0.004],
+      [3, 0],
+    ]);
+    expect(driver.shift).toBe(0);
+  });
 });

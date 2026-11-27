@@ -219,7 +219,7 @@ export function RibbonScene({
       motion.current,
       delta
     );
-    driver.frameDrawn();
+    driver.frameDrawn(motion.current.vel);
     const drawn =
       materials !== null &&
       meshes.current.length === materials.length &&
