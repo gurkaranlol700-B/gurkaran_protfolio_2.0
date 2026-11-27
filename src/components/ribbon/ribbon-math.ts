@@ -3,7 +3,8 @@
  * so the maths can be tested. Master plan section 7 ("Ribbon" row), section
  * 11 (responsive) and section 12 ("Ribbon WebGL"):
  *
- *   pin       200svh from 768px, scrub 0.8; the offset runs 0 -> N-1
+ *   pin       200svh from 768px wide (and 600px tall), scrub 0.8; the
+ *             offset runs 0 -> N-1
  *   bend      a cylinder wrap on world x: a = wx / R, x = R sin a,
  *             z = R (cos a - 1); about 48 width segments (24 on a tablet)
  *   RGB       three texture samples, offset by a clamped uVel that follows
@@ -17,8 +18,16 @@
  * load) share one projection, and a card's link sits where it is drawn.
  */
 
-/** The pin, the WebGL and the DOM ribbon run from tablet width up (section 11). */
-export const PIN_QUERY = "(min-width: 768px)";
+/**
+ * The pin, the WebGL and the DOM ribbon run from tablet width up (section
+ * 11), in a window tall enough for a readable card under the heading and
+ * over the caption (the card's height is what 100svh leaves): from 600px a
+ * card is at least 320 x 200. A shorter window (a phone on its side, a
+ * squat browser) keeps the static row, the phones' layout.
+ */
+export const PIN_MIN_WIDTH_PX = 768;
+export const PIN_MIN_HEIGHT_PX = 600;
+export const PIN_QUERY = `(min-width: ${PIN_MIN_WIDTH_PX}px) and (min-height: ${PIN_MIN_HEIGHT_PX}px)`;
 
 /** The pin's length as a multiple of the stage's height (100svh): 200svh. */
 export const PIN_LENGTH = 2;

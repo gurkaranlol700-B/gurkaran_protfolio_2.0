@@ -32,9 +32,10 @@ const RibbonCanvas = dynamic(() => import("./RibbonCanvas"), { ssr: false });
  * phones, reduced motion, ?qa=freeze and no-JS visitors see); this only
  * enhances it, through data attributes the CSS reads:
  *
- *   stage[data-mode="pin"]   from 768px with the engine (ribbon-pin.ts):
- *                            the 100svh pinned panel, the DOM cards on the
- *                            cylinder, the shared caption
+ *   stage[data-mode="pin"]   from 768px wide and 600px tall, with the
+ *                            engine (ribbon-pin.ts): the 100svh pinned
+ *                            panel, the DOM cards on the cylinder, the
+ *                            shared caption
  *   stage[data-gl]           "idle" | "loading" | "ready" | "lost" |
  *                            "error": the WebGL ribbon's state; at "ready"
  *                            the DOM cards' pictures fade out over it
@@ -47,7 +48,7 @@ const RibbonCanvas = dynamic(() => import("./RibbonCanvas"), { ssr: false });
  * the mount gate is open (after-load idle on desktop, a first interaction on
  * touch) and the stage has come within one viewport of the screen. It
  * draws only while the band is on screen. It unmounts (disposing every GPU
- * resource) when the pin goes: below 768px, or motion switched off.
+ * resource) when the pin goes: under 768 x 600px, or motion switched off.
  */
 
 export type RibbonStageProps = {
@@ -111,8 +112,9 @@ export function RibbonStage({
   const [pinMode, setPinMode] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
 
-  // Tablet and desktop with the engine: the pin. The engine is null under
-  // reduced motion and ?qa=freeze, so those keep the static row.
+  // Tablet and desktop (not a phone on its side) with the engine: the pin.
+  // The engine is null under reduced motion and ?qa=freeze, so those keep
+  // the static row.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || !engine || n === 0) return;

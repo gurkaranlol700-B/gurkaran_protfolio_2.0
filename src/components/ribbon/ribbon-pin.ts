@@ -21,9 +21,10 @@ import {
 /*
  * The pinned ribbon, without React: the pin and its scrub (GSAP, through the
  * one motion engine), the DOM cards placed on the cylinder, and the input
- * (scroll, drag, focus, click, arrow keys). RibbonStage mounts it from 768px
- * while the engine runs; everything it does is undone by the teardown it
- * returns: the pin spacer, every inline style it wrote (each item's
+ * (scroll, drag, focus, click, arrow keys). RibbonStage mounts it while
+ * PIN_QUERY matches (768px wide, 600px tall) and the engine runs;
+ * everything it does is undone by the teardown it returns: the pin
+ * spacer, every inline style it wrote (each item's
  * transform, the track's perspective) and every attribute.
  *
  * The parts are found by data attributes, so the markup stays server-only:

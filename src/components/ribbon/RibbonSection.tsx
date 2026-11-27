@@ -11,8 +11,9 @@ import styles from "./ribbon.module.css";
  * Scene 4, Selected work (#work, light): the featured projects on a bent
  * ribbon. The server renders the baseline, a CSS scroll-snap row of real
  * links (what phones, reduced motion, ?qa=freeze and no-JS visitors see:
- * every card with its own caption). RibbonStage enhances it from 768px with
- * the pin, the DOM ribbon and, once its textures load, the WebGL ribbon.
+ * every card with its own caption). RibbonStage enhances it from 768px wide
+ * (and 600px tall) with the pin, the DOM ribbon and, once its textures
+ * load, the WebGL ribbon.
  *
  * Pictures: the 640 and 960 renditions only (the cards are never wider
  * than ~640 CSS px), loaded eagerly at low priority, as a pinned row's

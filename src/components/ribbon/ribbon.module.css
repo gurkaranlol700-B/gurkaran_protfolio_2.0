@@ -1,15 +1,17 @@
 /*
  * Scene 4, Selected work. Two layouts:
  *
- *   static (the default)  phones, reduced motion, ?qa=freeze, no JavaScript:
- *                         the heading, then a CSS scroll-snap row of cards,
- *                         each with its own caption. On phones (motion
- *                         allowed) each card turns rotateY +-18deg as it
- *                         crosses the row: a CSS scroll-driven animation.
+ *   static (the default)  phones (and windows under 600px tall), reduced
+ *                         motion, ?qa=freeze, no JavaScript: the heading,
+ *                         then a CSS scroll-snap row of cards, each with
+ *                         its own caption. On phones (motion allowed) each
+ *                         card turns rotateY +-18deg as it crosses the
+ *                         row: a CSS scroll-driven animation.
  *   pin                   .stage[data-mode="pin"], set by RibbonStage from
- *                         768px when the engine runs: a 100svh panel; the
- *                         cards sit on a cylinder (an inline transform on
- *                         each item, under the track's perspective), one
+ *                         768px wide and 600px tall when the engine runs:
+ *                         a 100svh panel; the cards sit on a cylinder (an
+ *                         inline transform on each item, under the
+ *                         track's perspective), one
  *                         shared caption under the centre card. Once the
  *                         textures are on the GPU ([data-gl="ready"]) the
  *                         WebGL canvas draws the cards and the DOM cards
@@ -213,8 +215,11 @@
 
 /* Phones: each card turns as it crosses the row (rotateY +18deg entering
  * from the right, 0 in the middle, -18deg leaving on the left), driven by
- * the row's own scroll. CSS only; off under reduced motion and ?qa=freeze. */
-@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+ * the row's own scroll. CSS only; off under reduced motion and ?qa=freeze.
+ * A phone on its side (under 600px tall) keeps the row too, so it turns as
+ * well: exactly where the pin (PIN_QUERY) does not run. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference),
+  (max-height: 599.98px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .media {
       animation: ribbon-turn linear both;

@@ -44,8 +44,8 @@ const desktop = (): RibbonLayout =>
   layoutFor({ cardW: 490, cardH: 306.25, bandW: 1440, bandH: 354 });
 
 describe("the brief's numbers", () => {
-  it("pins 200svh from 768px with a 0.8s scrub", () => {
-    expect(PIN_QUERY).toBe("(min-width: 768px)");
+  it("pins 200svh from 768px wide and 600px tall with a 0.8s scrub", () => {
+    expect(PIN_QUERY).toBe("(min-width: 768px) and (min-height: 600px)");
     expect(PIN_LENGTH).toBe(2);
     expect(SCRUB).toBe(0.8);
   });
