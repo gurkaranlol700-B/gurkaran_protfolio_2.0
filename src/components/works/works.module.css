@@ -1,0 +1,414 @@
+/*
+ * WORKS '26 on the home page.
+ *
+ * Baseline (server-rendered; phones, reduced motion, ?qa=freeze, no JS):
+ *   phones  stacked flagship cards, each big name sticky under the nav
+ *   >=768   a plain three-column grid
+ * Drum (tablet + desktop with the motion engine): a 100svh stage that
+ * ScrollTrigger pins. No transform, filter or contain on the scene or the
+ * host: they are ancestors of the pin.
+ */
+
+.scene {
+  padding: var(--section-pad) var(--gutter);
+}
+
+/* The pinned stage brings its own padding. */
+.scene:has(> [data-works-mode="drum"]) {
+  padding: 0;
+}
+
+/* --- baseline ------------------------------------------------------------- */
+
+.baseline {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.meta {
+  color: var(--fg-muted);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  overflow-wrap: break-word;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+.flagship {
+  display: grid;
+  grid-template-areas:
+    "name"
+    "cover"
+    "meta"
+    "summary";
+  gap: var(--space-4);
+}
+
+/* Phones: the big name sticks at the top while its card scrolls beneath
+ * it; the next card's name pushes it on. Its paper band starts under the
+ * floating nav, so nothing scrolls past behind the nav's links. */
+.flagName {
+  grid-area: name;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: calc(var(--space-6) + 44px + var(--space-3)) 0 var(--space-3);
+  background-color: var(--bg);
+  font-family: var(--family-display);
+  font-size: clamp(34px, 10vw, 64px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.flagLink {
+  color: inherit;
+  text-decoration-line: none;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+
+@media (hover: hover) {
+  .flagLink:hover {
+    text-decoration-line: underline;
+  }
+}
+
+.flagCover {
+  grid-area: cover;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--rule);
+}
+
+.flagCover img {
+  width: 100%;
+  height: auto;
+}
+
+.flagCover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  pointer-events: none;
+}
+
+.flagMeta {
+  grid-area: meta;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.flagYear {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  font-variant-numeric: tabular-nums;
+}
+
+.flagSummary {
+  grid-area: summary;
+  max-width: 60ch;
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+.listArchive {
+  justify-self: start;
+}
+
+@media (min-width: 768px) {
+  .stack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-16) var(--space-8);
+  }
+
+  .flagship {
+    grid-template-areas:
+      "cover"
+      "meta"
+      "name"
+      "summary";
+    align-content: start;
+  }
+
+  .flagName {
+    position: static;
+    padding: 0;
+    background: none;
+    font-size: clamp(24px, 2.4vw, 36px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* --- the pinned stage ----------------------------------------------------- */
+
+.pinHost {
+  position: relative;
+}
+
+.stage {
+  /* the card size the drum is built from (16:10 covers) */
+  --face-h: min(31svh, 18.5vw);
+  --side: minmax(0, 1fr);
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--side) calc(var(--face-h) * 1.6 + var(--space-16))
+    var(--side);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100svh;
+  min-height: 520px;
+  padding: calc(var(--space-6) + 44px + var(--space-6)) var(--gutter)
+    var(--space-8);
+  /* the ring may reach past the edges; the 3D parts inside never clip */
+  overflow: clip;
+  background-color: var(--bg);
+}
+
+.grid {
+  z-index: 0;
+}
+
+/* The drum fills the stage, under the type; the type lets drags through. */
+.drum {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.stageHead,
+.name,
+.ringTitle {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stageHead {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+/* WORKS '26 at the ring's centre; it gives way as the ring folds. */
+.ringTitle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  translate: -50% -50%;
+  font-family: var(--family-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+  white-space: nowrap;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    scale var(--dur-slow) var(--ease-out);
+}
+
+.stage[data-state="drum"] .ringTitle {
+  opacity: 0;
+  scale: 0.92;
+}
+
+/* The big project name, left of the drum. */
+.name {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  max-width: 100%;
+  padding-right: var(--space-6);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.stage[data-state="drum"] .name {
+  opacity: 1;
+}
+
+.roll {
+  display: grid;
+  gap: var(--space-4);
+  animation: roll-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
+}
+
+.nameTag {
+  display: block;
+}
+
+.nameText {
+  display: block;
+  font-family: var(--family-display);
+  font-size: clamp(32px, 3.5vw, 64px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.nameSummary {
+  display: block;
+  max-width: 34ch;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* The index list, top right (the reel's tiny list). */
+.index {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 270px);
+  /* the fixed scene rail sits in the right gutter: keep clear of it */
+  margin-right: 56px;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+/* The ring has no index (its faces would run under it, and its buttons
+ * would be a second tab stop for the same cards): it arrives with the drum. */
+.stage[data-state="ring"] .index {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stage[data-state="drum"] .index {
+  transition-delay: 0s;
+}
+
+.foot {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.counter {
+  justify-self: start;
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.stage[data-state="drum"] .counter {
+  opacity: 1;
+}
+
+.hint {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--fg-muted);
+}
+
+.counter {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.stageArchive {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+
+/* The last card: the way on is the archive. */
+.stage[data-end] .stageArchive {
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 5px var(--fg);
+}
+
+/* Tablet: the name above the drum; the counter stands in for the index. */
+@media (max-width: 1023.98px) {
+  .stage {
+    --face-h: min(27svh, 36vw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .name {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    padding-right: 0;
+  }
+
+  .nameText {
+    font-size: clamp(32px, 6vw, 56px);
+  }
+
+  .nameSummary {
+    display: none;
+  }
+
+  .index {
+    display: none;
+  }
+
+  .foot {
+    grid-row: 4;
+  }
+}

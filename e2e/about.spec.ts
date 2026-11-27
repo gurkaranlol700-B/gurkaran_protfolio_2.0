@@ -445,7 +445,8 @@ test.describe("about: the pinned grow (desktop)", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.locator(STAGE)).toHaveAttribute("data-mode", "pin");
-    await expect(page.locator(".pin-spacer")).toHaveCount(1);
+    // About's own spacer: WORKS '26 pins further down the same page
+    await expect(page.locator(`.pin-spacer:has(${STAGE})`)).toHaveCount(1);
   });
 
   for (const [width, height] of [

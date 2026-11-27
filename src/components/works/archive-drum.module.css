@@ -1,0 +1,200 @@
+/*
+ * The /work drum. In drum view the archive panel is exactly one screen
+ * (WorkArchive.module.css): the header, then this stage filling the rest.
+ * The drum's viewport fills the stage under the type; the type lets drags
+ * through to it.
+ */
+
+.views {
+  display: grid;
+  gap: var(--space-6);
+  min-height: 0;
+}
+
+.views[data-archive-view="drum"] {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.toggle {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* hidden: the list in drum view (the attribute alone, no display rule) */
+.list[hidden] {
+  display: none;
+}
+
+/* --- stage ---------------------------------------------------------------- */
+
+.stage {
+  --face-h: min(30svh, 17vw);
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) calc(var(--face-h) * 1.6 + var(--space-16))
+    minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  /* the drum's far cards run off the top and bottom: clip them here, on a
+   * plain box, never on the 3D parts */
+  overflow: clip;
+  border-block: 1px solid var(--rule);
+}
+
+.grid {
+  z-index: 0;
+}
+
+.drum {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.name {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  padding: var(--space-6) var(--space-6) var(--space-6) 0;
+  pointer-events: none;
+}
+
+.roll {
+  display: grid;
+  gap: var(--space-4);
+  animation: roll-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
+}
+
+.nameTag {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.nameYear {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+
+.nameText {
+  display: block;
+  font-family: var(--family-display);
+  font-size: clamp(32px, 3.5vw, 64px);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--weight-display);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.nameSummary {
+  display: block;
+  max-width: 34ch;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.index {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 290px);
+  padding-block: var(--space-4);
+}
+
+.foot {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.counter {
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-hud);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--fg-muted);
+}
+
+/* Tablet and phone: the name above the drum, the counter for the index.
+ * The drum gets the middle row; the name and foot bands are paper, so the
+ * far cards roll away under them instead of under the type. */
+@media (max-width: 1023.98px) {
+  .stage {
+    --face-h: min(24svh, 34vw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .drum {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .name,
+  .foot {
+    background-color: var(--bg);
+  }
+
+  .name {
+    grid-row: 1;
+    align-self: start;
+    padding: var(--space-4) 0 var(--space-3);
+  }
+
+  .nameText {
+    font-size: clamp(26px, 6vw, 48px);
+  }
+
+  .nameSummary {
+    display: none;
+  }
+
+  .index {
+    display: none;
+  }
+
+  .foot {
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .stage {
+    --face-h: min(24svh, 48vw);
+  }
+}

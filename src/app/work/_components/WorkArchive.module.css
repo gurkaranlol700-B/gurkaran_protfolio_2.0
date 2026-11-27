@@ -34,3 +34,47 @@
   --dot-size: 0.15em;
   --dot-gap: 0.04em;
 }
+
+/*
+ * Drum view (ArchiveDrum, motion only): the drum is the page. The panel is
+ * exactly one screen, the header packs into its top and the drum stage
+ * takes the rest; Lenis is stopped, so nothing here scrolls.
+ */
+.archive:has([data-archive-view="drum"]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* one screen, plus the footer's rounded overlap, so the footer starts
+   * just below the fold instead of peeking over the drum */
+  height: calc(100svh + var(--radius-lg));
+  min-height: 560px;
+  padding: calc(var(--space-6) + 44px + var(--space-3)) var(--gutter)
+    calc(var(--space-4) + var(--radius-lg));
+}
+
+.archive:has([data-archive-view="drum"]) .header {
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.archive:has([data-archive-view="drum"]) .title {
+  font-size: var(--text-section);
+  line-height: var(--leading-section);
+  letter-spacing: var(--tracking-section);
+}
+
+@media (min-width: 1024px) {
+  .archive:has([data-archive-view="drum"]) .header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .archive:has([data-archive-view="drum"]) .meta {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .archive:has([data-archive-view="drum"]) .title {
+    font-size: 36px;
+  }
+}
