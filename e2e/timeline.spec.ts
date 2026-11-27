@@ -554,7 +554,8 @@ test.describe("timeline: the pinned track (desktop)", () => {
         3 * geometry.vh + 1
       );
       await scrollPin(page, 1);
-      expect(await counter(page)).toBe("05 / 05");
+      // the scrub may still be catching up on a loaded machine: poll
+      await expect.poll(() => counter(page), { timeout: 8000 }).toBe("05 / 05");
       expect(await noSidewaysOverflow(page)).toBeLessThanOrEqual(0);
     }
   });
