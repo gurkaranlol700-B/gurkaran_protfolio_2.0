@@ -38,6 +38,8 @@ export type ModelStageTurntableProps = {
   pose?: Vec3;
   /** False: no input (poster capture holds the resting pose). Default true. */
   interactive?: boolean;
+  /** Called on every input (drag, key): lets an animated model wake up too. */
+  onActivity?: () => void;
 };
 
 /**
@@ -54,6 +56,7 @@ export function ModelStageTurntable({
   restYaw = 0,
   pose,
   interactive = true,
+  onActivity,
 }: ModelStageTurntableProps) {
   const { active } = useStageSettings();
   const gl = useThree((s) => s.gl);
@@ -63,11 +66,16 @@ export function ModelStageTurntable({
   const yawGroup = useRef<Group>(null);
   const lastStep = useRef<number | null>(null);
   const wake = useRef<number | null>(null);
+  const activity = useRef(onActivity);
+  useEffect(() => {
+    activity.current = onActivity;
+  });
 
   useEffect(() => {
     if (!interactive) return;
     const update = (fn: (s: RobotState) => RobotState) => {
       state.current = fn(state.current);
+      activity.current?.();
       invalidate();
     };
     const detach = attachTurntablePointer(gl.domElement, {

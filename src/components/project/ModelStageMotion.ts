@@ -140,6 +140,34 @@ export function nextFrameRequest(state: RobotState, now: number): FrameRequest {
   return { type: "frame" };
 }
 
+/**
+ * A looping clip (the robot's Idle) plays this long after the stage goes live
+ * or is touched, then finishes the loop it is in and parks on its first frame
+ * (the poster's pose): a stage that is merely being read costs no frames.
+ */
+export const CLIP_AWAKE_MS = 6000;
+
+export type ClipStep =
+  /** Keep playing: draw the next frame. */
+  | "play"
+  /** The awake time is over and the loop just came round: stop on frame 0. */
+  | "park";
+
+/**
+ * What an animated stage does after the mixer has advanced a frame. `time` and
+ * `prevTime` are the clip's playback time now and one drawn frame ago; time
+ * going backwards means the loop wrapped.
+ */
+export function clipStep(input: {
+  now: number;
+  awakeUntil: number;
+  time: number;
+  prevTime: number;
+}): ClipStep {
+  if (input.now < input.awakeUntil) return "play";
+  return input.time < input.prevTime ? "park" : "play";
+}
+
 // ------------------------------------------------------------------- framing
 
 export type Vec3 = [number, number, number];

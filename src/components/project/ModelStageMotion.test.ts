@@ -14,6 +14,8 @@ import {
   attachTurntablePointer,
   cameraFor,
   CAMERA_DISTANCE,
+  CLIP_AWAKE_MS,
+  clipStep,
   FIT_DIAMETER,
   FIT_HEIGHT,
   fitBounds,
@@ -248,5 +250,35 @@ describe("cameraFor", () => {
       expect(Math.hypot(y, z)).toBeCloseTo(CAMERA_DISTANCE);
       expect(Math.atan2(y, z) * (180 / Math.PI)).toBeCloseTo(e);
     }
+  });
+});
+
+describe("clipStep", () => {
+  const awakeUntil = 10_000;
+
+  it("keeps playing while awake, even across a loop", () => {
+    expect(clipStep({ now: 9_999, awakeUntil, time: 3, prevTime: 2 })).toBe(
+      "play"
+    );
+    expect(
+      clipStep({ now: 5_000, awakeUntil, time: 0.02, prevTime: 3.9 })
+    ).toBe("play");
+  });
+
+  it("keeps playing after the awake time until the loop comes round", () => {
+    expect(clipStep({ now: 10_000, awakeUntil, time: 2, prevTime: 1.98 })).toBe(
+      "play"
+    );
+  });
+
+  it("parks on the first frame once the loop wraps after the awake time", () => {
+    expect(
+      clipStep({ now: 10_016, awakeUntil, time: 0.015, prevTime: 3.95 })
+    ).toBe("park");
+  });
+
+  it("stays awake long enough to see a few seconds of the clip", () => {
+    expect(CLIP_AWAKE_MS).toBeGreaterThanOrEqual(4_000);
+    expect(CLIP_AWAKE_MS).toBeLessThanOrEqual(10_000);
   });
 });

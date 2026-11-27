@@ -2,8 +2,14 @@
 
 import { ContactShadows } from "@react-three/drei/core/ContactShadows";
 import { useAnimations } from "@react-three/drei/core/useAnimations";
-import { useLoader } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, type RefObject } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type RefObject,
+} from "react";
 import {
   Box3,
   type AnimationAction,
@@ -19,7 +25,12 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useStageSettings } from "@/components/three/stage-context";
 import { useDispose } from "@/components/three/use-dispose";
 
-import { fitBounds, type Bounds } from "./ModelStageMotion";
+import {
+  CLIP_AWAKE_MS,
+  clipStep,
+  fitBounds,
+  type Bounds,
+} from "./ModelStageMotion";
 import type { ModelStageView } from "./ModelStagePresets";
 import {
   ModelStageTurntable,
@@ -57,6 +68,9 @@ function applyClay(root: Object3D, clay: Material) {
   });
 }
 
+/** Where a looping clip is in its play / park cycle (see ModelStageMotion.clipStep). */
+type ClipClock = { awakeUntil: number; prevTime: number; parked: boolean };
+
 /**
  * Loop a clip from its first frame (the poster is captured there, so the
  * poster-to-3D crossfade does not jump), or hold that frame (`hold`). Returns
@@ -65,14 +79,55 @@ function applyClay(root: Object3D, clay: Material) {
  */
 function playFromStart(
   action: AnimationAction | null | undefined,
+  clock: ClipClock,
   hold: boolean
 ): (() => void) | undefined {
   if (!action) return undefined;
   action.reset().play();
   action.paused = hold;
+  clock.awakeUntil = performance.now() + CLIP_AWAKE_MS;
+  clock.prevTime = 0;
+  clock.parked = false;
   return () => {
     action.stop();
   };
+}
+
+/** Input arrived: play the clip again for another CLIP_AWAKE_MS. */
+function wakeClip(
+  action: AnimationAction | null | undefined,
+  clock: ClipClock
+) {
+  clock.awakeUntil = performance.now() + CLIP_AWAKE_MS;
+  if (!clock.parked || !action) return;
+  clock.parked = false;
+  clock.prevTime = 0;
+  action.paused = false;
+}
+
+/**
+ * After a drawn frame: keep asking for frames while the clip plays, and once
+ * its awake time is over, park it on frame 0 when the loop next comes round
+ * (one last frame draws that pose). Returns true while frames are wanted.
+ */
+function stepClip(
+  action: AnimationAction | null | undefined,
+  clock: ClipClock
+): boolean {
+  if (!action || clock.parked) return false;
+  const time = action.time;
+  const step = clipStep({
+    now: performance.now(),
+    awakeUntil: clock.awakeUntil,
+    time,
+    prevTime: clock.prevTime,
+  });
+  clock.prevTime = time;
+  if (step === "play") return true;
+  action.time = 0;
+  action.paused = true;
+  clock.parked = true;
+  return true; // draw the parked pose once
 }
 
 export type ModelStageGlbProps = {
@@ -118,10 +173,26 @@ export function ModelStageGlb({
     [scene, view.fill]
   );
 
+  // The clip plays for a few seconds, then parks on its first frame and the
+  // stage sleeps (frames are demand-driven); a touch plays it again.
   const { actions } = useAnimations(gltf.animations, scene);
+  const action = animation ? actions[animation] : undefined;
+  const clock = useRef<ClipClock>({
+    awakeUntil: 0,
+    prevTime: 0,
+    parked: false,
+  });
+  const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(
-    () => playFromStart(animation ? actions[animation] : undefined, still),
-    [actions, animation, still]
+    () => playFromStart(action, clock.current, still),
+    [action, still]
+  );
+  useFrame(() => {
+    if (!still && stepClip(action, clock.current)) invalidate();
+  });
+  const onActivity = useCallback(
+    () => wakeClip(action, clock.current),
+    [action]
   );
 
   const shadowSize = Math.max(fit.radius * 2.6, 1);
@@ -131,6 +202,7 @@ export function ModelStageGlb({
         controlsRef={controlsRef}
         restYaw={view.yaw}
         interactive={!still}
+        onActivity={onActivity}
       >
         <group position={fit.offset} scale={fit.scale}>
           <primitive object={scene} />
