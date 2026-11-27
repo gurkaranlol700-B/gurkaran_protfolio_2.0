@@ -21,6 +21,10 @@ cover:
   alt: "A red and black robot with glowing white joint rings and a chest reactor, mid-stride on a dark background, rendered in Blender"
   w: 1600
   h: 1000
+model:
+  glb: /models/blender-mcp-robot/robot.glb
+  poster: /models/blender-mcp-robot/poster.webp
+  animation: Idle
 featured: 4
 flagship: true
 proofFor: ["ai-automation", "3d"]

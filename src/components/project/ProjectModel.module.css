@@ -1,0 +1,23 @@
+/* The 3D section under the story: a mono label, then the 4:3 stage, capped so
+ * a wide screen does not turn it into a wall (the story's prose is ~68ch). */
+.section {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.title {
+  margin: 0;
+  color: var(--fg-muted);
+  font-family: var(--family-mono);
+  font-size: var(--text-hud);
+  font-weight: var(--weight-hud);
+  line-height: var(--leading-hud);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+.stage {
+  width: 100%;
+  max-width: 56rem;
+}

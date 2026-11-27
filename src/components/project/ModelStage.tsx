@@ -83,6 +83,9 @@ export function ModelStage({
         className={styles.stage}
         poster={{ ...preset.poster, alt: "", priority }}
         label={label}
+        // An image while it is a poster; a labelled group once it is live and
+        // interactive (an img role would hide that it takes input).
+        role={live ? "group" : "img"}
         gate={gate}
         tabIndex={live ? 0 : undefined}
         onKeyDown={onKeyDown}

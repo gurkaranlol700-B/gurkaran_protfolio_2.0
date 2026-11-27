@@ -5,8 +5,10 @@ import { FactsStrip } from "@/components/project/FactsStrip";
 import { Gallery } from "@/components/project/Gallery";
 import { NextProject } from "@/components/project/NextProject";
 import { PageFrame } from "@/components/project/PageFrame";
+import { ProjectModel } from "@/components/project/ProjectModel";
 import { ProjectHero } from "@/components/project/ProjectHero";
 import { Story } from "@/components/project/Story";
+import { stageForProject } from "@/components/project/ModelStagePresets";
 import { ogImage } from "@/components/project/cover";
 import { codeNumbers, nextInOrder } from "@/components/project/project-meta";
 import { PanelSlide } from "@/components/shell/PanelSlide";
@@ -67,6 +69,8 @@ export default async function ProjectPage({
   const all = getPublicProjects();
   const tags = codeNumbers(all);
   const next = nextInOrder(all, slug);
+  // From the content (its `model` field, or a procedural preset): no list of slugs here.
+  const stage = stageForProject(project);
 
   return (
     <PageFrame>
@@ -81,6 +85,7 @@ export default async function ProjectPage({
             <FactsStrip project={project} tag={tags.get(project.slug)!} />
           </ProjectHero>
           <Story bodyHtml={project.bodyHtml} facts={project.facts} />
+          {stage ? <ProjectModel preset={stage} /> : null}
           <Gallery images={project.gallery} />
         </article>
 
