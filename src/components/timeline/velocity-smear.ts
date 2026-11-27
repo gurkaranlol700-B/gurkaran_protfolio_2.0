@@ -10,7 +10,7 @@
  * each update retargets one running tween instead of stacking new ones. When
  * the updates stop, it eases back to rest.
  *
- * Create it inside the scene's gsap.matchMedia context: its tweens are then
+ * Create it inside the scene's gsap.context: its tweens are then
  * reverted, and the inline styles cleared, when the context is.
  */
 import type { gsap as Gsap } from "gsap";
