@@ -301,7 +301,8 @@ test.describe("recently shipped ticker", () => {
 
     // the track is moving, so hover by pointer position, not by element
     const box = (await ticker.locator("ul").first().boundingBox())!;
-    await page.mouse.move(box.x + 40, box.y + box.height / 2);
+    // it drifts left from page load, so aim at a point that is on screen
+    await page.mouse.move(Math.max(box.x, 0) + 40, box.y + box.height / 2);
     await expect.poll(state).toBe("paused");
     await page.mouse.move(2, 2);
     await expect.poll(state).toBe("running");
