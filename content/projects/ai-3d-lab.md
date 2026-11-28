@@ -23,6 +23,9 @@ cover:
   alt: "An untextured grey sports-car mesh generated from a text prompt, rendered in Blender on a grey floor"
   w: 1600
   h: 1000
+model:
+  glb: /models/ai-3d-lab/treasure-chest.glb
+  poster: /models/ai-3d-lab/poster.webp
 featured: 7
 flagship: true
 proofFor: ["3d"]

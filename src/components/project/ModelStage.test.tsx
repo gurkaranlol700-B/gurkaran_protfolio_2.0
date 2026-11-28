@@ -61,7 +61,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const stage = () => screen.getByRole("img");
+/** The StageShell root, whatever its role is at the moment (img, then group). */
+const stage = () => document.querySelector<HTMLElement>("[data-status]")!;
 
 function goLive() {
   expect(scene.ready).not.toBeNull();
@@ -92,6 +93,7 @@ describe("ModelStage", () => {
       `Still render of ${typewriter.subject}.`
     );
     expect(stage()).not.toHaveAttribute("tabindex");
+    expect(stage()).toHaveAttribute("role", "img");
     expect(screen.getByTestId("canvas")).toBeInTheDocument();
     expect(scene.props?.preset).toBe(typewriter);
     expect(scene.props?.still).toBe(false);
@@ -102,6 +104,9 @@ describe("ModelStage", () => {
       `3D model of ${typewriter.subject}. Drag it, or use the left and right arrow keys, to turn it.`
     );
     expect(stage()).toHaveAttribute("tabindex", "0");
+    // interactive now: a labelled group, no longer an image
+    expect(stage()).toHaveAttribute("role", "group");
+    expect(screen.queryByRole("img")).toBeNull();
     const hint = screen.getByText("Drag to turn").parentElement!;
     expect(hint).toHaveAttribute("data-visible");
     expect(hint).toHaveAttribute("aria-hidden", "true");
@@ -161,6 +166,8 @@ describe("ModelStage", () => {
     expect(scene.props?.still).toBe(true);
     goLive();
     expect(stage()).not.toHaveAttribute("tabindex");
+    // a capture is never interactive: it stays an image
+    expect(stage()).toHaveAttribute("role", "img");
     expect(screen.queryByText("Drag to turn")).toBeNull();
     fireEvent.keyDown(stage(), { key: "ArrowRight" });
     expect(scene.controls.nudge).not.toHaveBeenCalled();

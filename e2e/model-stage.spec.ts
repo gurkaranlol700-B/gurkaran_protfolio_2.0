@@ -96,8 +96,51 @@ async function difference(a: Buffer, b: Buffer): Promise<number> {
   return sum / ra.length;
 }
 
-/** Let a demand-mode stage come to rest (hold 2.5 s + ease back). */
-const settle = (page: Page) => page.waitForTimeout(4_500);
+/** How many pixels differ visibly (any channel by more than 10/255). */
+async function changedPixels(a: Buffer, b: Buffer): Promise<number> {
+  const [ra, rb] = await Promise.all(
+    [a, b].map((png) => sharp(png).removeAlpha().raw().toBuffer())
+  );
+  let count = 0;
+  for (let i = 0; i < ra.length; i += 3)
+    if (
+      Math.abs(ra[i] - rb[i]) > 10 ||
+      Math.abs(ra[i + 1] - rb[i + 1]) > 10 ||
+      Math.abs(ra[i + 2] - rb[i + 2]) > 10
+    )
+      count += 1;
+  return count;
+}
+
+/**
+ * Wait until a stage has stopped changing: two screenshots in a row are the
+ * same picture. Polls instead of sleeping a fixed time, so a slow PC gets the
+ * time it needs and a fast one does not wait for nothing.
+ */
+async function stable(stage: Locator, timeout = 30_000) {
+  let previous = await stage.screenshot();
+  await expect
+    .poll(
+      async () => {
+        const next = await stage.screenshot();
+        const changed = await changedPixels(previous, next);
+        previous = next;
+        return changed;
+      },
+      { timeout, intervals: [300] }
+    )
+    .toBeLessThan(5);
+}
+
+/** Wait until a stage shows (nearly) the picture `rest`: back at its resting pose. */
+async function backAt(stage: Locator, rest: Buffer, timeout = 20_000) {
+  await expect
+    .poll(async () => difference(rest, await stage.screenshot()), {
+      timeout,
+      intervals: [300],
+    })
+    .toBeLessThan(0.5);
+}
 
 test.describe("model stages, posters first", () => {
   test("every stage shows its poster, and only its poster, under reduced motion", async ({
@@ -160,6 +203,8 @@ gpu.describe("live model stages", () => {
           `3D model of ${MODEL_STAGES[slug].subject}. Drag it, or use the left and right arrow keys, to turn it.`
         );
         await expect(stage).toHaveAttribute("tabindex", "0");
+        // interactive, so a labelled group (the poster was the image)
+        await expect(stage).toHaveAttribute("role", "group");
         // the canvas leaves vertical swipes to the page
         await expect(stage.locator("canvas")).toHaveCSS(
           "touch-action",
@@ -176,7 +221,7 @@ gpu.describe("live model stages", () => {
       await page.goto("/qa-models/");
       const stage = stageOf(page, "journey-of-words");
       await waitReady(stage);
-      await settle(page);
+      await stable(stage);
       const rest = await stage.screenshot();
 
       await stage.focus();
@@ -189,9 +234,7 @@ gpu.describe("live model stages", () => {
       expect(await difference(rest, turned)).toBeGreaterThan(2);
 
       await page.keyboard.press("Home");
-      await settle(page);
-      const back = await stage.screenshot();
-      expect(await difference(rest, back)).toBeLessThan(0.5);
+      await backAt(stage, rest);
     }
   );
 
@@ -201,7 +244,7 @@ gpu.describe("live model stages", () => {
       await page.goto("/qa-models/");
       const stage = stageOf(page, "ai-3d-lab");
       await waitReady(stage);
-      await settle(page);
+      await stable(stage);
       const rest = await stage.screenshot();
 
       const box = (await stage.boundingBox())!;
@@ -214,9 +257,47 @@ gpu.describe("live model stages", () => {
       await page.mouse.up();
       expect(await difference(rest, dragged)).toBeGreaterThan(2);
 
-      await settle(page);
-      const back = await stage.screenshot();
-      expect(await difference(rest, back)).toBeLessThan(0.5);
+      await backAt(stage, rest);
+    }
+  );
+
+  gpu(
+    "the robot's idle clip really animates, then settles and sleeps",
+    async ({ gpuPage: page }) => {
+      await page.goto("/qa-models/");
+      const stage = stageOf(page, "blender-mcp-robot");
+      await waitReady(stage);
+
+      // moving: frames a moment apart are not the same picture
+      let moved = 0;
+      for (let i = 0; i < 6 && moved < 50; i += 1) {
+        const a = await stage.screenshot();
+        await page.waitForTimeout(250);
+        moved = await changedPixels(a, await stage.screenshot());
+      }
+      expect(
+        moved,
+        "pixels that changed between two live frames"
+      ).toBeGreaterThan(50);
+
+      // it plays a few seconds, finishes its loop, parks and stops drawing
+      await stable(stage, 40_000);
+      const parked = await stage.screenshot();
+      await page.waitForTimeout(1_500);
+      expect(
+        await changedPixels(parked, await stage.screenshot())
+      ).toBeLessThan(5);
+
+      // any input wakes the clip again (Home does not turn a model at rest, so
+      // only the clip can be what moves)
+      await stage.focus();
+      await page.keyboard.press("Home");
+      await page.waitForTimeout(150);
+      const woken = await stage.screenshot();
+      await page.waitForTimeout(250);
+      expect(
+        await changedPixels(woken, await stage.screenshot())
+      ).toBeGreaterThan(50);
     }
   );
 

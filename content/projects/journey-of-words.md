@@ -17,6 +17,9 @@ cover:
   alt: "The AI station of The Journey of Words: a white robot beside the headline 'The machine learned to continue the sentence.'"
   w: 1600
   h: 1000
+model:
+  glb: /models/journey-of-words/typewriter.glb
+  poster: /models/journey-of-words/poster.webp
 featured: 5
 proofFor: ["websites"]
 facts:

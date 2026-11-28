@@ -55,12 +55,12 @@ export default function ModelStageScene({
   still = false,
 }: ModelStageSceneProps) {
   const { model, view, hdr } = preset;
-  // A looping clip draws every frame while on screen; anything else only on demand.
-  const animated = model.kind === "glb" && !!model.animation && !still;
   const target: Vec3 = [0, 0, 0];
   return (
     <Stage
-      frameloop={animated ? "always" : "demand"}
+      // Frames only on demand: a looping clip asks for its own for a few seconds
+      // (ModelStageGlb), then the stage sleeps like any other.
+      frameloop="demand"
       cameraPosition={cameraFor(view.elevation)}
       cameraTarget={target}
       hdr={hdr}

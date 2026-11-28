@@ -43,7 +43,7 @@ export type ModelStagePreset = {
   /** What the model is, for the accessible label: "the Blender MCP robot". */
   subject: string;
   view: ModelStageView;
-  /** Self-hosted HDR for the studio backdrop (the ring only: it is 1.6 MB). */
+  /** Self-hosted HDR for the studio backdrop (the ring only; 512 px, about 0.4 MB). */
   hdr?: string;
 };
 
@@ -75,7 +75,7 @@ export const MODEL_STAGES: Record<ModelStageSlug, ModelStagePreset> = {
     poster: poster("blender-mcp-robot"),
     subject: "the rigged Blender robot",
     // The robot faces -z in the file: turn it round, then a little to its left.
-    view: { yaw: Math.PI - 0.4, elevation: 4, fill: 1.12 },
+    view: { yaw: Math.PI - 0.4, elevation: 4, fill: 1.3 },
   },
   "journey-of-words": {
     slug: "journey-of-words",
@@ -101,7 +101,7 @@ export const MODEL_STAGES: Record<ModelStageSlug, ModelStagePreset> = {
     poster: poster("vaid-jewellers"),
     subject: "the solitaire ring",
     view: { yaw: 0.55, elevation: 5, fill: 1.06 },
-    hdr: "/three/hdri/studio_small_03_1k.hdr",
+    hdr: "/three/hdri/studio_small_03_512.hdr",
   },
 };
 
@@ -110,4 +110,49 @@ export function modelStageFor(slug: string): ModelStagePreset | null {
   return (MODEL_STAGE_SLUGS as readonly string[]).includes(slug)
     ? MODEL_STAGES[slug as ModelStageSlug]
     : null;
+}
+
+/** The `model` frontmatter field of a project (src/lib/schema.ts). */
+export type ProjectModelContent = {
+  glb: string;
+  poster: string;
+  animation?: string;
+};
+
+/** The framing for a GLB project that has no art direction of its own above. */
+const DEFAULT_VIEW: ModelStageView = { yaw: 0, elevation: 10, fill: 1 };
+
+/**
+ * What a project page shows, decided from the project's content.
+ *
+ * - `model` set in the frontmatter: that GLB, its poster and its clip. The
+ *   framing (resting turn, camera height, fill, clay finish, the accessible
+ *   name) is art direction, kept above by slug; a project without any gets a
+ *   neutral three-quarter view and its title as the subject. Posters are
+ *   captured at MODEL_STAGE_POSTER_SIZE, so that is the stage's aspect.
+ * - no `model`, but a procedural preset (the Vaid ring has no file, so no
+ *   frontmatter to hold): that preset.
+ * - otherwise null: the page has no 3D.
+ */
+export function stageForProject(project: {
+  slug: string;
+  title: string;
+  model?: ProjectModelContent;
+}): ModelStagePreset | null {
+  const art = modelStageFor(project.slug);
+  const { model } = project;
+  if (!model) return art?.model.kind === "ring" ? art : null;
+  const finish = art?.model.kind === "glb" ? art.model.finish : undefined;
+  return {
+    slug: project.slug,
+    model: {
+      kind: "glb",
+      src: model.glb,
+      ...(model.animation ? { animation: model.animation } : {}),
+      ...(finish ? { finish } : {}),
+    },
+    poster: { src: model.poster, ...MODEL_STAGE_POSTER_SIZE },
+    subject: art?.subject ?? project.title,
+    view: art?.view ?? DEFAULT_VIEW,
+  };
 }
