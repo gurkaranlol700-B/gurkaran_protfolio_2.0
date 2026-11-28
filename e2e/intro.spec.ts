@@ -535,6 +535,9 @@ test("captures mid-sequence frames for review", async ({
       const at = width < 768 ? phoneAt : desktopAt;
       await p.evaluate((ms) => {
         for (const a of document.getAnimations()) {
+          // only clock-timed animations: a scroll-driven one (the ribbon's
+          // phone row) takes no time value and throws on one
+          if (!(a.timeline instanceof DocumentTimeline)) continue;
           a.pause();
           a.currentTime = ms;
         }

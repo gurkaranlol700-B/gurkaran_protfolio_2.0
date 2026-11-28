@@ -1,22 +1,18 @@
 import { AboutSection } from "@/components/about/AboutSection";
 import { ShippedTicker } from "@/components/feed/ShippedTicker";
 import { Hero } from "@/components/hero/Hero";
+import { RibbonSection } from "@/components/ribbon/RibbonSection";
 import { Services } from "@/components/services/Services";
 import { Footer } from "@/components/shell/Footer";
 import { Nav } from "@/components/shell/Nav";
 import { PanelSlide } from "@/components/shell/PanelSlide";
 import { SceneRail } from "@/components/shell/SceneRail";
 import { SmoothScroll } from "@/components/shell/SmoothScroll";
-import { sceneOf, slidesOver } from "@/components/shell/scenes";
+import { sceneOf } from "@/components/shell/scenes";
 import { Timeline } from "@/components/timeline/Timeline";
 import { WorksScene } from "@/components/works/WorksScene";
 
 import styles from "./page.module.css";
-
-/** The scenes still to come, as honest placeholders (all land in Phase 4). */
-const PLACEHOLDERS = [
-  { id: "work", title: "Selected work", phase: 4 },
-] as const;
 
 export default function Home() {
   return (
@@ -36,21 +32,8 @@ export default function Home() {
         {/* #timeline (dark): where I've been, Task 14. */}
         <Timeline />
 
-        {PLACEHOLDERS.map(({ id, title, phase }) => (
-          <PanelSlide
-            key={id}
-            id={id}
-            scene={sceneOf(id)}
-            slide={slidesOver(id)}
-            className={styles.scene}
-            aria-labelledby={`${id}-title`}
-          >
-            <h2 id={`${id}-title`} className={styles.title}>
-              {title}
-            </h2>
-            <p className={styles.coming}>{`Coming in phase ${phase}`}</p>
-          </PanelSlide>
-        ))}
+        {/* #work (light): the selected-work ribbon, Task 15. */}
+        <RibbonSection />
 
         <WorksScene />
         <Services />
