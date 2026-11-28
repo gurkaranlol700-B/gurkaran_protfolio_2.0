@@ -41,3 +41,26 @@ show the code and slashes only (`GAME//`), never a number.
 
 `wukong-ngplus-research` is hidden: `media.ts` refuses it, and it is not in the
 list of known media projects.
+
+## Galleries
+
+`npx tsx scripts/media.ts --gallery <slug>` reads `media-src/<slug>/gallery.json`
+(git-ignored, like the covers) and writes `public/media/<slug>/gallery-<name>*`.
+Files are copied into `media-src/<slug>/gallery/`; `captures/...` is relative to
+`C:\Users\Intel\Desktop\claude\portfolio-media-src\`.
+
+### `vaid-jewellers` (6 images)
+
+| name        | Source file                     | Crop (source px)                      | Shown size | Notes                                                                                                 |
+| ----------- | ------------------------------- | ------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `v1-mobile` | `captures/vaid-v1/mobile.png`   | none (1170x2532)                      | 739x1600   | No price, no phone number (the Call button is a label).                                               |
+| `v2-hero`   | `captures/vaid-v2/hero.png`     | `{"x":0,"y":130,"w":2880,"h":1670}`   | 1600x928   | Drops the top strip, which shows the demo gold and silver rates in rupees.                            |
+| `v3-hero`   | `captures/vaid-v3/hero.png`     | none (2880x1800)                      | 1600x1000  | Clean.                                                                                                |
+| `v4-mobile` | `captures/vaid-v4/mobile.png`   | none (1170x2532)                      | 739x1600   | Clean.                                                                                                |
+| `v4-hero`   | `captures/vaid-v4/hero.png`     | none (2880x1800)                      | 1600x1000  | Clean.                                                                                                |
+| `v4-ring`   | `captures/vaid-v4/scroll-1.png` | `{"x":940,"y":288,"w":1720,"h":1075}` | 1600x1000  | The cover's crop: the ring and the metal/size picker; the price lines are left of x=940 and stay out. |
+
+Not used: `vaid-v2/mobile.png` (its top bar shows a gold rate; usable from y=140
+down), `vaid-v3/mobile.png`, `vaid-v4/scroll-2.png`, `vaid-index` (a placeholder
+page) and anything in a `_quarantine` folder. The V1 desktop hero is not used: it
+shows the shop's phone numbers.

@@ -17,6 +17,21 @@
  *                                            og.png           1200x630, cover on paper + CODE// label
  *                       public/media/covers.json   slug -> { kind: "photo" | "type" }
  *
+ * Gallery mode (additive; the covers are untouched):
+ *
+ *   npx tsx scripts/media.ts --gallery [slug ...] [--force]    galleries only
+ *   A plain run does the covers, then the gallery of any slug that has one.
+ *
+ * Input  (git-ignored): media-src/<slug>/gallery.json
+ *                         {"images":[{"name":"v1-mobile","file":"gallery/v1-mobile.png",
+ *                                     "x":0,"y":130,"w":2880,"h":1670}, ...]}
+ *                       name is kebab-case; file is relative to media-src/<slug>/;
+ *                       x,y,w,h (source px) are optional (the whole image otherwise).
+ * Output (committed):   public/media/<slug>/gallery-<name>.{webp,avif}: the image's
+ *                       own shape, long side <= 1600, never upscaled; plus
+ *                       gallery-<name>-960 and -640 (by width) wherever narrower
+ *                       than the full size and no taller than 1600 px.
+ *
  * Rules: idempotent (a slug whose inputs hash the same, and whose outputs
  * exist, is skipped); hidden projects are refused (visibility is read with
  * content-core's parser; a project file that fails to parse also refuses);
@@ -31,7 +46,11 @@ import {
   COVER_BUDGET_BYTES,
   COVER_QUALITY,
   COVER_WIDTHS,
+  GALLERY_BUDGET_BYTES,
   OG,
+  galleryFile,
+  galleryVariants,
+  parseGalleryManifest,
   assertBudget,
   assertProcessable,
   cropRect,
@@ -112,7 +131,8 @@ function readCache(): Cache {
 
 async function encodeCover(
   base: Buffer,
-  what: string
+  what: string,
+  budget: number = COVER_BUDGET_BYTES
 ): Promise<{ buf: Buffer; quality: number }> {
   let last = 0;
   for (const quality of QUALITY_STEPS) {
@@ -120,9 +140,9 @@ async function encodeCover(
       .webp({ quality, effort: 6, smartSubsample: true })
       .toBuffer();
     last = buf.byteLength;
-    if (buf.byteLength <= COVER_BUDGET_BYTES) return { buf, quality };
+    if (buf.byteLength <= budget) return { buf, quality };
   }
-  assertBudget(what, last); // throws with the numbers
+  assertBudget(what, last, budget); // throws with the numbers
   throw new Error("unreachable");
 }
 
@@ -260,6 +280,146 @@ async function processSlug(
   return "built";
 }
 
+// ----------------------------------------------------------------- gallery
+
+const GALLERY_VERSION = "1";
+
+function galleryManifestPath(slug: string): string {
+  return path.join(SRC_DIR, slug, "gallery.json");
+}
+
+type Variants = ReturnType<typeof galleryVariants>;
+
+type GalleryJob = {
+  name: string;
+  src: Buffer;
+  extract: { left: number; top: number; width: number; height: number };
+  variants: Variants;
+};
+
+/** Reads gallery.json and its images, and works out each one's renditions. */
+async function readGallery(
+  slug: string
+): Promise<{ text: string; jobs: GalleryJob[] }> {
+  const text = readFileSync(galleryManifestPath(slug), "utf8");
+  const dir = path.resolve(SRC_DIR, slug);
+  const jobs: GalleryJob[] = [];
+  for (const e of parseGalleryManifest(JSON.parse(text))) {
+    const file = path.resolve(dir, e.file);
+    if (!file.startsWith(dir + path.sep)) {
+      throw new Error(
+        `gallery image "${e.name}": ${e.file} is outside media-src/${slug}`
+      );
+    }
+    if (!existsSync(file)) {
+      throw new Error(
+        `gallery image "${e.name}": media-src/${slug}/${e.file} not found`
+      );
+    }
+    const src = readFileSync(file);
+    const meta = await sharp(src).metadata();
+    if (!meta.width || !meta.height) {
+      throw new Error(`gallery image "${e.name}": cannot read ${e.file}`);
+    }
+    const box = e.rect ?? { x: 0, y: 0, w: meta.width, h: meta.height };
+    if (box.x + box.w > meta.width || box.y + box.h > meta.height) {
+      throw new Error(
+        `gallery image "${e.name}": crop ${box.w}x${box.h}@${box.x},${box.y} falls outside the ${meta.width}x${meta.height} source`
+      );
+    }
+    jobs.push({
+      name: e.name,
+      src,
+      extract: { left: box.x, top: box.y, width: box.w, height: box.h },
+      variants: galleryVariants(box.w, box.h),
+    });
+  }
+  return { text, jobs };
+}
+
+async function processGallery(
+  slug: string,
+  opts: { force: boolean; cache: Cache }
+): Promise<Result> {
+  assertProcessable(slug, entryVisibility(slug), MEDIA_SLUGS);
+  const { text, jobs } = await readGallery(slug);
+  const outDir = path.join(OUT_DIR, slug);
+
+  const hash = hashInputs([
+    { name: "manifest", data: text },
+    ...jobs.map((j) => ({ name: `img:${j.name}`, data: j.src })),
+    { name: "version", data: GALLERY_VERSION },
+    {
+      name: "encode",
+      data: JSON.stringify({
+        COVER_QUALITY,
+        QUALITY_STEPS,
+        AVIF_QUALITY,
+        GALLERY_BUDGET_BYTES,
+      }),
+    },
+  ]);
+  const key = `gallery:${slug}`;
+  const complete = jobs.every((j) =>
+    j.variants.every((v) =>
+      ["webp", "avif"].every((ext) =>
+        existsSync(path.join(outDir, `${galleryFile(j.name, v)}.${ext}`))
+      )
+    )
+  );
+  if (!opts.force && complete && opts.cache[key] === hash) return "skipped";
+
+  mkdirSync(outDir, { recursive: true });
+  for (const j of jobs) {
+    const full = j.variants[0];
+    // lossless master at the full size; every rendition is made from it
+    const master = await sharp(j.src)
+      .extract(j.extract)
+      .resize(full.width, full.height, { kernel: "lanczos3" })
+      .png()
+      .toBuffer();
+    const main = await encodeCover(
+      master,
+      `public/media/${slug}/gallery-${j.name}.webp`,
+      GALLERY_BUDGET_BYTES
+    );
+    const written: string[] = [];
+    for (const v of j.variants) {
+      const scaled =
+        v === full
+          ? master
+          : await sharp(master)
+              .resize(v.width, v.height, { kernel: "lanczos3" })
+              .png()
+              .toBuffer();
+      const webp =
+        v === full
+          ? main.buf
+          : await sharp(scaled)
+              .webp({
+                quality: main.quality,
+                effort: 6,
+                smartSubsample: true,
+              })
+              .toBuffer();
+      const avif = await sharp(scaled)
+        .avif({ quality: AVIF_QUALITY, effort: 6 })
+        .toBuffer();
+      const base = galleryFile(j.name, v);
+      writeFileSync(path.join(outDir, `${base}.webp`), webp);
+      writeFileSync(path.join(outDir, `${base}.avif`), avif);
+      written.push(
+        `${v.width}x${v.height} ${(webp.byteLength / 1024).toFixed(0)}K`
+      );
+    }
+    console.log(
+      `built   ${slug}/gallery-${j.name}  (q${main.quality})  ${written.join("  ")}`
+    );
+  }
+  opts.cache[key] = hash;
+  return "built";
+}
+
 // ---------------------------------------------------------------- manifest
 
 /** public/media/covers.json: which covers are real and which are drawn. */
@@ -281,6 +441,7 @@ function writeManifest(): void {
 async function main() {
   const args = process.argv.slice(2);
   const force = args.includes("--force");
+  const galleryOnly = args.includes("--gallery");
   const wanted = args.filter((a) => !a.startsWith("--"));
   const slugs = wanted.length ? wanted : [...MEDIA_SLUGS];
 
@@ -294,11 +455,24 @@ async function main() {
   try {
     for (const slug of slugs) {
       try {
-        const r = await processSlug(slug, { force, cache, getBrowser });
-        if (r === "built") built++;
-        else {
-          skipped++;
-          console.log(`skipped ${slug}  (inputs unchanged)`);
+        if (!galleryOnly) {
+          const r = await processSlug(slug, { force, cache, getBrowser });
+          if (r === "built") built++;
+          else {
+            skipped++;
+            console.log(`skipped ${slug}  (inputs unchanged)`);
+          }
+        }
+        // a slug with a gallery.json also gets its gallery
+        if (existsSync(galleryManifestPath(slug))) {
+          const r = await processGallery(slug, { force, cache });
+          if (r === "built") built++;
+          else {
+            skipped++;
+            console.log(`skipped ${slug} gallery  (inputs unchanged)`);
+          }
+        } else if (galleryOnly) {
+          console.log(`no gallery for ${slug}`);
         }
       } catch (err) {
         failed++;
