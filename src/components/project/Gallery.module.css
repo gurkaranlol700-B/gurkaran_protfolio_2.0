@@ -16,22 +16,31 @@
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  /* the height a row aims for, and the tallest an image may get */
+  --row-h: 280px;
+  --max-h: 560px;
+
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Rows of equal height: width follows the image's own aspect (--ar). */
 .item {
   position: relative;
+  flex: var(--ar) 1 calc(var(--ar) * var(--row-h));
+  min-width: 0;
+  max-width: calc(var(--ar) * var(--max-h));
   overflow: hidden;
   border-radius: var(--radius-md);
   background-color: var(--rule);
 }
 
 .item img {
+  display: block;
   width: 100%;
   height: auto;
 }
