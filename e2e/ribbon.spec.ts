@@ -823,6 +823,71 @@ test.describe("ribbon: no JavaScript", () => {
   });
 });
 
+// "All work →" (Task 19): one link to the /work archive in the heading row.
+// Server markup, so it is there on every layout and with no JavaScript; it is
+// not one of the ribbon's cards.
+const ARCHIVE = "#work [data-ribbon-archive]";
+
+async function expectArchiveLink(page: Page) {
+  const link = page.locator(ARCHIVE);
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", "/work/");
+  await expect(link).toHaveAccessibleName("All work");
+  await expect(link).toBeVisible();
+  // outside the track: not a card, and the cards are still eight
+  await expect(
+    page.locator("#work [data-ribbon-track] a[href='/work/']")
+  ).toHaveCount(0);
+  await expect(page.locator(CARD)).toHaveCount(N);
+  await link.focus();
+  await expect(link).toBeFocused();
+}
+
+test.describe("ribbon: the All work link", () => {
+  test("desktop: visible while pinned, reached by keyboard, goes to /work/", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await open(page, 1440, 900);
+    await waitForPin(page);
+    await scrollPin(page, 0.5);
+    await expectArchiveLink(page);
+    await expect(page.locator(ARCHIVE)).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/work\/$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("phone: in the heading row above the static row", async ({ page }) => {
+    await open(page, 390, 844);
+    await waitForEngine(page);
+    await page.locator("#work").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await expectArchiveLink(page);
+    await expect(page.locator(ARCHIVE)).toBeInViewport();
+    const box = await page.locator(ARCHIVE).boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
+  test("reduced motion: the static row has the link", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, 1440, 900);
+    await page.waitForTimeout(1200);
+    await page.locator("#work").scrollIntoViewIfNeeded();
+    await expectArchiveLink(page);
+  });
+
+  test.describe("no JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the server's heading row carries the link", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/");
+      await expectArchiveLink(page);
+    });
+  });
+});
+
 test.describe("screenshots (qa/phase-4/task-15)", () => {
   test("captures the ribbon at 1440, 768 and 390, and through the pin (chromium)", async ({
     page,

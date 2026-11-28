@@ -1,3 +1,4 @@
+import { Pill } from "@/components/hud";
 import { PanelSlide } from "@/components/shell/PanelSlide";
 import { sceneOf, slidesOver } from "@/components/shell/scenes";
 import { getFeatured } from "@/lib/content.server";
@@ -37,7 +38,15 @@ export function RibbonSection() {
         items={items}
         head={
           <div className={styles.head}>
-            <p className={styles.kicker}>{`${n} projects`}</p>
+            <div className={styles.headRow}>
+              <p className={styles.kicker}>{`${n} projects`}</p>
+              {/* Server markup, in the heading's flow: a link, not a card.
+                  Reachable with no JS, on the static row and on the pin. */}
+              <Pill variant="solid" href="/work/" data-ribbon-archive="">
+                {"All work "}
+                <span aria-hidden="true">→</span>
+              </Pill>
+            </div>
             <h2 id="work-title" className={styles.title}>
               Selected work
             </h2>
