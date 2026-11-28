@@ -348,9 +348,20 @@ gpu.describe("visual QA frames (QA_SHOTS=1)", () => {
           await page.goto(route(slug));
           await page.mouse.move(width / 2, height / 2);
           await page.mouse.wheel(0, 40);
-          await centre(section);
+          // The wheel starts the smooth scroll (Lenis), which would pull a
+          // jump to the section back up: let it land, then jump, and keep the
+          // section centred until the model is live.
+          await page.waitForTimeout(1_200);
           const stage = stageOf(page);
-          await waitReady(stage);
+          await expect
+            .poll(
+              async () => {
+                await centre(section);
+                return stage.getAttribute("data-status");
+              },
+              { timeout: 60_000 }
+            )
+            .toBe("ready");
           await page.waitForTimeout(1_200);
           await page.screenshot({
             path: path.join(QA_DIR, `${slug}-live@${width}.png`),
