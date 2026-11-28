@@ -10,6 +10,9 @@ import {
   assertProcessable,
   checkBudget,
   cropRect,
+  galleryFile,
+  galleryVariants,
+  parseGalleryManifest,
   hashInputs,
   parseCrop,
   variantHeight,
@@ -258,5 +261,99 @@ describe("token colours", () => {
   it("converts white and black", () => {
     expect(oklchToRgb(1, 0, 0)).toEqual({ r: 255, g: 255, b: 255 });
     expect(oklchToRgb(0, 0, 0)).toEqual({ r: 0, g: 0, b: 0 });
+  });
+});
+
+describe("galleryVariants", () => {
+  const sizes = (w: number, h: number) =>
+    galleryVariants(w, h).map((v) => [v.suffix, v.width, v.height]);
+
+  it("keeps a phone capture's shape: 739x1600 plus 640, no 960 (too tall)", () => {
+    expect(sizes(1170, 2532)).toEqual([
+      ["", 739, 1600],
+      ["-640", 640, 1386],
+    ]);
+  });
+  it("a 16:10 desktop capture gives 1600, 960 and 640 wide", () => {
+    expect(sizes(2880, 1800)).toEqual([
+      ["", 1600, 1000],
+      ["-960", 960, 600],
+      ["-640", 640, 400],
+    ]);
+  });
+  it("caps the long side and keeps the aspect", () => {
+    for (const [w, h] of [
+      [2880, 1670],
+      [1170, 2532],
+      [5000, 800],
+      [900, 4000],
+    ]) {
+      const [full] = galleryVariants(w, h);
+      expect(Math.max(full.width, full.height)).toBeLessThanOrEqual(1600);
+      expect(full.width / full.height).toBeCloseTo(w / h, 1);
+      for (const v of galleryVariants(w, h)) {
+        expect(v.height).toBeLessThanOrEqual(1600);
+        expect(v.width / v.height).toBeCloseTo(w / h, 1);
+      }
+    }
+  });
+  it("never upscales: a small source stays as it is, with only narrower variants", () => {
+    expect(sizes(800, 500)).toEqual([
+      ["", 800, 500],
+      ["-640", 640, 400],
+    ]);
+    expect(sizes(600, 400)).toEqual([["", 600, 400]]);
+    expect(sizes(640, 400)).toEqual([["", 640, 400]]);
+  });
+  it("names files gallery-<name>[-width]", () => {
+    const [full, narrow] = galleryVariants(2880, 1800);
+    expect(galleryFile("v4-hero", full)).toBe("gallery-v4-hero");
+    expect(galleryFile("v4-hero", narrow)).toBe("gallery-v4-hero-960");
+  });
+  it("rejects a bad size", () => {
+    expect(() => galleryVariants(0, 100)).toThrow(RangeError);
+  });
+});
+
+describe("parseGalleryManifest", () => {
+  it("accepts names, files and optional crops", () => {
+    expect(
+      parseGalleryManifest({
+        images: [
+          { name: "v1-mobile", file: "gallery/v1-mobile.png" },
+          {
+            name: "v2-hero",
+            file: "gallery/v2.png",
+            x: 0,
+            y: 130,
+            w: 2880,
+            h: 1670,
+          },
+        ],
+      })
+    ).toEqual([
+      { name: "v1-mobile", file: "gallery/v1-mobile.png", rect: undefined },
+      {
+        name: "v2-hero",
+        file: "gallery/v2.png",
+        rect: { x: 0, y: 130, w: 2880, h: 1670 },
+      },
+    ]);
+  });
+  it("refuses empty lists, bad or duplicate names, and paths that leave the folder", () => {
+    const bad = (images: unknown[]) =>
+      expect(() => parseGalleryManifest({ images })).toThrow();
+    bad([]);
+    bad([{ name: "V1", file: "a.png" }]);
+    bad([
+      { name: "a", file: "a.png" },
+      { name: "a", file: "b.png" },
+    ]);
+    bad([{ name: "a", file: "../a.png" }]);
+    bad([{ name: "a", file: "C:\a.png" }]);
+    bad([{ name: "a", file: "/a.png" }]);
+    bad([{ name: "a", file: "a.png", y: 5 }]); // a partial crop
+    bad([{ name: "a", file: "a.png", extra: 1 }]);
+    expect(() => parseGalleryManifest({})).toThrow();
   });
 });

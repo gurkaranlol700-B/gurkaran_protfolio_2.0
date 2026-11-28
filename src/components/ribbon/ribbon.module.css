@@ -62,6 +62,14 @@
   padding-inline: var(--gutter) calc(var(--gutter) + var(--rail-clear));
 }
 
+/* "8 projects" and the All work pill on one line (no extra height). */
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
 .kicker {
   margin: 0;
   color: var(--fg-muted);

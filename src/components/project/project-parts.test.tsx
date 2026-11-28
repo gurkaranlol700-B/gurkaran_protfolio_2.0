@@ -127,6 +127,22 @@ describe("Gallery", () => {
       expect(img).toHaveAttribute("width", "1600");
     }
   });
+
+  it("gives each item its own aspect, so a phone capture is not stretched to a desktop's shape", () => {
+    const { container } = render(
+      <Gallery
+        images={[
+          { src: "/media/v/phone.webp", alt: "A phone", w: 739, h: 1600 },
+          { src: "/media/v/desk.webp", alt: "A desktop", w: 1600, h: 1000 },
+        ]}
+      />
+    );
+    const [phone, desk] = [...container.querySelectorAll("li")].map((li) =>
+      Number(li.style.getPropertyValue("--ar"))
+    );
+    expect(phone).toBeCloseTo(739 / 1600, 5);
+    expect(desk).toBeCloseTo(1.6, 5);
+  });
 });
 
 describe("NextProject", () => {

@@ -205,6 +205,105 @@ export function containLayout(
   };
 }
 
+// --------------------------------------------------------------- gallery
+
+/** A gallery image keeps its own shape; this caps its long side, px. */
+export const GALLERY_MAX_SIDE = 1600;
+/** Extra rendition widths, largest first (the full size is `gallery-<name>`). */
+export const GALLERY_WIDTHS = [960, 640] as const;
+/** The largest a gallery WebP may be (a phone capture is 739x1600). */
+export const GALLERY_BUDGET_BYTES = 300 * 1024;
+
+export type GalleryVariant = {
+  /** "" for the full size, else "-960" / "-640": the file-name suffix. */
+  suffix: string;
+  width: number;
+  height: number;
+};
+
+/**
+ * The renditions of one gallery image: the full size (the source's own shape,
+ * never upscaled, long side at most GALLERY_MAX_SIDE), then each of
+ * GALLERY_WIDTHS that is narrower than the full size and whose height stays
+ * inside the long-side cap (a tall phone capture drops the 960).
+ */
+export function galleryVariants(srcW: number, srcH: number): GalleryVariant[] {
+  if (!isPosInt(srcW) || !isPosInt(srcH)) {
+    throw new RangeError(`bad source size ${srcW}x${srcH}`);
+  }
+  const k = Math.min(1, GALLERY_MAX_SIDE / Math.max(srcW, srcH));
+  const full = {
+    suffix: "",
+    width: Math.max(1, Math.round(srcW * k)),
+    height: Math.max(1, Math.round(srcH * k)),
+  };
+  const out: GalleryVariant[] = [full];
+  for (const width of GALLERY_WIDTHS) {
+    const height = Math.round((width * full.height) / full.width);
+    if (width < full.width && height <= GALLERY_MAX_SIDE) {
+      out.push({ suffix: `-${width}`, width, height });
+    }
+  }
+  return out;
+}
+
+export function galleryFile(name: string, variant: GalleryVariant): string {
+  return `gallery-${name}${variant.suffix}`;
+}
+
+export type GalleryEntry = {
+  /** kebab-case; the files are gallery-<name>*. */
+  name: string;
+  /** Path under media-src/<slug>/, no `..`, no drive, no leading slash. */
+  file: string;
+  /** Source rectangle to keep; the whole image when absent. */
+  rect?: Rect;
+};
+
+const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Validates a parsed media-src/<slug>/gallery.json: { "images": [...] }. */
+export function parseGalleryManifest(value: unknown): GalleryEntry[] {
+  const v = value as { images?: unknown } | null;
+  if (!v || typeof v !== "object" || !Array.isArray(v.images)) {
+    throw new Error('gallery.json must be {"images": [...]}');
+  }
+  if (v.images.length === 0) throw new Error("gallery.json lists no images");
+  const seen = new Set<string>();
+  return v.images.map((raw: unknown, i) => {
+    const e = raw as Record<string, unknown>;
+    const at = `gallery.json image ${i + 1}`;
+    if (!e || typeof e !== "object") throw new Error(`${at}: not an object`);
+    for (const k of Object.keys(e)) {
+      if (!["name", "file", "x", "y", "w", "h"].includes(k)) {
+        throw new Error(`${at}: unknown key "${k}"`);
+      }
+    }
+    if (typeof e.name !== "string" || !NAME_RE.test(e.name)) {
+      throw new Error(`${at}: name must be kebab-case (a-z, 0-9, -)`);
+    }
+    if (seen.has(e.name)) throw new Error(`${at}: duplicate name "${e.name}"`);
+    seen.add(e.name);
+    const f = e.file;
+    if (
+      typeof f !== "string" ||
+      !f ||
+      /^([a-zA-Z]:|[\/])/.test(f) ||
+      f.split(/[\/]/).includes("..")
+    ) {
+      throw new Error(
+        `${at}: file must be a relative path under media-src/<slug>/`
+      );
+    }
+    const hasRect = ["x", "y", "w", "h"].some((k) => k in e);
+    return {
+      name: e.name,
+      file: f,
+      rect: hasRect ? parseCrop(e) : undefined,
+    };
+  });
+}
+
 // ------------------------------------------------------------ token colour
 
 /** Token colours as OKLCH (src/styles/tokens.css): [L (0-1), C, hue deg]. */

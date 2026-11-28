@@ -28,6 +28,31 @@ cover:
   alt: "A 3D gold ring in the V4 store demo for Vaid Jewellers"
   w: 1600
   h: 1000
+gallery:
+  - src: /media/vaid-jewellers/gallery-v1-mobile.webp
+    alt: "Version 1 of the Vaid Jewellers site on a phone: a maroon and gold one-page shopfront with the shop name in English and Punjabi, a gold chain, opening hours and Call, WhatsApp and Directions buttons."
+    w: 739
+    h: 1600
+  - src: /media/vaid-jewellers/gallery-v2-hero.webp
+    alt: "Version 2 of the Vaid Jewellers site on a desktop: a cream catalogue page with a gold necklace on a green velvet bust beside the shop name in large serif type."
+    w: 1600
+    h: 928
+  - src: /media/vaid-jewellers/gallery-v3-hero.webp
+    alt: "Version 3 of the Vaid Jewellers site on a desktop: a dark green heritage page with a large gold 1950, the shop name in English and Punjabi, and the shop's frontage at night below."
+    w: 1600
+    h: 1000
+  - src: /media/vaid-jewellers/gallery-v4-mobile.webp
+    alt: "Version 4 of the Vaid Jewellers 3D store on a phone: a gold landing screen with a gloved hand holding a diamond necklace in the showroom and an Enter the showroom button."
+    w: 739
+    h: 1600
+  - src: /media/vaid-jewellers/gallery-v4-hero.webp
+    alt: "Version 4 of the Vaid Jewellers 3D store on a desktop: the landing screen, with a giant headline beside a diamond necklace held in a gloved hand."
+    w: 1600
+    h: 1000
+  - src: /media/vaid-jewellers/gallery-v4-ring.webp
+    alt: "Version 4 of the Vaid Jewellers 3D store: a real-time 3D solitaire ring turning beside the metal and ring-size picker."
+    w: 1600
+    h: 1000
 featured: 1
 flagship: true
 proofFor: ["websites"]

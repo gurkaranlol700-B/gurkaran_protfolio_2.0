@@ -268,7 +268,11 @@ test.describe("project pages", () => {
 
   test("All work goes back to the archive", async ({ page }) => {
     await open(page, `/projects/${projects[0].slug}/`);
-    await page.getByRole("link", { name: "All work" }).click();
+    // the footer has an "All work" link too: this is the one above the title
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "All work" })
+      .click();
     await expect(page).toHaveURL(/\/work\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Work");
   });
@@ -288,6 +292,96 @@ test.describe("project pages", () => {
       }
     });
   }
+});
+
+// The Vaid Jewellers gallery (Task 19): six demo captures, each in its own
+// shape (phones are tall, desktops 16:10), lazily loaded.
+test.describe("Vaid Jewellers gallery", () => {
+  const GALLERY = "section[aria-labelledby=gallery-title] img";
+
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    test(`six images, true to their shape, inside the page at ${width}px`, async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await open(page, "/projects/vaid-jewellers/", width, height);
+      const imgs = page.locator(GALLERY);
+      await expect(imgs).toHaveCount(6);
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Gallery" })
+      ).toBeVisible();
+      // lazy: bring each one in, then check what was drawn
+      for (let i = 0; i < 6; i += 1) {
+        await imgs.nth(i).scrollIntoViewIfNeeded();
+        await expect
+          .poll(() =>
+            imgs.nth(i).evaluate((el) => (el as HTMLImageElement).naturalWidth)
+          )
+          .toBeGreaterThan(0);
+      }
+      const shapes = await imgs.evaluateAll((els) =>
+        els.map((el) => {
+          const img = el as HTMLImageElement;
+          const box = img.getBoundingClientRect();
+          return {
+            alt: img.alt,
+            lazy: img.loading,
+            natural: [img.naturalWidth, img.naturalHeight],
+            attrs: [
+              Number(img.getAttribute("width")),
+              Number(img.getAttribute("height")),
+            ],
+            drawn: [box.width, box.height],
+            right: box.right,
+          };
+        })
+      );
+      for (const s of shapes) {
+        expect(s.lazy).toBe("lazy");
+        expect(s.natural).toEqual(s.attrs);
+        expect(Math.max(...s.natural)).toBeLessThanOrEqual(1600);
+        // not stretched: the drawn shape is the image's own, within 1%
+        expect(s.drawn[0] / s.drawn[1]).toBeCloseTo(
+          s.natural[0] / s.natural[1],
+          1
+        );
+        expect(s.right).toBeLessThanOrEqual(width);
+        expect(s.drawn[1]).toBeLessThanOrEqual(600);
+        expect(s.alt).toMatch(/^Version [1-4] of the Vaid Jewellers/);
+        // no price and no phone number in the words
+        expect(s.alt).not.toMatch(/₹|\bRs\b|\d{5}|\+91/);
+        // no shop address either: only "Tanda, Punjab" may name a place
+        expect(s.alt).not.toMatch(/City Centre|Urmar/i);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        )
+      ).toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("every gallery file is in out/ with its AVIF and 640 renditions", () => {
+    const dir = path.join(process.cwd(), "out", "media", "vaid-jewellers");
+    const names = projects
+      .find((p) => p.slug === "vaid-jewellers")!
+      .gallery!.map((g) => path.basename(g.src, ".webp"));
+    expect(names).toHaveLength(6);
+    for (const name of names) {
+      for (const f of [name, `${name}-640`]) {
+        for (const ext of ["webp", "avif"]) {
+          expect(existsSync(path.join(dir, `${f}.${ext}`)), `${f}.${ext}`).toBe(
+            true
+          );
+        }
+      }
+    }
+  });
 });
 
 test.describe("screenshots (qa/phase-3/task-12)", () => {

@@ -286,6 +286,9 @@ test.describe("home shell", () => {
       ).toHaveAttribute("href", url);
     }
     await expect(
+      footer.getByRole("link", { name: "All work" })
+    ).toHaveAttribute("href", "/work/");
+    await expect(
       footer.getByRole("button", { name: "Replay intro" })
     ).toBeEnabled();
 

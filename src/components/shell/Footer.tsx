@@ -57,6 +57,11 @@ export function Footer() {
             </li>
           ))}
           <li>
+            <Pill variant="outline" href="/work/">
+              All work
+            </Pill>
+          </li>
+          <li>
             <ReplayIntroPill />
           </li>
         </ul>
