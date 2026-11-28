@@ -3,6 +3,7 @@ import { Wordmark } from "@/components/hud";
 import { site } from "../../../content/site";
 import { GitHubMark, githubLabel } from "./GitHubMark";
 import { MenuSheet, type MenuLink } from "./MenuSheet";
+import { NavBackdrop } from "./NavBackdrop";
 import { SceneHeader } from "./SceneHeader";
 import { SkipLink } from "./SkipLink";
 import styles from "./Nav.module.css";
@@ -17,9 +18,10 @@ export const NAV_LINKS: readonly MenuLink[] = [
 ];
 
 /**
- * The sticky, transparent top bar: wordmark (home), the section links, the
- * two GitHub profiles. It paints no background and takes the colours of the
- * scene beneath it (SceneHeader). Below 768px the links fold into a MENU
+ * The sticky top bar: wordmark (home), the section links, the two GitHub
+ * profiles. At the very top of the page it paints nothing; once scrolled, a
+ * backdrop (NavBackdrop) keeps passing content from colliding with it. It
+ * takes the colours of the scene beneath it (SceneHeader). Below 768px the links fold into a MENU
  * sheet. Links are `/#id`, so they work from any page; on the home page they
  * glide (anchor-links.ts). The skip link comes first.
  */
@@ -29,6 +31,7 @@ export function Nav() {
     <>
       <SkipLink />
       <SceneHeader className={styles.nav}>
+        <NavBackdrop />
         <div className={styles.bar}>
           {/* An in-page fragment link, not a page change: a plain anchor works
               without JavaScript, and anchor-links.ts glides it with Lenis. */}

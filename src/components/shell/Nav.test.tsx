@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -79,6 +79,31 @@ describe("Nav", () => {
     const header = screen.getByRole("banner");
     expect(header).toHaveAttribute("data-scene-colors", "light");
     expect(header).not.toHaveAttribute("data-scene");
+  });
+
+  it("has a decorative backdrop, hidden until the page scrolls away from the top", () => {
+    render(<Nav />);
+    const backdrop = document.querySelector("[data-nav-backdrop]")!;
+    expect(screen.getByRole("banner")).toContainElement(
+      backdrop as HTMLElement
+    );
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop).toHaveAttribute("data-shown", "false");
+
+    const scrollTo = (y: number) =>
+      act(() => {
+        Object.defineProperty(window, "scrollY", {
+          value: y,
+          configurable: true,
+        });
+        window.dispatchEvent(new Event("scroll"));
+      });
+    scrollTo(4);
+    expect(backdrop).toHaveAttribute("data-shown", "false");
+    scrollTo(300);
+    expect(backdrop).toHaveAttribute("data-shown", "true");
+    scrollTo(0);
+    expect(backdrop).toHaveAttribute("data-shown", "false");
   });
 
   it("is a server component: renders to a string", () => {

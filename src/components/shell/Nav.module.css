@@ -1,6 +1,6 @@
 /*
- * Sticky and transparent: it floats over the page, taking no room (the
- * negative margin), and paints no background. Its colours come from
+ * Sticky: it floats over the page, taking no room (the negative margin). At
+ * the very top it paints nothing; once scrolled, .backdrop fills it. Its colours come from
  * data-scene-colors (set by SceneHeader) and glide between scenes: the
  * registered colour tokens transition, and everything inside reads them.
  *
@@ -17,6 +17,35 @@
   transition-property: --fg, --fg-muted, --rule, --focus;
   transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
+}
+
+/*
+ * The backdrop: a solid fill in the scene's own --bg (night where the nav text
+ * is paper, paper where it is ink; set by data-scene-colors on the header),
+ * hidden at the very top of the page and faded in once scrolled. Behind the
+ * bar (z-index -1 inside the nav's stacking context), above the page. No
+ * backdrop-filter: it must not touch the WebGL canvases. It is out of flow
+ * (absolute), so it shifts nothing. The mask softens only the 14px that hang
+ * below the bar; the bar's own 68px stay fully opaque.
+ */
+.backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: -14px;
+  z-index: -1;
+  background-color: var(--bg);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity, background-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+.backdrop[data-shown="true"] {
+  opacity: 1;
 }
 
 .bar {
