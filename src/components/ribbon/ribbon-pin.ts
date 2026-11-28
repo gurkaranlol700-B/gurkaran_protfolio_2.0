@@ -254,7 +254,9 @@ const POINTER_FOCUS_MS = 500;
  *   keeps native vertical panning (touch-action: pan-y), so a finger is
  *   never trapped; only a sideways move becomes a drag.
  * - focus: Tab onto a card glides it to the centre (a pointer press does
- *   not: its click decides).
+ *   not: its click decides). Nor does the browser giving focus back to the
+ *   card that had it when the window (or the page) lost focus: coming back
+ *   to the tab, screens past the pin, must not scroll the page back up.
  * - click: the centre card opens its page (a real link); a neighbour glides
  *   to the centre instead. Keyboard Enter, modified and middle clicks always
  *   follow the link. A click that ended a drag is swallowed.
@@ -270,6 +272,25 @@ export function bindInput(
   let press: Press | null = null;
   let swallowClick = false;
   let pointerAt = -Infinity;
+  // The element that held focus when the window lost it (another tab, app or
+  // dialog) or the page was hidden. The browser focuses it again on the way
+  // back; that focus is a restore, not a move, so it does not glide. The
+  // next focus in the track, or any key press, forgets it (a key's focus is
+  // the visitor's own). A pointer press does not: a click that brings the
+  // window back may arrive before the restore, and a pointer's focus never
+  // glides anyway.
+  let restoring: Element | null = null;
+
+  const remember = () => {
+    restoring = document.activeElement;
+  };
+  const onWindowBlur = (event: FocusEvent) => {
+    // an element's blur does not bubble, but be sure it is the window's
+    if (!(event.target instanceof Element)) remember();
+  };
+  const forget = () => {
+    restoring = null;
+  };
 
   const indexOf = (target: EventTarget | null): number => {
     if (!(target instanceof Element)) return -1;
@@ -378,6 +399,9 @@ export function bindInput(
   };
 
   const onFocusIn = (event: FocusEvent) => {
+    const restored = restoring !== null && event.target === restoring;
+    restoring = null;
+    if (restored) return;
     const i = indexOf(event.target);
     if (i < 0) return;
     if (event.timeStamp - pointerAt < POINTER_FOCUS_MS) return;
@@ -407,8 +431,15 @@ export function bindInput(
   band.addEventListener("click", onClick, true);
   track.addEventListener("focusin", onFocusIn);
   track.addEventListener("keydown", onKeyDown);
+  window.addEventListener("blur", onWindowBlur);
+  window.addEventListener("pagehide", remember);
+  // capture: seen before any focus the key causes (Tab, the arrows)
+  window.addEventListener("keydown", forget, true);
 
   return () => {
+    window.removeEventListener("blur", onWindowBlur);
+    window.removeEventListener("pagehide", remember);
+    window.removeEventListener("keydown", forget, true);
     band.removeEventListener("pointerdown", onPointerDown);
     band.removeEventListener("pointermove", onPointerMove);
     band.removeEventListener("pointerup", onPointerEnd);

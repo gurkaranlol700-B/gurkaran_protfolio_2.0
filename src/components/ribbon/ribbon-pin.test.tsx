@@ -426,6 +426,96 @@ describe("bindInput", () => {
     undo();
   });
 
+  /** The browser focusing `el` again as the window comes back (focus is already there). */
+  const restoreFocus = (el: Element, timeStamp?: number) => {
+    el.dispatchEvent(new FocusEvent("focus"));
+    const event = new FocusEvent("focusin", { bubbles: true });
+    if (timeStamp !== undefined)
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+    el.dispatchEvent(event);
+  };
+  /** A Tab keydown, on whatever has focus (as the browser sends it). */
+  const tabKey = () => {
+    const active = document.activeElement;
+    (active?.isConnected ? active : document.body).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true })
+    );
+  };
+
+  it("the window coming back refocuses the active card without a glide; Tab still glides after", () => {
+    const { parts, fake, undo } = setup();
+    // a keyboard visitor tabs to card 5 (it glides in), scrolls on past
+    // the pin, switches tab and comes back
+    tabKey();
+    parts.cards[5].focus();
+    expect(fake.lenis.scrollTo).toHaveBeenCalledTimes(1);
+    fake.lenis.scrollTo.mockClear();
+    window.dispatchEvent(new FocusEvent("blur"));
+    restoreFocus(parts.cards[5]);
+    expect(fake.lenis.scrollTo).not.toHaveBeenCalled();
+
+    // Tab and Shift+Tab move on and glide as before
+    tabKey();
+    parts.cards[6].focus();
+    expect(fake.lenis.scrollTo).toHaveBeenLastCalledWith(
+      scrollForIndex(6, N, 1000, 2800)
+    );
+    tabKey();
+    parts.cards[5].focus();
+    expect(fake.lenis.scrollTo).toHaveBeenLastCalledWith(
+      scrollForIndex(5, N, 1000, 2800)
+    );
+    undo();
+  });
+
+  it("a clicked card that kept focus is not glided back to when the window returns, long after", () => {
+    const { parts, fake, undo } = setup();
+    // a press on a neighbour: Chrome focuses the link, the click glides it in
+    const down = new PointerEvent("pointerdown", {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+    });
+    parts.cards[2].dispatchEvent(down);
+    parts.cards[2].focus();
+    click(parts.cards[2]);
+    expect(fake.lenis.scrollTo).toHaveBeenCalledTimes(1);
+    fake.lenis.scrollTo.mockClear();
+    // minutes later (well past the pointer's 500ms), another tab and back
+    window.dispatchEvent(new FocusEvent("blur"));
+    restoreFocus(parts.cards[2], down.timeStamp + 120_000);
+    expect(fake.lenis.scrollTo).not.toHaveBeenCalled();
+    undo();
+  });
+
+  it("a page restored from the back/forward cache does not glide either", () => {
+    const { parts, fake, undo } = setup();
+    tabKey();
+    parts.cards[3].focus();
+    fake.lenis.scrollTo.mockClear();
+    window.dispatchEvent(new Event("pagehide"));
+    restoreFocus(parts.cards[3]);
+    expect(fake.lenis.scrollTo).not.toHaveBeenCalled();
+    undo();
+  });
+
+  it("a key press forgets a restore that never came: Tab back onto that card glides", () => {
+    const { parts, fake, undo } = setup();
+    tabKey();
+    parts.cards[4].focus();
+    window.dispatchEvent(new FocusEvent("blur"));
+    // no refocus on the way back; the visitor tabs away and back
+    parts.cards[4].blur();
+    fake.lenis.scrollTo.mockClear();
+    tabKey();
+    parts.cards[4].focus();
+    expect(fake.lenis.scrollTo).toHaveBeenLastCalledWith(
+      scrollForIndex(4, N, 1000, 2800)
+    );
+    undo();
+  });
+
   it("left and right arrows move focus along the cards", () => {
     const { parts, undo } = setup();
     parts.cards[3].focus();
@@ -516,12 +606,28 @@ describe("bindInput", () => {
     undo();
   });
 
-  it("takes every listener away", () => {
+  it("takes every listener away, the window's too", () => {
     const { parts } = makeStage();
     const fake = fakeEngine();
     const driver = new RibbonDriver();
-    const unbind = bindInput(parts, fake.engine, driver, () => fake.trigger);
-    unbind();
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    try {
+      const unbind = bindInput(parts, fake.engine, driver, () => fake.trigger);
+      const added = add.mock.calls.map((call) => [...call]);
+      expect(added.map(([type]) => type).sort()).toEqual([
+        "blur",
+        "keydown",
+        "pagehide",
+      ]);
+      unbind();
+      // each one removed with the same listener and the same capture flag
+      const removed = remove.mock.calls.map((call) => [...call]);
+      for (const call of added) expect(removed).toContainEqual(call);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
     expect(click(parts.cards[3]).defaultPrevented).toBe(false);
     parts.cards[3].focus();
     expect(fake.lenis.scrollTo).not.toHaveBeenCalled();
