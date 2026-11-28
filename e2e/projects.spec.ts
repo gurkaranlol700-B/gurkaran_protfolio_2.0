@@ -354,6 +354,8 @@ test.describe("Vaid Jewellers gallery", () => {
         expect(s.alt).toMatch(/^Version [1-4] of the Vaid Jewellers/);
         // no price and no phone number in the words
         expect(s.alt).not.toMatch(/₹|\bRs\b|\d{5}|\+91/);
+        // no shop address either: only "Tanda, Punjab" may name a place
+        expect(s.alt).not.toMatch(/City Centre|Urmar/i);
       }
       expect(
         await page.evaluate(

@@ -46,7 +46,7 @@ gallery:
     w: 739
     h: 1600
   - src: /media/vaid-jewellers/gallery-v4-hero.webp
-    alt: "Version 4 of the Vaid Jewellers 3D store on a desktop: the landing screen, with a giant Tanda City Centre headline beside a diamond necklace held in a gloved hand."
+    alt: "Version 4 of the Vaid Jewellers 3D store on a desktop: the landing screen, with a giant headline beside a diamond necklace held in a gloved hand."
     w: 1600
     h: 1000
   - src: /media/vaid-jewellers/gallery-v4-ring.webp
